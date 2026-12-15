@@ -1,0 +1,44 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+service-account*.json
+firebase-adminsdk*.json
+
+# --- Real or private data: never commit (guideline: automatic rejection) ---
+# Real prescriptions, screenshots, recordings and reply samples live in
+# Desktop/carebridge-private/, outside this repo. These patterns are a safety net.
+private/
+real-data/
+uploads/
+recordings/
+*.dump
+*.sql.gz
+backups/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Node / frontend ---
+node_modules/
+dist/
+.vite/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
