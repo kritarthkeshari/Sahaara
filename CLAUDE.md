@@ -1,0 +1,58 @@
+# CareBridge (Sahaara): project rules
+
+The project is graded against the **FDE-style project guidelines for freshers** (source: `C:\Users\Kritarth\Desktop\FDE-style project guidelines for freshers - 3 week program.docx`). **Every plan, design choice, piece of code and document must keep the project compliant.** The scope is [docs/SCOPE.md](docs/SCOPE.md). Compliance status is tracked in [docs/COMPLIANCE.md](docs/COMPLIANCE.md); update it whenever a requirement moves forward.
+
+Before proposing or building anything, check it against the rules below. If a request would break one, say so plainly and suggest a compliant alternative.
+
+## Automatic rejection (never allow these)
+- Any invented, estimated, rounded-up or unmeasured number in the README, case study, eval report, resume line or demo
+- No eval set
+- Runs only on localhost
+- The developer can't explain their own code
+- "Forward Deployed Engineer" used as a job title (it's "FDE-style", listed under Projects)
+- Real personal, financial or health data committed to the repo (prescriptions, phone numbers, names, screenshots, recordings)
+
+## The 10 mandatory requirements (all needed, or it's a regular project)
+1. **Discovery:** notes from 2 or more sessions, a written problem statement, one success metric agreed with the user **before building**
+2. **Messy real data:** 50+ real (anonymised) or realistic examples with real-world problems; cleaning steps documented in the repo
+3. **Integration:** reads from or writes to a system the user already uses (WhatsApp Cloud API), with auth (key in a secrets store), retries and error handling
+4. **AI component:** LLM extraction returning structured output (JSON schema)
+5. **Evals:** a labelled test set of 50+ cases, a script that scores it, results recorded for 2 or more versions
+6. **Guardrails:** human approval before any external action, low-confidence results flagged, personal data masked in logs
+7. **Deployment:** public cloud URL, user login, Docker, CI that runs tests on every push
+8. **Observability:** every LLM call logged with latency, tokens and cost; an error count that can be shown
+9. **Iteration:** at least one logged feedback loop: user feedback, the change made, the eval or metric before and after
+10. **Measured impact and handover:** before and after on the agreed metric, measured with the user; README, runbook, architecture diagram, known limitations
+
+## Gates (2-week plan in SCOPE.md section 12; order can't be skipped)
+1. Discover: scorecard 12 or more out of 16 (**no product code before this**)
+2. Data and evals: baseline score saved
+3. First slice: demo to the user
+4. Harden and deploy: the user tries it live
+5. Iterate: metric moved, logged
+6. Hand over: mock interview passed
+
+## Submission pack (8 items, plus the customer message)
+Public GitHub repo with a **real commit history** (no bulk upload) and a README that runs it locally in under 10 minutes · live URL plus demo login · 2-minute demo video · one-page case study · discovery notes (names removed) · eval report (size, metric, scores per version) · architecture diagram · runbook and known limitations · message from the proxy customer (or a note that a mentor played the customer).
+
+## Rubric weights (out of 100; 70 = interview-ready)
+AI quality and evals 20 · Discovery 15 · Iteration and impact 15 · Data handling 10 · Integration 10 · Guardrails 10 · Deployment and observability 10 · Communication 10
+
+## How to work in this repo
+- **Keep code explainable.** The developer must be able to explain every line, including AI-written code. Prefer plain, readable code over clever code. After writing code, explain what it does and why.
+- **Git: Claude never runs `git commit`, `git push` or anything that writes history or the remote.** Kritarth makes every commit and push himself. Claude may prepare files and suggest commit messages and commands (see [docs/COMMITS.md](docs/COMMITS.md)), and may run read-only git commands (`status`, `diff`, `log`). Aim for small, real commits as work progresses, never one bulk commit.
+- **Synthetic data only** in `evals/`, seeds, tests and the demo account. Real samples stay outside the repo (`Desktop/carebridge-private/`). Keep uploads, dumps and `.env` in `.gitignore`.
+- **Mask personal data in logs** (phone numbers, names). Never log message bodies at INFO, and never store prompts in `llm_calls`.
+- **The AI never decides alerts.** `EscalationEngine` is rules only. The keyword safety net runs before the LLM.
+- **Nothing extracted by AI reaches the parent** until the earner approves it.
+- **Numbers come from logs and eval runs only.** If something wasn't measured, leave it out.
+- Don't add techniques just to tick boxes (for example RAG). Every AI part must answer "why does this need AI?"
+- Interview questions to keep answerable: why AI and what rules would miss, eval results, what happens when the model is wrong, what broke and what changed, integration auth, rate limits and retries, cost and latency per request.
+
+## Fixed decisions (see SCOPE.md)
+- Earner uses a **React (Vite) web app**. No Flutter, no FCM. Earner alerts go on WhatsApp.
+- Backend: **FastAPI + PostgreSQL**, an API service and a worker service (APScheduler, every minute)
+- Hosting: **Railway** (api, worker, Postgres), **Cloudflare R2** for files, Firebase phone-OTP auth. No AWS.
+- LLM: **Claude Haiku 5.5 (`claude-haiku-5-5`) only**, structured outputs. Budget **$5 total**, so CI mocks the LLM and full evals are run by hand.
+- Customer: **own family**. Kritarth is the earner, his parent is the parent user. Always disclosed; never claim plural users; the parent's voice leads discovery.
+- Timeline: **2 weeks**. Out of scope: Exotel, voice notes (stretch), records vault, lab timeline, visit brief, spend forecast.

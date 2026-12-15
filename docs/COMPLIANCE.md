@@ -1,0 +1,80 @@
+# Guideline compliance tracker
+
+Status of every item the FDE-style guidelines check. Update it whenever something moves. **Evidence** must link to a real file, run or log in this repo, not a plan.
+
+Status key: ⬜ not started · 🟡 in progress · ✅ done (with evidence)
+
+_Last updated: 16 Dec 2026_
+
+## Gates
+| # | Gate | Status | Evidence |
+|---|---|---|---|
+| 1 | Scorecard 12 or more out of 16 (no product code before this) | ⬜ | [discovery/scorecard.md](discovery/scorecard.md) |
+| 2 | Baseline eval score saved | ⬜ | `evals/REPORT.md` |
+| 3 | Demo to the user | ⬜ | `discovery/session-3.md` |
+| 4 | User tries it live | ⬜ | `discovery/session-4.md` |
+| 5 | Metric moved, logged | ⬜ | `docs/feedback-log.md` |
+| 6 | Mock interview passed | ⬜ | recording link |
+
+## The 10 mandatory requirements
+| # | Requirement | Status | Evidence |
+|---|---|---|---|
+| 1 | Discovery: 2+ sessions, problem statement, agreed metric before building | 🟡 Kit, desk research and hypotheses ready. **No sessions with a real person yet** (needed to count). | [discovery/](discovery/README.md), [desk-research.md](discovery/desk-research.md), [hypotheses.md](discovery/hypotheses.md) |
+| 2 | 50+ messy examples, cleaning documented | ⬜ | `evals/datasets/`, `data/README.md` |
+| 3 | Integration with auth, retries, error handling | ⬜ | `app/integrations/whatsapp.py`, `outbound_messages` |
+| 4 | AI with structured JSON output | ⬜ | `app/services/rx_extraction.py`, `app/services/intent_parser.py` |
+| 5 | Evals: 50+ labelled, scoring script, 2+ versions | ⬜ | `evals/run.py`, `evals/REPORT.md` |
+| 6 | Guardrails: approval, low-confidence flags, PII masked in logs | ⬜ | approve endpoint, logging filter, tests |
+| 7 | Public URL, login, Docker, CI on every push | ⬜ | Railway URL, `Dockerfile`, `.github/workflows/ci.yml` |
+| 8 | LLM calls logged (latency, tokens, cost), error count | ⬜ | `llm_calls` table, `/ops/metrics` |
+| 9 | One logged feedback loop with before and after | ⬜ | `docs/feedback-log.md` |
+| 10 | Before and after on the metric; README, runbook, diagram, limitations | ⬜ | `docs/case-study.md`, `README.md`, `docs/runbook.md` |
+
+## Submission pack
+| Item | Status |
+|---|---|
+| Public repo with a real commit history and a README that runs locally in under 10 minutes | ⬜ |
+| Live URL plus demo login | ⬜ |
+| 2-minute demo video | ⬜ |
+| One-page case study | ⬜ |
+| Discovery notes from every session, names removed | ⬜ |
+| Eval report: size, metric, scores per version | ⬜ |
+| Architecture diagram | ⬜ |
+| Runbook and known limitations | ⬜ |
+| Message from the proxy customer (or mentor note) | ⬜ |
+
+## Automatic rejection checks (re-check before submitting)
+| Check | OK? |
+|---|---|
+| No invented or unmeasured number anywhere | ⬜ |
+| Eval set exists | ⬜ |
+| Runs on a public URL, not just localhost | ⬜ |
+| I can explain every file (reviewer picks any) | ⬜ |
+| "FDE-style" in the title, never "Forward Deployed Engineer" as a job title | ⬜ |
+| No real personal or health data in the repo, including git history | ⬜ |
+
+## Open risks
+| Risk | Status |
+|---|---|
+| **Clone risk:** TextMyPill already does WhatsApp reminders plus prescription-to-schedule with confirmation ([desk-research.md](discovery/desk-research.md), section 4) | Open. Needs differentiation from discovery, and prior work cited in the case study. |
+| ~~No real customer yet~~ | Resolved: own family (Kritarth as earner, his parent as user). Self-as-customer bias is mitigated per [own-family-guide.md](discovery/own-family-guide.md). |
+| Mentor OK on real medicine data in the pilot | Open |
+
+## Mock interview: 12 questions (prepare answers as the project goes)
+| # | Question | Ready? |
+|---|---|---|
+| 1 | Who was your user, and how did you find the problem? | ⬜ |
+| 2 | Show me the raw data. What was wrong with it? | ⬜ |
+| 3 | Why does this need AI? What would a rule-based version miss? | ⬜ |
+| 4 | How do you know it works? Show the eval results. | ⬜ |
+| 5 | What happens when the model is wrong? | ⬜ |
+| 6 | What broke when the user tried it, and what did you change? | ⬜ |
+| 7 | Walk me through the integration: auth, rate limits, failures, retries | ⬜ |
+| 8 | What does one request cost, and how long does it take? | ⬜ |
+| 9 | Your user asks for a feature outside scope. What do you say? | ⬜ |
+| 10 | What would you build next with three more months? | ⬜ |
+| 11 | Explain this function (reviewer picks any file) | ⬜ |
+| 12 | New case: scope a vague customer problem out loud in 10 minutes | ⬜ |
+
+## Resume line (fill only from measured results)
+> [Project name] (FDE-style, built for [user or "simulated customer engagement"]): Ran discovery with [who] to scope [workflow]. Built [AI approach] on [data type], integrated with [system] via [auth]. [N]-case eval set at [X]% [metric]. Human approval step; deployed on [cloud] with logging and CI. Cut [task] from [A] to [B].
