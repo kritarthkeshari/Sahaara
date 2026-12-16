@@ -52,3 +52,26 @@ export type Medicine = {
   end_date: string | null;
   schedules: { slot: Slot; time_of_day: string; days_of_week: string[] }[];
 };
+
+export type DoseStatus =
+  | "scheduled" | "reminded" | "taken" | "not_taken" | "unconfirmed" | "skipped";
+
+export type DoseEvent = {
+  id: string;
+  medicine_name: string;
+  strength: string | null;
+  slot: Slot;
+  scheduled_at: string;
+  status: DoseStatus;
+  reminded_at: string | null;
+  followed_up_at: string | null;
+};
+
+export type Alert = {
+  id: string;
+  parent_id: string;
+  kind: "missed_dose" | "sos" | "unknown_reply";
+  status: "open" | "acknowledged";
+  details: { medicines?: string[]; local_time?: string };
+  created_at: string;
+};

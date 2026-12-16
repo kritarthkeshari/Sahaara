@@ -1,0 +1,53 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { fakeFetch } from "../test/fakeFetch";
+import type { Alert, Parent } from "../types";
+import AlertsPanel, { alertText } from "./AlertsPanel";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const parents: Parent[] = [{
+  id: "p1", name: "Sunita", phone: "+919800000002", language: "hi", consent_status: "granted",
+  morning_time: "08:00:00", afternoon_time: "14:00:00", night_time: "21:00:00",
+}];
+
+const missed: Alert = {
+  id: "a1", parent_id: "p1", kind: "missed_dose", status: "open",
+  details: { medicines: ["Amlodipine 5 mg", "Metformin 500 mg"], local_time: "08:00" },
+  created_at: "2026-12-17T04:00:00Z",
+};
+
+test("describes the alert in one line", () => {
+  expect(alertText(missed, parents)).toBe(
+    "Missed dose: Sunita at 08:00 (Amlodipine 5 mg, Metformin 500 mg)",
+  );
+});
+
+test("acknowledging calls the API and reloads the list", async () => {
+  let open = [missed];
+  const calls = fakeFetch({
+    "GET /families/f1/alerts?only_open=true": () => ({ body: open }),
+    "POST /alerts/a1/acknowledge": () => {
+      open = [];
+      return { body: { ...missed, status: "acknowledged" } };
+    },
+  });
+  render(<AlertsPanel familyId="f1" parents={parents} />);
+
+  fireEvent.click(await screen.findByText("Acknowledge"));
+
+  await vi.waitFor(() => expect(screen.queryByText(/Missed dose/)).toBeNull());
+  expect(calls.some((c) => c.method === "POST" && c.path === "/alerts/a1/acknowledge")).toBe(true);
+});
+
+test("shows nothing when there are no open alerts", async () => {
+  const calls = fakeFetch({ "GET /families/f1/alerts?only_open=true": { body: [] } });
+
+  const { container } = render(<AlertsPanel familyId="f1" parents={parents} />);
+
+  await vi.waitFor(() => expect(calls).toHaveLength(1));
+  expect(container.textContent).toBe("");
+});

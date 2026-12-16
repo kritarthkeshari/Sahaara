@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { Medicine, Parent, Prescription } from "../types";
 import MedicineList from "./MedicineList";
+import TodayDoses from "./TodayDoses";
 
 // One parent: upload a prescription, see its status, open it for review,
 // and see the approved medicines.
@@ -55,6 +56,9 @@ export default function ParentPage({ parent, onReview, onBack }: Props) {
     <section>
       <button onClick={onBack}>← Family</button>
       <h2>{parent.name}</h2>
+
+      <h3>Today</h3>
+      <TodayDoses parent={parent} />
 
       <h3>Prescriptions</h3>
       <label>

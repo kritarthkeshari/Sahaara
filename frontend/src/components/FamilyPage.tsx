@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, ApiError } from "../api";
 import type { Family, Parent } from "../types";
+import AlertsPanel from "./AlertsPanel";
 
 // Create the family (first visit), add parents, and open a parent.
 
@@ -39,6 +40,7 @@ export default function FamilyPage({ families, onChanged, onOpen }: Props) {
   return (
     <section>
       <h2>{family.name}</h2>
+      <AlertsPanel familyId={family.id} parents={family.parents} />
       <ul>
         {family.parents.map((p) => (
           <li key={p.id}><button onClick={() => onOpen(p)}>{p.name}</button></li>

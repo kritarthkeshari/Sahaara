@@ -1,0 +1,59 @@
+import { useCallback, useEffect, useState } from "react";
+import { api, ApiError } from "../api";
+import type { Alert, Parent } from "../types";
+
+// Open alerts for the family (decided by rules, never by the AI), with an
+// Acknowledge button so the family knows someone has seen it.
+
+const KIND_TEXT: Record<Alert["kind"], string> = {
+  missed_dose: "Missed dose",
+  sos: "SOS",
+  unknown_reply: "Reply needs a look",
+};
+
+export function alertText(alert: Alert, parents: Parent[]): string {
+  const who = parents.find((p) => p.id === alert.parent_id)?.name ?? "Parent";
+  const meds = alert.details.medicines?.join(", ");
+  const when = alert.details.local_time ? ` at ${alert.details.local_time}` : "";
+  return `${KIND_TEXT[alert.kind]}: ${who}${when}${meds ? ` (${meds})` : ""}`;
+}
+
+type Props = { familyId: string; parents: Parent[] };
+
+export default function AlertsPanel({ familyId, parents }: Props) {
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    api<Alert[]>(`/families/${familyId}/alerts?only_open=true`)
+      .then(setAlerts)
+      .catch((e: ApiError) => setError(e.detail));
+  }, [familyId]);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 60_000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  async function acknowledge(id: string) {
+    await api(`/alerts/${id}/acknowledge`, { method: "POST" });
+    load();
+  }
+
+  if (error) return <p role="alert">{error}</p>;
+  if (alerts.length === 0) return null;
+  return (
+    <section>
+      <h3>Alerts</h3>
+      <ul>
+        {alerts.map((a) => (
+          <li key={a.id} style={{ color: a.kind === "sos" ? "#c00" : undefined }}>
+            {alertText(a, parents)}{" "}
+            <button onClick={() => acknowledge(a.id)}>Acknowledge</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

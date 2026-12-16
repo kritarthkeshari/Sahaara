@@ -30,7 +30,10 @@ test("first visit asks to create a family", async () => {
   expect(JSON.parse(calls[0].init.body as string)).toEqual({ name: "Test family", owner_name: "Rahul" });
 });
 
+const NO_ALERTS = { "GET /families/f1/alerts?only_open=true": { body: [] } };
+
 test("clicking a parent opens them", () => {
+  fakeFetch(NO_ALERTS);
   const onOpen = vi.fn();
   render(<FamilyPage families={[family("owner")]} onChanged={() => {}} onOpen={onOpen} />);
 
@@ -40,13 +43,14 @@ test("clicking a parent opens them", () => {
 });
 
 test("only the owner sees the add-parent form", () => {
+  fakeFetch(NO_ALERTS);
   render(<FamilyPage families={[family("helper")]} onChanged={() => {}} onOpen={() => {}} />);
 
   expect(screen.queryByText("Add a parent")).toBeNull();
 });
 
 test("server errors are shown", async () => {
-  fakeFetch({ "POST /families/f1/parents": { status: 422, body: { detail: [{ msg: "Value error, phone must look like +919800000001" }] } } });
+  fakeFetch({ ...NO_ALERTS, "POST /families/f1/parents": { status: 422, body: { detail: [{ msg: "Value error, phone must look like +919800000001" }] } } });
   render(<FamilyPage families={[family("owner")]} onChanged={() => {}} onOpen={() => {}} />);
 
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ramesh" } });
