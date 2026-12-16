@@ -1,0 +1,18 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+// Dev server runs inside Docker (see docker-compose.yml).
+// Calls to /api are forwarded to the FastAPI container, so the browser only
+// ever talks to one address (no CORS setup needed).
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: "0.0.0.0",
+    port: 5173,
+    // File-change detection inside Docker on Windows needs polling.
+    watch: { usePolling: true },
+    proxy: {
+      "/api": process.env.API_PROXY_TARGET ?? "http://api:8000",
+    },
+  },
+});
