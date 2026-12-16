@@ -24,8 +24,8 @@ _Last updated: 16 Dec 2026_
 | 3 | Integration with auth, retries, error handling | ⬜ | `app/integrations/whatsapp.py`, `outbound_messages` |
 | 4 | AI with structured JSON output | ⬜ | `app/services/rx_extraction.py`, `app/services/intent_parser.py` |
 | 5 | Evals: 50+ labelled, scoring script, 2+ versions | ⬜ | `evals/run.py`, `evals/REPORT.md` |
-| 6 | Guardrails: approval, low-confidence flags, PII masked in logs | ⬜ | approve endpoint, logging filter, tests |
-| 7 | Public URL, login, Docker, CI on every push | ⬜ | Railway URL, `Dockerfile`, `.github/workflows/ci.yml` |
+| 6 | Guardrails: approval, low-confidence flags, PII masked in logs | 🟡 PII-masking log filter done and tested; approval and confidence flags not started | `backend/app/logging_config.py`, `backend/tests/test_pii_masking.py` |
+| 7 | Public URL, login, Docker, CI on every push | 🟡 Docker (dev and production image) and CI done; no deploy or login yet | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` |
 | 8 | LLM calls logged (latency, tokens, cost), error count | ⬜ | `llm_calls` table, `/ops/metrics` |
 | 9 | One logged feedback loop with before and after | ⬜ | `docs/feedback-log.md` |
 | 10 | Before and after on the metric; README, runbook, diagram, limitations | ⬜ | `docs/case-study.md`, `README.md`, `docs/runbook.md` |
@@ -59,6 +59,7 @@ _Last updated: 16 Dec 2026_
 | **Clone risk:** TextMyPill already does WhatsApp reminders plus prescription-to-schedule with confirmation ([desk-research.md](discovery/desk-research.md), section 4) | Open. Needs differentiation from discovery, and prior work cited in the case study. |
 | ~~No real customer yet~~ | Resolved: own family (Kritarth as earner, his parent as user). Self-as-customer bias is mitigated per [own-family-guide.md](discovery/own-family-guide.md). |
 | Mentor OK on real medicine data in the pilot | Open |
+| **Code started before gate 1** (16 Dec, at the developer's decision). The scaffold has no product features. | Open. Commit the session notes and scorecard before any feature code, and say so honestly if asked. |
 
 ## Mock interview: 12 questions (prepare answers as the project goes)
 | # | Question | Ready? |

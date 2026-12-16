@@ -1,0 +1,38 @@
+# CI: runs on every push and pull request (requirement 7).
+# Everything runs in Docker, exactly like local development.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the dev image
+        run: docker compose build api
+
+      - name: Lint (ruff)
+        run: docker compose run --rm --no-deps api ruff check .
+
+      - name: Tests (pytest, with Postgres)
+        run: docker compose run --rm api pytest -v
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
+
+  production-image:
+    name: Production image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Builds the React dashboard and the backend into one image, the same one
+      # Railway will run. Fails if the frontend doesn't compile.
+      - name: Build production image
+        run: docker build --target production -t carebridge:ci .

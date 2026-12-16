@@ -16,6 +16,27 @@ Built for and piloted with my own family. I'm the earner who lives away; my pare
 ## Planned stack
 FastAPI + PostgreSQL (API and worker) · React (Vite) dashboard · WhatsApp Cloud API · Claude Haiku 5.5 with structured outputs · Cloudflare R2 · Firebase phone login · Railway · GitHub Actions
 
+## Run it locally (Docker only)
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and git. No Python or Node on your machine.
+
+```bash
+git clone https://github.com/kritarthkeshari/Sahaara.git
+cd Sahaara
+docker compose up --build
+```
+
+- Dashboard: http://localhost:5173
+- API docs: http://localhost:8000/docs
+- Health check: http://localhost:8000/api/v1/health
+
+Tests and lint:
+```bash
+docker compose run --rm api pytest
+docker compose run --rm --no-deps api ruff check .
+```
+
+Stop with `docker compose down` (add `-v` to delete the local database). To change settings, copy `.env.example` to `.env`.
+
 ## Data and privacy
 This repo contains **no real personal or health data**. Evals, seeds and the demo use synthetic data only.
 
