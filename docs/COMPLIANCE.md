@@ -10,7 +10,7 @@ _Last updated: 16 Dec 2026_
 | # | Gate | Status | Evidence |
 |---|---|---|---|
 | 1 | Scorecard 12 or more out of 16 (no product code before this) | ⬜ | [discovery/scorecard.md](discovery/scorecard.md) |
-| 2 | Baseline eval score saved | ⬜ | `evals/REPORT.md` |
+| 2 | Baseline eval score saved | 🟡 Intent baseline saved; prescription (E1) baseline not started | [evals/REPORT.md](../evals/REPORT.md) |
 | 3 | Demo to the user | ⬜ | `discovery/session-3.md` |
 | 4 | User tries it live | ⬜ | `discovery/session-4.md` |
 | 5 | Metric moved, logged | ⬜ | `docs/feedback-log.md` |
@@ -20,10 +20,10 @@ _Last updated: 16 Dec 2026_
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
 | 1 | Discovery: 2+ sessions, problem statement, agreed metric before building | 🟡 Kit, desk research and hypotheses ready. **No sessions with a real person yet** (needed to count). | [discovery/](discovery/README.md), [desk-research.md](discovery/desk-research.md), [hypotheses.md](discovery/hypotheses.md) |
-| 2 | 50+ messy examples, cleaning documented | ⬜ | `evals/datasets/`, `data/README.md` |
+| 2 | 50+ messy examples, cleaning documented | 🟡 E2: 121 synthetic reply cases with a data card. E1 prescriptions not started. | [evals/datasets/intent/](../evals/datasets/intent/README.md) |
 | 3 | Integration with auth, retries, error handling | ⬜ | `app/integrations/whatsapp.py`, `outbound_messages` |
 | 4 | AI with structured JSON output | ⬜ | `app/services/rx_extraction.py`, `app/services/intent_parser.py` |
-| 5 | Evals: 50+ labelled, scoring script, 2+ versions | ⬜ | `evals/run.py`, `evals/REPORT.md` |
+| 5 | Evals: 50+ labelled, scoring script, 2+ versions | 🟡 Runner done; intent v1 recorded. v2 (LLM) and E1 still to do. | [evals/run.py](../evals/run.py), [REPORT.md](../evals/REPORT.md), [FINDINGS.md](../evals/FINDINGS.md) |
 | 6 | Guardrails: approval, low-confidence flags, PII masked in logs | 🟡 PII-masking log filter done and tested; approval and confidence flags not started | `backend/app/logging_config.py`, `backend/tests/test_pii_masking.py` |
 | 7 | Public URL, login, Docker, CI on every push | 🟡 Docker (dev and production image) and CI done; no deploy or login yet | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` |
 | 8 | LLM calls logged (latency, tokens, cost), error count | ⬜ | `llm_calls` table, `/ops/metrics` |
@@ -66,7 +66,7 @@ _Last updated: 16 Dec 2026_
 |---|---|---|
 | 1 | Who was your user, and how did you find the problem? | ⬜ |
 | 2 | Show me the raw data. What was wrong with it? | ⬜ |
-| 3 | Why does this need AI? What would a rule-based version miss? | ⬜ |
+| 3 | Why does this need AI? What would a rule-based version miss? | 🟡 Evidence in [FINDINGS.md](../evals/FINDINGS.md): rules missed 3 of 25 emergencies |
 | 4 | How do you know it works? Show the eval results. | ⬜ |
 | 5 | What happens when the model is wrong? | ⬜ |
 | 6 | What broke when the user tried it, and what did you change? | ⬜ |
