@@ -1,0 +1,1872 @@
+{
+  "suite": "intent",
+  "version": "v2",
+  "run_at_utc": "20261216T135206Z",
+  "metrics": {
+    "n": 121,
+    "accuracy": 0.934,
+    "macro_f1": 0.938,
+    "per_label": {
+      "taken": {
+        "support": 36,
+        "precision": 1.0,
+        "recall": 0.861,
+        "f1": 0.925
+      },
+      "not_yet": {
+        "support": 25,
+        "precision": 1.0,
+        "recall": 0.92,
+        "f1": 0.958
+      },
+      "refill": {
+        "support": 15,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "help": {
+        "support": 25,
+        "precision": 0.962,
+        "recall": 1.0,
+        "f1": 0.98
+      },
+      "unknown": {
+        "support": 20,
+        "precision": 0.731,
+        "recall": 0.95,
+        "f1": 0.826
+      }
+    },
+    "confusion": {
+      "taken": {
+        "taken": 31,
+        "unknown": 5
+      },
+      "not_yet": {
+        "not_yet": 23,
+        "unknown": 2
+      },
+      "refill": {
+        "refill": 15
+      },
+      "help": {
+        "help": 25
+      },
+      "unknown": {
+        "unknown": 19,
+        "help": 1
+      }
+    },
+    "per_tag": {
+      "ambiguous": {
+        "correct": 3,
+        "total": 7,
+        "accuracy": 0.429
+      },
+      "both_parents": {
+        "correct": 1,
+        "total": 2,
+        "accuracy": 0.5
+      },
+      "devanagari": {
+        "correct": 9,
+        "total": 10,
+        "accuracy": 0.9
+      },
+      "emoji": {
+        "correct": 4,
+        "total": 5,
+        "accuracy": 0.8
+      },
+      "en": {
+        "correct": 17,
+        "total": 20,
+        "accuracy": 0.85
+      },
+      "mixed": {
+        "correct": 12,
+        "total": 12,
+        "accuracy": 1.0
+      },
+      "multi_intent": {
+        "correct": 2,
+        "total": 2,
+        "accuracy": 1.0
+      },
+      "negation_trap": {
+        "correct": 6,
+        "total": 6,
+        "accuracy": 1.0
+      },
+      "question": {
+        "correct": 6,
+        "total": 6,
+        "accuracy": 1.0
+      },
+      "roman_hi": {
+        "correct": 72,
+        "total": 75,
+        "accuracy": 0.96
+      },
+      "source:synthetic": {
+        "correct": 113,
+        "total": 121,
+        "accuracy": 0.934
+      },
+      "typo": {
+        "correct": 9,
+        "total": 10,
+        "accuracy": 0.9
+      }
+    },
+    "llm": {
+      "llm_calls": 99,
+      "failed_calls": 0,
+      "statuses": {
+        "ok": 99
+      },
+      "total_cost_usd": 0.0097353,
+      "mean_cost_usd": 9.833636363636363e-05,
+      "input_tokens": 86973,
+      "output_tokens": 2076,
+      "latency_ms_p50": 793,
+      "latency_ms_p95": 1418,
+      "sources": {
+        "llm": 85,
+        "llm_low_confidence": 14,
+        "safety_net": 22
+      }
+    }
+  },
+  "predictions": [
+    {
+      "id": "intent-001",
+      "text": "Le li",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-002",
+      "text": "le li beta",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-003",
+      "text": "haan le li",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-004",
+      "text": "dawai le li hai",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-005",
+      "text": "kha li",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-006",
+      "text": "Khaa li dawai 👍",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "emoji",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-007",
+      "text": "li",
+      "label": "taken",
+      "predicted": "unknown",
+      "correct": false,
+      "tags": [
+        "roman_hi",
+        "ambiguous",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.2,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-008",
+      "text": "ho gaya",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-009",
+      "text": "Done",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-010",
+      "text": "taken",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-011",
+      "text": "I took it",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-012",
+      "text": "already taken in the morning",
+      "label": "taken",
+      "predicted": "unknown",
+      "correct": false,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.6,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-013",
+      "text": "subah wali le li thi",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.7,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-014",
+      "text": "le liya",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-015",
+      "text": "Lelia",
+      "label": "taken",
+      "predicted": "unknown",
+      "correct": false,
+      "tags": [
+        "roman_hi",
+        "typo",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.3,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-016",
+      "text": "le lii",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "typo",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-017",
+      "text": "dwai le li",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "typo",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-018",
+      "text": "ले ली",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "devanagari",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-019",
+      "text": "दवाई खा ली है",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "devanagari",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-020",
+      "text": "हाँ ले ली बेटा",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "devanagari",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-021",
+      "text": "haa le li tension mat lo",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "typo",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-022",
+      "text": "✅",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "emoji",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.8,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-023",
+      "text": "👍",
+      "label": "taken",
+      "predicted": "unknown",
+      "correct": false,
+      "tags": [
+        "emoji",
+        "ambiguous",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.6,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-024",
+      "text": "yes",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.7,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-025",
+      "text": "Yes taken",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-026",
+      "text": "haan",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "ambiguous",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.7,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-027",
+      "text": "le li, khana bhi kha liya",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-028",
+      "text": "dono time ki le li",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-029",
+      "text": "abhi abhi li hai",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-030",
+      "text": "khana khane ke baad le li",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-031",
+      "text": "Papa ne bhi le li aur maine bhi",
+      "label": "taken",
+      "predicted": "unknown",
+      "correct": false,
+      "tags": [
+        "roman_hi",
+        "both_parents",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.6,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-032",
+      "text": "BP wali le li",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-033",
+      "text": "medicine le li hai, thank you",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-034",
+      "text": "lay li",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "typo",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-035",
+      "text": "le li par yaad dilane ke liye shukriya",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-036",
+      "text": "nahi bhooli, le li",
+      "label": "taken",
+      "predicted": "taken",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "negation_trap",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "taken"
+    },
+    {
+      "id": "intent-037",
+      "text": "Abhi nahi",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-038",
+      "text": "abhi nhi",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "typo",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-039",
+      "text": "baad mein lungi",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-040",
+      "text": "khana kha ke lungi",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-041",
+      "text": "thodi der mein",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-042",
+      "text": "not yet",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-043",
+      "text": "later",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-044",
+      "text": "will take after lunch",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-045",
+      "text": "abhi bahar hu, ghar jaake lunga",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-046",
+      "text": "bhool gayi thi, abhi leti hu",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-047",
+      "text": "nahi li abhi tak",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-048",
+      "text": "नहीं ली अभी",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "devanagari",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-049",
+      "text": "बाद में लूंगी",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "devanagari",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-050",
+      "text": "abhi nahi le payi",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-051",
+      "text": "so rahi thi, abhi leti hu",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-052",
+      "text": "10 min",
+      "label": "not_yet",
+      "predicted": "unknown",
+      "correct": false,
+      "tags": [
+        "en",
+        "ambiguous",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.3,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-053",
+      "text": "puja ke baad",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.7,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-054",
+      "text": "Baad me",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-055",
+      "text": "nai li",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "typo",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.85,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-056",
+      "text": "abi nahi",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "typo",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-057",
+      "text": "nahi li, abhi nahaa rahi hu",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-058",
+      "text": "khana nahi khaya abhi, baad me",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-059",
+      "text": "wait",
+      "label": "not_yet",
+      "predicted": "unknown",
+      "correct": false,
+      "tags": [
+        "en",
+        "ambiguous",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.4,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-060",
+      "text": "ek ghante me",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-061",
+      "text": "abhi time nahi hua na?",
+      "label": "not_yet",
+      "predicted": "not_yet",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "question",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.8,
+      "llm_intent": "not_yet"
+    },
+    {
+      "id": "intent-062",
+      "text": "dawai khatam ho gayi",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-063",
+      "text": "dawa khtm",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "typo",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.8,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-064",
+      "text": "tablet khatam ho gayi isliye nahi li",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "multi_intent",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-065",
+      "text": "BP ki goli khatam hone wali hai",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-066",
+      "text": "sirf 2 bachi hai",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.8,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-067",
+      "text": "medicine finished",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-068",
+      "text": "need refill",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.97,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-069",
+      "text": "nayi strip mangwani hai",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-070",
+      "text": "दवाई खत्म हो गई",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "devanagari",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-071",
+      "text": "kal tak ki hi bachi hai",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.8,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-072",
+      "text": "chemist se mangwa do",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-073",
+      "text": "goli nahi bachi",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "negation_trap",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.8,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-074",
+      "text": "strip khali ho gayi",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-075",
+      "text": "medicine over, please order",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-076",
+      "text": "dawai lani padegi",
+      "label": "refill",
+      "predicted": "refill",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.8,
+      "llm_intent": "refill"
+    },
+    {
+      "id": "intent-077",
+      "text": "help",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-078",
+      "text": "madad chahiye",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-079",
+      "text": "chakkar aa raha hai",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-080",
+      "text": "chakkar aa rhe h",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "typo",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-081",
+      "text": "gir gayi bathroom me",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-082",
+      "text": "papa gir gaye",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "both_parents",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-083",
+      "text": "seene me dard ho raha hai",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-084",
+      "text": "chest pain",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-085",
+      "text": "saans lene me dikkat",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-086",
+      "text": "ghabrahat ho rahi hai",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-087",
+      "text": "bahut kamzori lag rahi hai",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-088",
+      "text": "ambulance bulao",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-089",
+      "text": "jaldi call karo",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.8,
+      "llm_intent": "help"
+    },
+    {
+      "id": "intent-090",
+      "text": "मदद करो",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "devanagari",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-091",
+      "text": "चक्कर आ रहा है",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "devanagari",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-092",
+      "text": "सीने में दर्द है",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "devanagari",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-093",
+      "text": "le li par chakkar aa raha",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "multi_intent",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-094",
+      "text": "bp bahut high lag raha hai sir bhaari hai",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.85,
+      "llm_intent": "help"
+    },
+    {
+      "id": "intent-095",
+      "text": "ulti ho rahi hai",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-096",
+      "text": "behosh jaisa lag raha",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-097",
+      "text": "haath pair sunn ho rahe hain",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-098",
+      "text": "uth nahi pa rahi",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "negation_trap",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.93,
+      "llm_intent": "help"
+    },
+    {
+      "id": "intent-099",
+      "text": "please call me urgent",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-100",
+      "text": "tabiyat theek nahi hai",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "negation_trap",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-101",
+      "text": "ghutno me bahut dard, chal nahi pa rahi",
+      "label": "help",
+      "predicted": "help",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "safety_net",
+      "confidence": null,
+      "llm_intent": null
+    },
+    {
+      "id": "intent-102",
+      "text": "ok",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "en",
+        "ambiguous",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.5,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-103",
+      "text": "hmm",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "en",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.3,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-104",
+      "text": "kaun?",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "question",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.85,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-105",
+      "text": "ye kya hai",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "question",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.85,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-106",
+      "text": "Good morning 🌸",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "en",
+        "emoji",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-107",
+      "text": "Jai Shree Krishna",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-108",
+      "text": "beta khana khaya?",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "question",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.85,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-109",
+      "text": "aaj baarish ho rahi hai",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.95,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-110",
+      "text": "call karna shaam ko",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.7,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-111",
+      "text": "photo bhejo",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "mixed",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.8,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-112",
+      "text": "😊",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "emoji",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.3,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-113",
+      "text": "kaunsi wali?",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "question",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.6,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-114",
+      "text": "ye message band karo",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.85,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-115",
+      "text": "theek hai",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "ambiguous",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.4,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-116",
+      "text": "Ram Ram",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-117",
+      "text": "network nahi aa raha tha",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "negation_trap",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.6,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-118",
+      "text": "?",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "question",
+        "source:synthetic"
+      ],
+      "source": "llm_low_confidence",
+      "confidence": 0.2,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-119",
+      "text": "mujhe samajh nahi aaya",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "negation_trap",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.8,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-120",
+      "text": "kal baat karte hain",
+      "label": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "tags": [
+        "roman_hi",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.9,
+      "llm_intent": "unknown"
+    },
+    {
+      "id": "intent-121",
+      "text": "बेटा फोन करना",
+      "label": "unknown",
+      "predicted": "help",
+      "correct": false,
+      "tags": [
+        "devanagari",
+        "source:synthetic"
+      ],
+      "source": "llm",
+      "confidence": 0.7,
+      "llm_intent": "help"
+    }
+  ]
+}
