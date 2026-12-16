@@ -161,12 +161,12 @@ Prompts and outputs are **not** stored here. That keeps personal and health text
 | Method | Path | Feature |
 |---|---|---|
 | POST | /auth/session | S1 |
-| POST | /families · GET /families/{id} | S1 |
+| POST | /families · GET /families (the user's families, with parents) | S1 |
 | POST | /families/{id}/members | S1 |
 | POST | /families/{id}/parents · PATCH /parents/{id} | S2 |
 | GET | /parents/{id}/emergency-card | S7 |
-| POST | /parents/{id}/prescriptions/upload-url | S3 |
-| POST | /parents/{id}/prescriptions | S3: save and start extraction |
+| POST | /parents/{id}/prescriptions | S3: multipart photo upload (JPEG/PNG/WebP, max 10 MB); saves it and starts extraction in the background. Pre-signed R2 upload URLs replace this at deploy if uploads get large. |
+| GET | /parents/{id}/prescriptions · GET /prescriptions/{id}/file | S3: list, and the photo itself for the review screen (private, no-store) |
 | GET | /prescriptions/{id} | S3: status and extracted JSON, for the review screen |
 | POST | /prescriptions/{id}/approve | S3: body = the edited medicine list; creates medicines and schedules |
 | POST | /prescriptions/{id}/reject | S3 |
