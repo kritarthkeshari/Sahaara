@@ -21,6 +21,8 @@ from app.models.reminder import (
     AlertStatus,
     DoseEvent,
     DoseStatus,
+    InboundKind,
+    InboundMessage,
     MessageKind,
     MessageStatus,
     OutboundMessage,
@@ -28,7 +30,8 @@ from app.models.reminder import (
 
 __all__ = [
     "Alert", "AlertKind", "AlertStatus", "Base", "ConsentStatus", "DoseEvent", "DoseStatus",
-    "Family", "FamilyMember", "Frequency", "LlmCall", "LlmCallStatus", "LlmPurpose", "Medicine",
-    "MedicineSchedule", "MedicineSource", "MemberRole", "MessageKind", "MessageStatus",
-    "OutboundMessage", "Parent", "Prescription", "PrescriptionStatus", "User",
+    "Family", "FamilyMember", "Frequency", "InboundKind", "InboundMessage", "LlmCall",
+    "LlmCallStatus", "LlmPurpose", "Medicine", "MedicineSchedule", "MedicineSource", "MemberRole",
+    "MessageKind", "MessageStatus", "OutboundMessage", "Parent", "Prescription",
+    "PrescriptionStatus", "User",
 ]

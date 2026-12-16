@@ -13,7 +13,7 @@ import enum
 import uuid
 from datetime import datetime, time
 
-from sqlalchemy import DateTime, Enum, ForeignKey, String, Time, func
+from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, String, Time, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -63,6 +63,12 @@ class FamilyMember(Base):
     role: Mapped[MemberRole] = mapped_column(Enum(MemberRole, name="member_role"))
     name: Mapped[str] = mapped_column(String(100))
     phone: Mapped[str] = mapped_column(String(20))
+    # Telegram (the messaging channel). `telegram_link_token` is the one-time code
+    # in the Start link; it's cleared once the chat is linked, so a leaked link
+    # can't be reused. `telegram_chat_id` is where messages are sent.
+    telegram_chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, unique=True)
+    telegram_link_token: Mapped[str | None] = mapped_column(String(40), nullable=True,
+                                                            unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     family: Mapped[Family] = relationship(back_populates="members")
@@ -84,6 +90,12 @@ class Parent(Base):
     morning_time: Mapped[time] = mapped_column(Time, default=time(8, 0))
     afternoon_time: Mapped[time] = mapped_column(Time, default=time(14, 0))
     night_time: Mapped[time] = mapped_column(Time, default=time(21, 0))
+    # Telegram (the messaging channel). `telegram_link_token` is the one-time code
+    # in the Start link; it's cleared once the chat is linked, so a leaked link
+    # can't be reused. `telegram_chat_id` is where messages are sent.
+    telegram_chat_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, unique=True)
+    telegram_link_token: Mapped[str | None] = mapped_column(String(40), nullable=True,
+                                                            unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     family: Mapped[Family] = relationship(back_populates="parents")
