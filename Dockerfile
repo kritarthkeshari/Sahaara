@@ -22,6 +22,11 @@ RUN pip install -r requirements.txt
 
 # ---------- Development: adds test tools, reloads on code change ----------
 FROM base AS dev
+# Fonts and text shaping (libraqm) for generating the synthetic prescription
+# images in evals/ (Latin and Devanagari). Dev only: production doesn't need them.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends fonts-dejavu-core fonts-lohit-deva libraqm0 \
+    && rm -rf /var/lib/apt/lists/*
 COPY backend/requirements-dev.txt ./
 RUN pip install -r requirements-dev.txt
 COPY backend/ ./
