@@ -67,3 +67,40 @@ Results: [results/intent_v2_20261216T135206Z.json](results/intent_v2_20261216T13
 - The cases are still synthetic and written by the developer. The real parents' replies (anonymised) are needed before claiming this holds up for them.
 - One run only. LLM output can vary between runs, so small differences (1–2 cases) between versions shouldn't be over-read.
 - The threshold of 0.70 was set before this run and was **not** tuned on these results. Lowering it to 0.6 would recover 3 cases here, but choosing it from the test set would overfit the test set. Revisit it with the parents' real replies (a candidate for the requirement-9 feedback loop).
+
+## E1 prescriptions, v1: Haiku 5.5 vision, plain prompt (16 Dec 2026)
+Results: [results/rx_v1_20261216T141802Z.json](results/rx_v1_20261216T141802Z.json). 60 synthetic prescriptions with 155 medicines ([data card](datasets/rx/README.md)), run once. Prompt `rx_v1` (it describes the fields but has no abbreviation guide), effort `medium`, medicines below confidence 0.70 flagged.
+
+| Metric | v1 |
+|---|---|
+| Medicine precision / recall | 0.994 / **1.000**: all 155 found, 1 extra |
+| **Critical errors** (would send a wrong reminder) | **0** |
+| As-needed (SOS) read as scheduled | 0 of 8 |
+| Strength / form / days of week accuracy | 1.000 / 1.000 / 1.000 |
+| Frequency / duration accuracy | 0.968 / 0.968 |
+| Timing accuracy | 0.884 |
+| **Dose accuracy** | **0.703** |
+| Fully correct prescriptions | 22 of 60 |
+| Two patients on one page noticed | 3 of 3 |
+| Medicines flagged for review | 7.7% |
+
+**Cost and speed** (cross-checked against `llm_calls`): 60 calls, 0 failed, **$0.040424** in total, which is about **$0.00067 per prescription**. Latency **p50 3,649 ms, p95 5,183 ms**.
+
+### What the errors are
+**Every field error is a blank, not a wrong value.** Where the model was wrong, it left the field empty (null) instead of writing a different number or time.
+- **Dose blank on 46 medicines**, and **timings blank on 18.** On rx-001, for example, "1-0-1" was read perfectly, but "BD" on its own got no dose and no times. The model recognises BD as twice daily, but the v1 prompt says "never guess", and it has no guide saying BD means 1 tablet at morning and night.
+- Frequency blank on 5 medicines and duration blank on 5, mostly on low-quality images.
+- **1 extra medicine:** a crossed-out line (rx-004) was read, but at confidence 0.4, so it's flagged for review rather than becoming a reminder. The smoke test on rx-026 showed the same behaviour: a struck-through line was included at 0.4, with a note that it's struck through.
+
+Why this matters: blanks are safe, because no reminder can be created until the earner fills them in. But they mean extra manual work on the review screen for 38 of 60 prescriptions. Only 22 came out fully correct.
+
+### Honest caveats
+- **This is not real handwriting** (see the data card). A score of 0 critical errors here does not mean 0 on real doctors' handwriting. Real prescriptions from the pilot have to be checked separately.
+- The gold label treats "BD" as 1 tablet per dose, which is the usual convention. That's a labelling rule, and it's written down in the data card.
+- One run only.
+
+### What v2 should change (to measure, not claim)
+`rx_v2`, as planned in SCOPE: add standard abbreviation meanings to the prompt (OD, BD, TDS, HS, SOS/PRN, AC/PC, "1 tab" implied when no count is written). These are general medical conventions, not anything specific to this dataset. Targets:
+- dose and timing accuracy up
+- critical errors stay at 0
+- as-needed medicines still never scheduled

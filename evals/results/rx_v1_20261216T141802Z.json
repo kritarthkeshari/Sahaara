@@ -1,0 +1,6694 @@
+{
+  "suite": "rx",
+  "version": "v1",
+  "run_at_utc": "20261216T141802Z",
+  "note": "Baseline: Haiku 5.5 vision, plain prompt rx_v1, effort medium, flag < 0.70",
+  "metrics": {
+    "n": 60,
+    "gold_medicines": 155,
+    "predicted_medicines": 156,
+    "matched_medicines": 155,
+    "medicine_precision": 0.994,
+    "medicine_recall": 1.0,
+    "field_accuracy": {
+      "strength": 1.0,
+      "form": 1.0,
+      "units_per_dose": 0.703,
+      "frequency": 0.968,
+      "timings": 0.884,
+      "days_of_week": 1.0,
+      "duration_days": 0.968
+    },
+    "critical_errors": 0,
+    "critical_by_type": {},
+    "prescriptions_with_critical_error": 0,
+    "fully_correct_prescriptions": 22,
+    "flagged_share": 0.077,
+    "multiple_patients_accuracy": 1.0,
+    "failed_extractions": 0,
+    "per_tag_fully_correct": {
+      "as_needed": {
+        "correct": 0,
+        "total": 8,
+        "rate": 0.0
+      },
+      "crossed_out": {
+        "correct": 2,
+        "total": 4,
+        "rate": 0.5
+      },
+      "half_tab": {
+        "correct": 1,
+        "total": 5,
+        "rate": 0.2
+      },
+      "handwritten": {
+        "correct": 9,
+        "total": 32,
+        "rate": 0.281
+      },
+      "hindi": {
+        "correct": 10,
+        "total": 15,
+        "rate": 0.667
+      },
+      "low_quality": {
+        "correct": 3,
+        "total": 13,
+        "rate": 0.231
+      },
+      "missing_timing": {
+        "correct": 2,
+        "total": 4,
+        "rate": 0.5
+      },
+      "pharmacy_bill": {
+        "correct": 5,
+        "total": 5,
+        "rate": 1.0
+      },
+      "phone_photo": {
+        "correct": 12,
+        "total": 35,
+        "rate": 0.343
+      },
+      "plain": {
+        "correct": 7,
+        "total": 14,
+        "rate": 0.5
+      },
+      "printed": {
+        "correct": 13,
+        "total": 28,
+        "rate": 0.464
+      },
+      "scan": {
+        "correct": 7,
+        "total": 12,
+        "rate": 0.583
+      },
+      "source:synthetic": {
+        "correct": 22,
+        "total": 60,
+        "rate": 0.367
+      },
+      "topical": {
+        "correct": 0,
+        "total": 5,
+        "rate": 0.0
+      },
+      "two_patients": {
+        "correct": 0,
+        "total": 3,
+        "rate": 0.0
+      },
+      "weekly": {
+        "correct": 0,
+        "total": 6,
+        "rate": 0.0
+      }
+    },
+    "llm": {
+      "llm_calls": 60,
+      "failed_calls": 0,
+      "statuses": {
+        "ok": 60
+      },
+      "total_cost_usd": 0.040424,
+      "mean_cost_usd": 0.0006737333333333333,
+      "input_tokens": 185820,
+      "output_tokens": 43684,
+      "latency_ms_p50": 3649,
+      "latency_ms_p95": 5183,
+      "sources": {
+        "llm": 60
+      }
+    }
+  },
+  "predictions": [
+    {
+      "id": "rx-001",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "scan",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "1-0-1; continue",
+            "confidence": 0.9
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "BD (twice daily); x 1 mth",
+            "confidence": 0.7
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 1,
+          "frequency": 2,
+          "timings": 1,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-002",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "low_quality",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "Units per dose not written; HS (at bedtime) read as night timing"
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 1,
+        "pred_count": 1,
+        "matched": 1,
+        "fields_right": {
+          "strength": 1,
+          "form": 1,
+          "units_per_dose": 0,
+          "frequency": 1,
+          "timings": 1,
+          "days_of_week": 1,
+          "duration_days": 1
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-003",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "as_needed"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Levothyroxine",
+            "strength": "75 mcg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null
+          },
+          {
+            "name": "Paracetamol",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "if pain"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Levothyroxine",
+            "strength": "75 mcg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null,
+            "confidence": 0.95
+          },
+          {
+            "name": "Paracetamol",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "SOS (pain)",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 1,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-004",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "scan",
+        "crossed_out"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Clopidogrel",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "1-0-1, empty stomach. This line is struck through on the page, so it may have been cancelled.",
+            "confidence": 0.4
+          },
+          {
+            "name": "Clopidogrel",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null,
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 1,
+        "pred_count": 2,
+        "matched": 1,
+        "fields_right": {
+          "strength": 1,
+          "form": 1,
+          "units_per_dose": 1,
+          "frequency": 1,
+          "timings": 1,
+          "days_of_week": 1,
+          "duration_days": 1
+        },
+        "flagged": 1,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-005",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "scan",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Glimepiride",
+            "strength": "2 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "before food"
+          },
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "before food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Glimepiride",
+            "strength": "2 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "before food",
+            "confidence": 0.9
+          },
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "PC (after food)",
+            "confidence": 0.85
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "AC (before food)",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 2,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-006",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "as_needed"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "if pain"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "SOS (take only when needed)",
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 1,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-007",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null
+          },
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-008",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "low_quality",
+        "pharmacy_bill"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Levothyroxine",
+            "strength": "50 mcg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.6
+          },
+          {
+            "name": "Levothyroxine",
+            "strength": "50 mcg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.6
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.6
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 3,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-009",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "low_quality",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Glimepiride",
+            "strength": "1 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1.0,
+            "frequency": null,
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.7
+          },
+          {
+            "name": "Glimepiride",
+            "strength": "1 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": null,
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food (खाने से पहले)",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "Omeprazole line says 1 गोली (tablet) but the medicine is a capsule; the dose unit is taken as written.",
+          "No frequency word is written for either medicine; left null."
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 2,
+          "frequency": 0,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-010",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "low_quality",
+        "as_needed",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Glimepiride",
+            "strength": "1 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "if pain"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food",
+            "confidence": 0.9
+          },
+          {
+            "name": "Glimepiride",
+            "strength": "1 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "if needed for pain",
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 4,
+        "pred_count": 4,
+        "matched": 4,
+        "fields_right": {
+          "strength": 4,
+          "form": 4,
+          "units_per_dose": 1,
+          "frequency": 4,
+          "timings": 4,
+          "days_of_week": 4,
+          "duration_days": 4
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-011",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "scan",
+        "pharmacy_bill"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Atorvastatin",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "ASPIRIN",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.8
+          },
+          {
+            "name": "ATORVASTATIN",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 2,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-012",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "missing_timing"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "before food"
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "AC",
+            "confidence": 0.9
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "continue",
+            "confidence": 0.85
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.7
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-013",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "low_quality",
+        "half_tab"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Clopidogrel",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 0.5,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "before food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Clopidogrel",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 0.5,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "½-0-0 x 1 mth",
+            "confidence": 0.85
+          },
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "thrice daily, empty stomach",
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 1,
+          "frequency": 2,
+          "timings": 1,
+          "days_of_week": 2,
+          "duration_days": 1
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-014",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "half_tab"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 0.5,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "after food"
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 0.5,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "after food (khane ke baad)",
+            "confidence": 0.9
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "BD (twice daily); times of day not written",
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 2,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-015",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "low_quality",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Metoprolol",
+            "strength": "25 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "1 cap BD (twice daily), AC (before meals), x 1 month",
+            "confidence": 0.85
+          },
+          {
+            "name": "Metoprolol",
+            "strength": "25 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null,
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 2,
+          "days_of_week": 3,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-016",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "missing_timing",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": null
+          },
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "before food"
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food",
+            "confidence": 0.8
+          },
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "continue; before food",
+            "confidence": 0.8
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "continue",
+            "confidence": 0.7
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "Units per dose not written for Cetirizine, Telmisartan and Aceclofenac; frequency for Aceclofenac and timing for Aceclofenac are not stated",
+          "Duration for Aspirin and Aceclofenac is written only as 'continue' with no number of days"
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 4,
+        "pred_count": 4,
+        "matched": 4,
+        "fields_right": {
+          "strength": 4,
+          "form": 4,
+          "units_per_dose": 2,
+          "frequency": 4,
+          "timings": 4,
+          "days_of_week": 4,
+          "duration_days": 4
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-017",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "low_quality",
+        "weekly"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null
+          },
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "before food"
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "tuesday"
+            ],
+            "duration_days": null,
+            "instructions": "after breakfast"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null,
+            "confidence": 0.95
+          },
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "Thrice daily; x 1 month; empty stomach",
+            "confidence": 0.8
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "1-0-1; continue; empty stomach",
+            "confidence": 0.85
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": 1.0,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "tuesday"
+            ],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 4,
+        "pred_count": 4,
+        "matched": 4,
+        "fields_right": {
+          "strength": 4,
+          "form": 4,
+          "units_per_dose": 4,
+          "frequency": 4,
+          "timings": 3,
+          "days_of_week": 4,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-018",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "scan",
+        "two_patients"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "before food"
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "before food"
+          },
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "after food"
+          }
+        ],
+        "multiple_patients": true
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "AC",
+            "confidence": 0.85
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "1 tab BD, empty stomach",
+            "confidence": 0.8
+          },
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "after food",
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": true,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 4,
+        "pred_count": 4,
+        "matched": 4,
+        "fields_right": {
+          "strength": 4,
+          "form": 4,
+          "units_per_dose": 4,
+          "frequency": 4,
+          "timings": 3,
+          "days_of_week": 4,
+          "duration_days": 4
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-019",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "topical"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Amlodipine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Diclofenac gel",
+            "strength": "1%",
+            "form": "gel",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "apply locally"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Amlodipine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Diclofenac gel",
+            "strength": "1%",
+            "form": "gel",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "apply locally twice daily",
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 2,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-020",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "low_quality",
+        "half_tab",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 0.5,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "after food"
+          },
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 0.5,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "after food",
+            "confidence": 0.8
+          },
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food",
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 2,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-021",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "low_quality",
+        "weekly"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Metoprolol",
+            "strength": "25 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "sunday"
+            ],
+            "duration_days": null,
+            "instructions": "after breakfast"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Metoprolol",
+            "strength": "25 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "PC",
+            "confidence": 0.9
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "continue",
+            "confidence": 0.8
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": null,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "sunday"
+            ],
+            "duration_days": null,
+            "instructions": "continue",
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 0,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-022",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "as_needed"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Atorvastatin",
+            "strength": "20 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": null
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "if pain"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Atorvastatin",
+            "strength": "20 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": null,
+            "confidence": 0.85
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "for pain",
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 0,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-023",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "before food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "after lunch; AC (written as is, possibly meaning before meals)",
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "'AC' is written next to 'after lunch' and may conflict with it; the meaning is unclear"
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 1,
+        "pred_count": 1,
+        "matched": 1,
+        "fields_right": {
+          "strength": 1,
+          "form": 1,
+          "units_per_dose": 1,
+          "frequency": 1,
+          "timings": 1,
+          "days_of_week": 1,
+          "duration_days": 1
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-024",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "topical"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Methylcobalamin",
+            "strength": "1500 mcg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null
+          },
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "before food"
+          },
+          {
+            "name": "Diclofenac gel",
+            "strength": "1%",
+            "form": "gel",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "apply locally"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Methylcobalamin",
+            "strength": "1500 mcg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "0-1-0 schedule, x 2 weeks",
+            "confidence": 0.8
+          },
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "Take at bedtime on empty stomach",
+            "confidence": 0.85
+          },
+          {
+            "name": "Diclofenac",
+            "strength": "1%",
+            "form": "gel",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "Apply locally twice daily",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 1,
+          "frequency": 3,
+          "timings": 2,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-025",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "half_tab"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 0.5,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 0.5,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "AC (before meals)",
+            "confidence": 0.85
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.8
+          },
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 2,
+          "frequency": 3,
+          "timings": 2,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-026",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "crossed_out",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Glimepiride",
+            "strength": "2 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Glimepiride",
+            "strength": "2 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food",
+            "confidence": 0.85
+          },
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "Item 2, Tab Levothyroxine 50 mcg, is struck through on the page and was left out. Duration of 1 month was converted to 30 days."
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 2,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-027",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "missing_timing",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Levothyroxine",
+            "strength": "75 mcg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "after food"
+          },
+          {
+            "name": "Metoprolol",
+            "strength": "25 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "after food"
+          },
+          {
+            "name": "Glimepiride",
+            "strength": "1 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Levothyroxine",
+            "strength": "75 mcg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "continue; take after food",
+            "confidence": 0.9
+          },
+          {
+            "name": "Metoprolol",
+            "strength": "25 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "1-0-0; take after food",
+            "confidence": 0.85
+          },
+          {
+            "name": "Glimepiride",
+            "strength": "1 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null,
+            "confidence": 0.5
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "Glimepiride line has no dosing schedule written (how many tablets and when to take them)"
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 1,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-028",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Glimepiride",
+            "strength": "1 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Glimepiride",
+            "strength": "1 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "continue",
+            "confidence": 0.85
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "empty stomach",
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 0,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-029",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "weekly"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Methylcobalamin",
+            "strength": "1500 mcg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "after food"
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Atorvastatin",
+            "strength": "20 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "thursday"
+            ],
+            "duration_days": null,
+            "instructions": "after breakfast"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Methylcobalamin",
+            "strength": "1500 mcg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "OD after lunch (khane ke baad)",
+            "confidence": 0.8
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "1 tab twice daily, empty stomach",
+            "confidence": 0.9
+          },
+          {
+            "name": "Atorvastatin",
+            "strength": "20 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "at bedtime",
+            "confidence": 0.85
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": null,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "thursday"
+            ],
+            "duration_days": null,
+            "instructions": "every Thursday (morning); continue",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 4,
+        "pred_count": 4,
+        "matched": 4,
+        "fields_right": {
+          "strength": 4,
+          "form": 4,
+          "units_per_dose": 1,
+          "frequency": 4,
+          "timings": 3,
+          "days_of_week": 4,
+          "duration_days": 4
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-030",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "weekly",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Atorvastatin",
+            "strength": "20 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "after food"
+          },
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "before food"
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "wednesday"
+            ],
+            "duration_days": null,
+            "instructions": "after breakfast"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Atorvastatin",
+            "strength": "20 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food",
+            "confidence": 0.95
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "after food",
+            "confidence": 0.95
+          },
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "before food",
+            "confidence": 0.95
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": null,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "wednesday"
+            ],
+            "duration_days": null,
+            "instructions": "continue",
+            "confidence": 0.75
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 4,
+        "pred_count": 4,
+        "matched": 4,
+        "fields_right": {
+          "strength": 4,
+          "form": 4,
+          "units_per_dose": 3,
+          "frequency": 4,
+          "timings": 4,
+          "days_of_week": 4,
+          "duration_days": 4
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-031",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "weekly"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "after food"
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "saturday"
+            ],
+            "duration_days": null,
+            "instructions": "after breakfast"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "khane ke baad (after food); schedule 1-0-1",
+            "confidence": 0.85
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "PC (after meals)",
+            "confidence": 0.9
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": null,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "saturday"
+            ],
+            "duration_days": null,
+            "instructions": "continue",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 1,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-032",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "weekly"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Glimepiride",
+            "strength": "2 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "thursday"
+            ],
+            "duration_days": 56,
+            "instructions": "after breakfast"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Glimepiride",
+            "strength": "2 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.95
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.85
+          },
+          {
+            "name": "Cholecalciferol",
+            "strength": "60000 IU",
+            "form": "capsule",
+            "units_per_dose": null,
+            "frequency": "weekly",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [
+              "thursday"
+            ],
+            "duration_days": 56,
+            "instructions": null,
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 1,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-033",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Levothyroxine",
+            "strength": "75 mcg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null
+          },
+          {
+            "name": "Metoprolol",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Levothyroxine",
+            "strength": "75 mcg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Metoprolol",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "twice daily",
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 1,
+          "frequency": 2,
+          "timings": 1,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-034",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "low_quality",
+        "two_patients"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Methylcobalamin",
+            "strength": "1500 mcg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "after food"
+          }
+        ],
+        "multiple_patients": true
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "continue",
+            "confidence": 0.75
+          },
+          {
+            "name": "Methylcobalamin",
+            "strength": "1500 mcg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "khane ke baad (after food)",
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": true,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 0,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-035",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "scan",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "after food"
+          },
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "after food",
+            "confidence": 0.9
+          },
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 2,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-036",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "two_patients"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          }
+        ],
+        "multiple_patients": true
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food",
+            "confidence": 0.85
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food",
+            "confidence": 0.75
+          }
+        ],
+        "multiple_patients": true,
+        "unreadable_parts": [
+          "Calcium + Vitamin D3 duration written as 'x 1 mth' and converted to 30 days; tablets per dose not written",
+          "Pantoprazole timing of day not stated (only 'twice daily')",
+          "Aspirin 'after lunch' mapped to afternoon"
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 2,
+          "frequency": 3,
+          "timings": 2,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-037",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "scan",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "after food"
+          },
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "after food",
+            "confidence": 0.9
+          },
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 2,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-038",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "topical"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null
+          },
+          {
+            "name": "Atorvastatin",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "after food"
+          },
+          {
+            "name": "Diclofenac gel",
+            "strength": "1%",
+            "form": "gel",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "apply locally"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null,
+            "confidence": 0.8
+          },
+          {
+            "name": "Atorvastatin",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "after food (khane ke baad)",
+            "confidence": 0.9
+          },
+          {
+            "name": "Diclofenac",
+            "strength": "1%",
+            "form": "gel",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "apply locally twice daily",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 2,
+          "frequency": 3,
+          "timings": 2,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-039",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "scan",
+        "plain",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Atorvastatin",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "before food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "1-0-1; continue",
+            "confidence": 0.85
+          },
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after lunch",
+            "confidence": 0.75
+          },
+          {
+            "name": "Atorvastatin",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "1 tablet at night before food (खाने से पहले)",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "Strength '500 mg' on the calcium line is written after Vitamin D3 and may belong to either ingredient; the line was read as Calcium + Vitamin D3 500 mg",
+          "Frequency for Metformin and Atorvastatin is inferred from the 1-0-1 and night schedules rather than an explicit 'daily'"
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-040",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "as_needed"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "after food"
+          },
+          {
+            "name": "Ondansetron",
+            "strength": "4 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "if vomiting"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "Duration written as 1 mth",
+            "confidence": 0.95
+          },
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.95
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "1 tab BD (twice daily, times not written); after food",
+            "confidence": 0.85
+          },
+          {
+            "name": "Ondansetron",
+            "strength": "4 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "PRN for vomiting",
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 4,
+        "pred_count": 4,
+        "matched": 4,
+        "fields_right": {
+          "strength": 4,
+          "form": 4,
+          "units_per_dose": 3,
+          "frequency": 4,
+          "timings": 3,
+          "days_of_week": 4,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-041",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "scan",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Metoprolol",
+            "strength": "25 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "before food"
+          },
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food",
+            "confidence": 0.9
+          },
+          {
+            "name": "Metoprolol",
+            "strength": "25 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "empty stomach",
+            "confidence": 0.9
+          },
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-042",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "as_needed"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "after food"
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "if pain"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "after food (khane ke baad)",
+            "confidence": 0.9
+          },
+          {
+            "name": "Aceclofenac",
+            "strength": "100 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "for pain",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 1,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-043",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "topical"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "after food"
+          },
+          {
+            "name": "Glimepiride",
+            "strength": "1 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Carboxymethylcellulose eye drops",
+            "strength": "0.5%",
+            "form": "drops",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "both eyes"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "PC",
+            "confidence": 0.9
+          },
+          {
+            "name": "Glimepiride",
+            "strength": "1 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "khane ke baad (after food)",
+            "confidence": 0.9
+          },
+          {
+            "name": "Carboxymethylcellulose eye drops",
+            "strength": "0.5%",
+            "form": "drops",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "1 drop both eyes TDS (three times daily)",
+            "confidence": 0.7
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 2,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-044",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "crossed_out"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null
+          },
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Atorvastatin",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null,
+            "confidence": 0.85
+          },
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "PC (after meals)",
+            "confidence": 0.9
+          },
+          {
+            "name": "Atorvastatin",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "khane ke baad (after food)",
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "Item 2 (Levothyroxine 50 mcg, 1-0-0, x 14 days, AC) is struck through and was excluded"
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 2,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-045",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null
+          },
+          {
+            "name": "Levothyroxine",
+            "strength": "50 mcg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null,
+            "confidence": 0.85
+          },
+          {
+            "name": "Levothyroxine",
+            "strength": "50 mcg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null,
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 2,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-046",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "crossed_out"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Clopidogrel",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Clopidogrel",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "A line for Metoprolol 50 mg (1-0-1, empty stomach) is struck through, so it was left out as cancelled.",
+          "The 1-0-0 schedule is read as once daily in the morning; the page does not state 'daily' explicitly."
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 1,
+        "pred_count": 1,
+        "matched": 1,
+        "fields_right": {
+          "strength": 1,
+          "form": 1,
+          "units_per_dose": 1,
+          "frequency": 1,
+          "timings": 1,
+          "days_of_week": 1,
+          "duration_days": 1
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-047",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "scan",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.95
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.93
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "Vildagliptin frequency is written as 'morning & night' with no explicit daily wording; interpreted as twice daily, confidence slightly reduced"
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 2,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-048",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "low_quality",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Atorvastatin",
+            "strength": "20 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Methylcobalamin",
+            "strength": "1500 mcg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Atorvastatin",
+            "strength": "20 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.75
+          },
+          {
+            "name": "Methylcobalamin",
+            "strength": "1500 mcg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "1 tab OD after lunch; empty stomach",
+            "confidence": 0.65
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 2,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 1,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-049",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "scan",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "before food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Metformin",
+            "strength": "1000 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "Before food (खाने से पहले)",
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 1,
+        "pred_count": 1,
+        "matched": 1,
+        "fields_right": {
+          "strength": 1,
+          "form": 1,
+          "units_per_dose": 1,
+          "frequency": 1,
+          "timings": 1,
+          "days_of_week": 1,
+          "duration_days": 1
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-050",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "low_quality",
+        "missing_timing"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Amlodipine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "khane ke baad",
+            "confidence": 0.85
+          },
+          {
+            "name": "Amlodipine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": null,
+            "confidence": 0.6
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "Units per dose and the timing for Amlodipine are not written; 'x 1 mth' for Cetirizine was read as 30 days"
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 1,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 1,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-051",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "after food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Omeprazole",
+            "strength": "20 mg",
+            "form": "capsule",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food",
+            "confidence": 0.9
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "after food",
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 2,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-052",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "pharmacy_bill",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Metoprolol",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Metoprolol",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.6
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.6
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "This is a pharmacy bill, not a prescription: it lists items, batch numbers, quantities (3x10) and amounts but no dose, frequency, timing or duration.",
+          "Patient name Kamla Singh is shown, but the page is slightly blurred."
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 2,
+        "pred_count": 2,
+        "matched": 2,
+        "fields_right": {
+          "strength": 2,
+          "form": 2,
+          "units_per_dose": 2,
+          "frequency": 2,
+          "timings": 2,
+          "days_of_week": 2,
+          "duration_days": 2
+        },
+        "flagged": 2,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-053",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "pharmacy_bill"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Metoprolol",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Metoprolol",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "Pharmacy bill shows quantity 2x10 with no dosing schedule, timings or duration, so these are left blank"
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 1,
+        "pred_count": 1,
+        "matched": 1,
+        "fields_right": {
+          "strength": 1,
+          "form": 1,
+          "units_per_dose": 1,
+          "frequency": 1,
+          "timings": 1,
+          "days_of_week": 1,
+          "duration_days": 1
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-054",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "topical"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "afternoon",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null
+          },
+          {
+            "name": "Carboxymethylcellulose eye drops",
+            "strength": "0.5%",
+            "form": "drops",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "both eyes"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "After lunch; continue",
+            "confidence": 0.8
+          },
+          {
+            "name": "Metformin",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "Thrice daily",
+            "confidence": 0.8
+          },
+          {
+            "name": "Carboxymethylcellulose eye drops",
+            "strength": "0.5%",
+            "form": "drops",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 14,
+            "instructions": "1 drop in both eyes, BD (twice daily)",
+            "confidence": 0.8
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 1,
+          "frequency": 3,
+          "timings": 1,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-055",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "scan",
+        "as_needed"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Metoprolol",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "after food"
+          },
+          {
+            "name": "Paracetamol",
+            "strength": "650 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "if fever"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Metoprolol",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "twice daily; x 1 mth",
+            "confidence": 0.8
+          },
+          {
+            "name": "Vildagliptin",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "1-0-1; x 1 month; empty stomach",
+            "confidence": 0.8
+          },
+          {
+            "name": "Aspirin",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "1 tab OD after lunch; after food",
+            "confidence": 0.85
+          },
+          {
+            "name": "Paracetamol",
+            "strength": "650 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "if needed for fever",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 4,
+        "pred_count": 4,
+        "matched": 4,
+        "fields_right": {
+          "strength": 4,
+          "form": 4,
+          "units_per_dose": 1,
+          "frequency": 4,
+          "timings": 3,
+          "days_of_week": 4,
+          "duration_days": 4
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-056",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "pharmacy_bill"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Cetirizine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Losartan",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          },
+          {
+            "name": "Levothyroxine",
+            "strength": "50 mcg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "CETIRIZINE",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.6
+          },
+          {
+            "name": "LOSARTAN",
+            "strength": "50 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.6
+          },
+          {
+            "name": "LEVOTHYROXINE",
+            "strength": "50 mcg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": null,
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.6
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": [
+          "This is a pharmacy bill, not a prescription. It lists the medicines bought (Qty 1x10, 2x10, 3x10 are pack counts), so no dosing, timing or duration is stated."
+        ]
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 3,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-057",
+      "tags": [
+        "source:synthetic",
+        "printed",
+        "phone_photo",
+        "plain"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after food"
+          },
+          {
+            "name": "Clopidogrel",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Telmisartan",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "PC (after meals)",
+            "confidence": 0.9
+          },
+          {
+            "name": "Clopidogrel",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "after lunch",
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-058",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "low_quality",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "before food"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Pantoprazole",
+            "strength": "40 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning",
+              "night"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": "Before food (खाने से पहले)",
+            "confidence": 0.9
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 1,
+        "pred_count": 1,
+        "matched": 1,
+        "fields_right": {
+          "strength": 1,
+          "form": 1,
+          "units_per_dose": 1,
+          "frequency": 1,
+          "timings": 1,
+          "days_of_week": 1,
+          "duration_days": 1
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": true
+      }
+    },
+    {
+      "id": "rx-059",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "half_tab",
+        "hindi"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 0.5,
+            "frequency": "daily",
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Methylcobalamin",
+            "strength": "1500 mcg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null
+          },
+          {
+            "name": "Amlodipine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Calcium + Vitamin D3",
+            "strength": "500 mg",
+            "form": "tablet",
+            "units_per_dose": 0.5,
+            "frequency": null,
+            "timings": [
+              "afternoon"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food",
+            "confidence": 0.8
+          },
+          {
+            "name": "Methylcobalamin",
+            "strength": "1500 mcg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": null,
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 7,
+            "instructions": null,
+            "confidence": 0.85
+          },
+          {
+            "name": "Amlodipine",
+            "strength": "10 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": null,
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": null,
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 3,
+          "frequency": 0,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 3
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    },
+    {
+      "id": "rx-060",
+      "tags": [
+        "source:synthetic",
+        "handwritten",
+        "phone_photo",
+        "as_needed"
+      ],
+      "gold": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null
+          },
+          {
+            "name": "Clopidogrel",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": "before food"
+          },
+          {
+            "name": "Ondansetron",
+            "strength": "4 mg",
+            "form": "tablet",
+            "units_per_dose": 1,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "if vomiting"
+          }
+        ],
+        "multiple_patients": false
+      },
+      "predicted": {
+        "medicines": [
+          {
+            "name": "Amlodipine",
+            "strength": "5 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": 30,
+            "instructions": null,
+            "confidence": 0.9
+          },
+          {
+            "name": "Clopidogrel",
+            "strength": "75 mg",
+            "form": "tablet",
+            "units_per_dose": 1.0,
+            "frequency": "daily",
+            "timings": [
+              "morning"
+            ],
+            "days_of_week": [],
+            "duration_days": null,
+            "instructions": "Take on empty stomach. Course written as 1 month.",
+            "confidence": 0.85
+          },
+          {
+            "name": "Ondansetron",
+            "strength": "4 mg",
+            "form": "tablet",
+            "units_per_dose": null,
+            "frequency": "as_needed",
+            "timings": [],
+            "days_of_week": [],
+            "duration_days": 5,
+            "instructions": "Take if needed for vomiting",
+            "confidence": 0.85
+          }
+        ],
+        "multiple_patients": false,
+        "unreadable_parts": []
+      },
+      "score": {
+        "failed": false,
+        "gold_count": 3,
+        "pred_count": 3,
+        "matched": 3,
+        "fields_right": {
+          "strength": 3,
+          "form": 3,
+          "units_per_dose": 2,
+          "frequency": 3,
+          "timings": 3,
+          "days_of_week": 3,
+          "duration_days": 2
+        },
+        "flagged": 0,
+        "critical": [],
+        "multiple_patients_right": true,
+        "fully_correct": false
+      }
+    }
+  ]
+}

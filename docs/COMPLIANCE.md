@@ -10,7 +10,7 @@ _Last updated: 16 Dec 2026_
 | # | Gate | Status | Evidence |
 |---|---|---|---|
 | 1 | Scorecard 12 or more out of 16 (no product code before this) | ⬜ | [discovery/scorecard.md](discovery/scorecard.md) |
-| 2 | Baseline eval score saved | 🟡 Intent baseline saved; prescription (E1) baseline not started | [evals/REPORT.md](../evals/REPORT.md) |
+| 2 | Baseline eval score saved | ✅ Both baselines saved: intent v1 (keyword rules) and prescriptions v1 (Haiku vision, plain prompt). Gate 1 (discovery scorecard) is still open; see open risks. | [evals/REPORT.md](../evals/REPORT.md) |
 | 3 | Demo to the user | ⬜ | `discovery/session-3.md` |
 | 4 | User tries it live | ⬜ | `discovery/session-4.md` |
 | 5 | Metric moved, logged | ⬜ | `docs/feedback-log.md` |
@@ -20,10 +20,10 @@ _Last updated: 16 Dec 2026_
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
 | 1 | Discovery: 2+ sessions, problem statement, agreed metric before building | 🟡 Kit, desk research and hypotheses ready. **No sessions with a real person yet** (needed to count). | [discovery/](discovery/README.md), [desk-research.md](discovery/desk-research.md), [hypotheses.md](discovery/hypotheses.md) |
-| 2 | 50+ messy examples, cleaning documented | 🟡 E2: 121 synthetic reply cases with a data card. E1 prescriptions not started. | [evals/datasets/intent/](../evals/datasets/intent/README.md) |
+| 2 | 50+ messy examples, cleaning documented | 🟡 E2: 121 synthetic replies. E1: 60 synthetic prescription images (155 medicines; handwriting-style, phone photos, Hindi, SOS, crossed-out, bills) from a seeded generator, with data cards. Real (anonymised) samples from the pilot still to add. | [intent data card](../evals/datasets/intent/README.md), [rx data card](../evals/datasets/rx/README.md) |
 | 3 | Integration with auth, retries, error handling | ⬜ | `app/integrations/whatsapp.py`, `outbound_messages` |
-| 4 | AI with structured JSON output | 🟡 Intent v2 built and evaluated: Haiku 5.5, Pydantic schema via `messages.parse`, safety net first. Prescription extraction not started. | [intent_parser.py](../backend/app/services/intent_parser.py), [llm_client.py](../backend/app/services/llm_client.py) |
-| 5 | Evals: 50+ labelled, scoring script, 2+ versions | 🟡 Intent (E2): v1 and v2 recorded (accuracy 0.843 → 0.934, help recall 0.88 → 1.00). Prescription eval (E1) still to do. | [evals/run.py](../evals/run.py), [REPORT.md](../evals/REPORT.md), [FINDINGS.md](../evals/FINDINGS.md) |
+| 4 | AI with structured JSON output | 🟡 Intent v2 built and evaluated: Haiku 5.5, Pydantic schema via `messages.parse`, safety net first. Prescription extraction v1 built and evaluated (vision, Pydantic schema, confidence per medicine). | [intent_parser.py](../backend/app/services/intent_parser.py), [rx_extraction.py](../backend/app/services/rx_extraction.py), [llm_client.py](../backend/app/services/llm_client.py) |
+| 5 | Evals: 50+ labelled, scoring script, 2+ versions | 🟡 Intent (E2): v1 and v2 recorded (accuracy 0.843 → 0.934, help recall 0.88 → 1.00). Prescriptions (E1): v1 recorded (recall 1.000, 0 critical errors, dose accuracy 0.703); v2 next. | [evals/run.py](../evals/run.py), [REPORT.md](../evals/REPORT.md), [FINDINGS.md](../evals/FINDINGS.md) |
 | 6 | Guardrails: approval, low-confidence flags, PII masked in logs | 🟡 PII-masking log filter done and tested. Intent confidence below 0.70 becomes `unknown` (forwarded to the earner); an LLM failure also fails safe to `unknown`. Approval flow not started. | `backend/app/logging_config.py`, [intent_parser.py](../backend/app/services/intent_parser.py), [test_intent_parser.py](../backend/tests/test_intent_parser.py) |
 | 7 | Public URL, login, Docker, CI on every push | 🟡 Docker (dev and production image) done. CI runs lint, 71 backend tests (incl. migrations vs models) and 4 frontend tests on every push. No deploy or login yet. | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` |
 | 8 | LLM calls logged (latency, tokens, cost), error count | 🟡 `llm_calls` table and migration done; every call recorded with latency, tokens, cost and status (no prompt text stored). The `/ops/metrics` view for the error count isn't built yet. | [llm_call.py](../backend/app/models/llm_call.py), [llm_client.py](../backend/app/services/llm_client.py) |
@@ -67,8 +67,8 @@ _Last updated: 16 Dec 2026_
 | 1 | Who was your user, and how did you find the problem? | ⬜ |
 | 2 | Show me the raw data. What was wrong with it? | ⬜ |
 | 3 | Why does this need AI? What would a rule-based version miss? | 🟡 [FINDINGS.md](../evals/FINDINGS.md): rules missed 3 of 25 emergencies; v2 caught all 3 |
-| 4 | How do you know it works? Show the eval results. | 🟡 Intent v1 vs v2 in [REPORT.md](../evals/REPORT.md); E1 still to do |
-| 5 | What happens when the model is wrong? | ⬜ |
+| 4 | How do you know it works? Show the eval results. | 🟡 Intent v1 vs v2 and prescriptions v1 in [REPORT.md](../evals/REPORT.md) |
+| 5 | What happens when the model is wrong? | 🟡 [FINDINGS.md](../evals/FINDINGS.md): the prescription errors are blanks the earner must fill in, and a crossed-out line came back at confidence 0.4 (flagged). Intent errors become `unknown` and go to the earner. |
 | 6 | What broke when the user tried it, and what did you change? | ⬜ |
 | 7 | Walk me through the integration: auth, rate limits, failures, retries | ⬜ |
 | 8 | What does one request cost, and how long does it take? | 🟡 Intent: about $0.0001 per LLM call, p50 793 ms (eval run, 16 Dec). Production figures still to come. |
