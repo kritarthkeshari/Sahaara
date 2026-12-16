@@ -25,6 +25,8 @@ from app.models import (
 OWNER_PHONE = "+919800000001"
 PARENT_PHONE = "+919800000002"
 HELPER_PHONE = "+919800000003"
+# Made-up Telegram chat ids (who has linked the bot).
+OWNER_CHAT, PARENT_CHAT, HELPER_CHAT = 1001, 1002, 1003
 KOLKATA = ZoneInfo("Asia/Kolkata")
 
 
@@ -37,15 +39,17 @@ class World:
     parent: Parent
 
 
-def make_world(db: Session, consent: ConsentStatus = ConsentStatus.granted) -> World:
+def make_world(db: Session, consent: ConsentStatus = ConsentStatus.granted,
+               linked: bool = True) -> World:
+    """A family with an owner, a helper and a parent. `linked`: all have Telegram."""
     user = User(auth_uid=f"dev:{OWNER_PHONE}", phone=OWNER_PHONE)
     family = Family(name="Test family")
     owner = FamilyMember(family=family, role=MemberRole.owner, name="Earner",
-                         phone=OWNER_PHONE)
+                         phone=OWNER_PHONE, telegram_chat_id=OWNER_CHAT if linked else None)
     helper = FamilyMember(family=family, role=MemberRole.helper, name="Helper",
-                          phone=HELPER_PHONE)
+                          phone=HELPER_PHONE, telegram_chat_id=HELPER_CHAT if linked else None)
     parent = Parent(family=family, name="Test parent", phone=PARENT_PHONE, language="hi",
-                    consent_status=consent)
+                    consent_status=consent, telegram_chat_id=PARENT_CHAT if linked else None)
     db.add_all([user, family, owner, helper, parent])
     db.flush()
     owner.user_id = user.id

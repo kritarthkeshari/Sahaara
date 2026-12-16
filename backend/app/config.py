@@ -30,9 +30,16 @@ class Settings(BaseSettings):
     # reminder; the dose becomes `unconfirmed` this long after the follow-up.
     follow_up_minutes: int = 60
     unconfirmed_after_minutes: int = 30
-    # How messages are sent. "dry_run" records the send without contacting
-    # anyone (until the WhatsApp Cloud API is connected).
+    # How messages are sent: "telegram" (the Telegram Bot API) or "dry_run"
+    # (records the send without contacting anyone; tests and no-token setups).
     messaging_backend: str = "dry_run"
+    # Telegram bot (from @BotFather). The token is a secret: .env locally, the
+    # host's secret variables in production. The username builds Start links.
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""
+    # Telegram sends this back in a header on every webhook call; requests
+    # without it are refused. Any long random string.
+    telegram_webhook_secret: str = ""
 
 
 @lru_cache

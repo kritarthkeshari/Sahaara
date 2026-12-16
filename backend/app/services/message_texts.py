@@ -1,0 +1,78 @@
+"""The words of every message, in one place (Hindi for the parent, English option).
+
+`render(template, language, params, ref)` returns the text and the buttons.
+A button is (label, callback_data). Telegram sends the callback_data back when
+the button is tapped, so it says what was tapped and which message it was on:
+
+    "t:<message id>"  taken          "n:<message id>"  not yet
+    "c:y" / "c:n"     consent yes / no
+
+Telegram allows 64 bytes of callback_data; a UUID message id is 36.
+"""
+
+Button = tuple[str, str]
+
+TEXTS: dict[str, dict[str, str]] = {
+    "consent_request": {
+        "hi": "नमस्ते! आपके परिवार ने आपके लिए दवाई की याद दिलाने वाले संदेश चालू किए हैं। "
+              "क्या आप ये संदेश पाना चाहते हैं? आप कभी भी STOP लिखकर इन्हें बंद कर सकते हैं।",
+        "en": "Hello! Your family has set up medicine reminders for you. Would you like to "
+              "receive them? You can type STOP at any time to turn them off.",
+    },
+    "dose_reminder": {
+        "hi": "दवाई का समय हो गया है।\n{medicines}\nदवाई लेने के बाद नीचे बटन दबाएँ।",
+        "en": "Time for your medicine.\n{medicines}\nPlease tap the button after taking it.",
+    },
+    "dose_follow_up": {
+        "hi": "क्या आपने यह दवाई ले ली?\n{medicines}",
+        "en": "Did you take this medicine?\n{medicines}",
+    },
+    "ack_taken": {"hi": "धन्यवाद! दर्ज कर लिया ✅", "en": "Thank you! Noted ✅"},
+    "ack_not_yet": {"hi": "ठीक है, थोड़ी देर में फिर पूछेंगे।",
+                    "en": "Okay, we'll check again a little later."},
+    "ack_help": {"hi": "आपके परिवार को अभी खबर कर दी है।",
+                 "en": "Your family has been told right away."},
+    "ack_unknown": {"hi": "आपका संदेश परिवार को भेज दिया है।",
+                    "en": "Your message has been passed to your family."},
+    "ack_consent_yes": {"hi": "धन्यवाद! अब दवाई के समय याद दिलाएँगे। बंद करने के लिए STOP लिखें।",
+                        "en": "Thank you! Reminders will come at medicine times. "
+                              "Type STOP to turn them off."},
+    "ack_consent_no": {"hi": "ठीक है, कोई संदेश नहीं भेजा जाएगा।",
+                       "en": "Okay, no messages will be sent."},
+    "ack_stop": {"hi": "संदेश बंद कर दिए गए हैं। फिर से चालू करने के लिए परिवार से नया लिंक लें।",
+                 "en": "Messages are turned off. Ask your family for a new link to restart."},
+    # To the family (English: the earner reads the dashboard in English).
+    "member_linked": {"en": "Connected. CareBridge alerts for your family will come here."},
+    "missed_dose_alert": {"en": "Missed dose: {parent_name} did not confirm the {time} dose "
+                                "({medicines}). Please check on them."},
+    "sos_alert": {"en": "SOS from {parent_name}: they asked for help.\nTheir message: "
+                        "\"{text}\"\nPlease call them now."},
+    "unknown_reply_alert": {"en": "{parent_name} replied: \"{text}\"\nIt wasn't clear what it "
+                                  "means, please take a look."},
+    "link_invalid": {"en": "This link isn't valid any more. Please ask your family for a new "
+                           "one.\nयह लिंक अब काम नहीं करता। परिवार से नया लिंक लें।"},
+}
+
+BUTTONS = {
+    "consent_request": {"hi": [("हाँ", "c:y"), ("नहीं", "c:n")],
+                        "en": [("Yes", "c:y"), ("No", "c:n")]},
+    "dose_reminder": {"hi": [("ले ली ✅", "t:{ref}"), ("अभी नहीं", "n:{ref}")],
+                      "en": [("Taken ✅", "t:{ref}"), ("Not yet", "n:{ref}")]},
+}
+BUTTONS["dose_follow_up"] = BUTTONS["dose_reminder"]
+
+
+def render(template: str, language: str, params: dict, ref: str | None = None
+           ) -> tuple[str, list[Button]]:
+    texts = TEXTS[template]
+    lang = language if language in texts else next(iter(texts))
+    values = dict(params)
+    if isinstance(values.get("medicines"), list):
+        meds = values["medicines"]
+        # Reminders list one medicine per line; alerts fit them on one line.
+        values["medicines"] = ("\n".join(f"• {m}" for m in meds) if template.startswith("dose_")
+                               else ", ".join(meds))
+    text = texts[lang].format(**values)
+    buttons = [(label, data.format(ref=ref))
+               for label, data in BUTTONS.get(template, {}).get(lang, [])]
+    return text, buttons

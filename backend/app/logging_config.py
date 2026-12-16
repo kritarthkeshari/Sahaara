@@ -18,6 +18,8 @@ import re
 # useful for debugging ("which parent was it?") without revealing the number.
 _PHONE = re.compile(r"(?<!\d)(\+?91[\s-]?)?([6-9]\d{5})(\d{4})(?!\d)")
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+# Telegram bot tokens ("123456:ABC-..."), which appear inside Bot API URLs.
+_BOT_TOKEN = re.compile(r"\d{6,}:[A-Za-z0-9_-]{30,}")
 
 
 def mask_pii(text: str) -> str:
@@ -27,6 +29,7 @@ def mask_pii(text: str) -> str:
         country = (match.group(1) or "").replace(" ", "").replace("-", "")
         return f"{country}******{match.group(3)}"
 
+    text = _BOT_TOKEN.sub("[bot-token]", text)
     text = _PHONE.sub(_mask_phone, text)
     return _EMAIL.sub("[email]", text)
 
@@ -53,3 +56,7 @@ def setup_logging(level: str = "INFO") -> None:
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(level)
+    # The HTTP client logs each request URL at INFO, and Telegram Bot API URLs
+    # contain the bot token. Keep those quiet (the filter above masks tokens too).
+    for noisy in ("httpx", "httpx2", "httpcore"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)

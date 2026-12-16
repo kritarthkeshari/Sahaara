@@ -46,3 +46,21 @@ def test_filter_masks_values_passed_as_log_arguments():
     PiiMaskingFilter().filter(record)
 
     assert record.getMessage() == "sent reminder to +91******3210"
+
+
+def test_telegram_bot_token_is_masked():
+    token = "123456789:" + "AbC-dEf_" * 5  # made-up, token-shaped
+    text = f"POST https://api.telegram.org/bot{token}/sendMessage failed"
+
+    masked = mask_pii(text)
+
+    assert token not in masked
+    assert "bot[bot-token]/sendMessage" in masked
+
+
+def test_http_client_request_logs_are_quietened():
+    from app.logging_config import setup_logging
+
+    setup_logging("INFO")
+
+    assert logging.getLogger("httpx2").getEffectiveLevel() == logging.WARNING

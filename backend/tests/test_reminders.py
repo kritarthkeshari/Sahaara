@@ -20,9 +20,9 @@ from app.models import (
     MessageStatus,
     OutboundMessage,
 )
-from app.services import reminders
+from app.services import outbox, reminders
 from app.services.messaging import DryRunGateway, GatewayError
-from tests.factories import PARENT_PHONE, add_medicine, local, make_world
+from tests.factories import OWNER_CHAT, PARENT_CHAT, add_medicine, local, make_world
 
 DAY = date(2026, 12, 17)  # a Thursday
 MORNING, NIGHT = time(8, 0), time(21, 0)
@@ -151,7 +151,8 @@ def test_unanswered_dose_becomes_unconfirmed_and_alerts_the_owner(db_session, wo
 
     assert [m["template"] for m in gateway.sent] == ["dose_reminder", "dose_follow_up",
                                                      "missed_dose_alert"]
-    assert [m["to"] for m in gateway.sent] == [PARENT_PHONE, PARENT_PHONE, world.owner.phone]
+    assert [m["to"] for m in gateway.sent] == [str(PARENT_CHAT), str(PARENT_CHAT),
+                                               str(OWNER_CHAT)]
     morning = events(db_session, DoseStatus.unconfirmed)
     assert len(morning) == 2
     assert all(e.followed_up_at == local(DAY, 9, 0) for e in morning)
@@ -161,7 +162,7 @@ def test_unanswered_dose_becomes_unconfirmed_and_alerts_the_owner(db_session, wo
     assert alert.details["medicines"] == ["Amlodipine 5 mg", "Metformin 500 mg"]
     assert alert.details["local_time"] == "08:00"
     # Missed-dose alerts go to the owner only (helpers get SOS, a later slice).
-    assert world.helper.phone not in [m["to"] for m in gateway.sent]
+    assert str(world.helper.telegram_chat_id) not in [m["to"] for m in gateway.sent]
 
 
 def test_answered_dose_gets_no_follow_up_or_alert(db_session, world):
@@ -186,7 +187,7 @@ def test_sent_messages_store_the_provider_id(db_session, world):
     reminders.create_dose_events(db_session, local(DAY, 0, 5))
     reminders.queue_reminders(db_session, local(DAY, 8, 0))
 
-    counts = reminders.send_queued(db_session, gateway, local(DAY, 8, 0))
+    counts = outbox.send_queued(db_session, gateway, local(DAY, 8, 0))
 
     assert counts == {"sent": 1, "retry": 0, "failed": 0}
     [message] = messages(db_session)
@@ -199,9 +200,9 @@ class BrokenGateway:
     def __init__(self):
         self.calls = 0
 
-    def send_template(self, to_phone, template, language, params):
+    def send_template(self, to, template, language, params, ref=None):
         self.calls += 1
-        raise GatewayError(f"rate limited for {to_phone}")
+        raise GatewayError(f"rate limited for chat {to}")
 
 
 def test_failed_sends_are_retried_then_marked_failed(db_session, world, caplog):
@@ -210,7 +211,7 @@ def test_failed_sends_are_retried_then_marked_failed(db_session, world, caplog):
     reminders.queue_reminders(db_session, local(DAY, 8, 0))
 
     with caplog.at_level(logging.WARNING):
-        results = [reminders.send_queued(db_session, gateway, local(DAY, 8, minute))
+        results = [outbox.send_queued(db_session, gateway, local(DAY, 8, minute))
                    for minute in range(4)]
 
     assert [r["retry"] for r in results] == [1, 1, 0, 0]
@@ -220,7 +221,7 @@ def test_failed_sends_are_retried_then_marked_failed(db_session, world, caplog):
     assert message.status == MessageStatus.failed
     assert message.attempts == 3
     assert message.last_error.startswith("GatewayError")
-    assert PARENT_PHONE not in caplog.text  # the error text isn't logged, only its type
+    assert f"chat {PARENT_CHAT}" not in caplog.text  # the error text isn't logged, only its type
 
 
 def test_queued_message_is_not_sent_if_consent_is_withdrawn(db_session, world):
@@ -230,7 +231,7 @@ def test_queued_message_is_not_sent_if_consent_is_withdrawn(db_session, world):
     db_session.commit()
     gateway = DryRunGateway()
 
-    reminders.send_queued(db_session, gateway, local(DAY, 8, 1))
+    outbox.send_queued(db_session, gateway, local(DAY, 8, 1))
 
     assert gateway.sent == []
     assert messages(db_session)[0].last_error == "parent has not given consent"

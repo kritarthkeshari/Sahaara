@@ -8,7 +8,7 @@ replay a whole day in a few lines.
   3. queue_follow_ups     reminded, no reply for 60 min -> one follow-up
   4. mark_unconfirmed     follow-up unanswered for 30 min -> unconfirmed,
                           missed-dose alert to the family owner
-  5. send_queued          send queued messages through the gateway (the outbox)
+  5. outbox.send_queued   send queued messages through the gateway
 
 Every step is safe to run twice: a dose event is unique per (schedule, time),
 and each step only picks up rows in the state it expects.
@@ -37,18 +37,16 @@ from app.models import (
     MedicineSchedule,
     MemberRole,
     MessageKind,
-    MessageStatus,
     OutboundMessage,
     Parent,
 )
+from app.services import outbox
 from app.services.messaging import MessagingGateway
 
 logger = logging.getLogger(__name__)
 
 # A reminder more than this late isn't sent (it could cause a double dose).
 LATE_LIMIT = timedelta(minutes=60)
-MAX_SEND_ATTEMPTS = 3
-SEND_BATCH = 100
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
 
@@ -210,51 +208,6 @@ def mark_unconfirmed(db: Session, now: datetime) -> int:
     return len(groups)
 
 
-def recipient(db: Session, message: OutboundMessage) -> tuple[str, str, bool]:
-    """(phone, language, allowed to send)."""
-    if message.parent_id is not None:
-        parent = db.get(Parent, message.parent_id)
-        return parent.phone, parent.language, parent.consent_status == ConsentStatus.granted
-    member = db.get(FamilyMember, message.member_id)
-    return member.phone, "en", True
-
-
-def send_queued(db: Session, gateway: MessagingGateway, now: datetime) -> dict[str, int]:
-    """The outbox: send queued messages, retrying failures on later ticks."""
-    counts = {"sent": 0, "retry": 0, "failed": 0}
-    queued = db.scalars(select(OutboundMessage)
-                        .where(OutboundMessage.status == MessageStatus.queued)
-                        .order_by(OutboundMessage.created_at).limit(SEND_BATCH)).all()
-    for message in queued:
-        phone, language, allowed = recipient(db, message)
-        if not allowed:
-            message.status = MessageStatus.failed
-            message.last_error = "parent has not given consent"
-            counts["failed"] += 1
-            db.commit()
-            continue
-
-        message.attempts += 1
-        try:
-            message.provider_message_id = gateway.send_template(phone, message.template,
-                                                                language, message.params)
-            message.status = MessageStatus.sent
-            message.sent_at = now
-            counts["sent"] += 1
-        except Exception as exc:  # noqa: BLE001 - one bad message must not block the rest
-            message.last_error = f"{type(exc).__name__}: {exc}"[:500]
-            if message.attempts >= MAX_SEND_ATTEMPTS:
-                message.status = MessageStatus.failed
-                counts["failed"] += 1
-            else:
-                counts["retry"] += 1
-            logger.warning("send failed: message=%s attempt=%d error=%s", message.id,
-                           message.attempts, type(exc).__name__)
-        # Commit after every message, so a crash half-way never re-sends one already sent.
-        db.commit()
-    return counts
-
-
 def run_tick(db: Session, gateway: MessagingGateway, now: datetime) -> dict:
     """All steps in order. A failing step is logged and the others still run."""
     results: dict = {}
@@ -263,7 +216,7 @@ def run_tick(db: Session, gateway: MessagingGateway, now: datetime) -> dict:
         ("reminders", lambda: queue_reminders(db, now)),
         ("follow_ups", lambda: queue_follow_ups(db, now)),
         ("unconfirmed", lambda: mark_unconfirmed(db, now)),
-        ("sends", lambda: send_queued(db, gateway, now)),
+        ("sends", lambda: outbox.send_queued(db, gateway, now)),
     ]
     for name, step in steps:
         try:
