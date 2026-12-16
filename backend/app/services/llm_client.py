@@ -10,6 +10,7 @@ Every call goes through `LlmClient.parse()`, which:
 Model: Claude Haiku 5.5 only (project decision; $5 total budget).
 """
 
+import base64
 import logging
 import time
 from collections.abc import Callable
@@ -75,6 +76,24 @@ def save_to_db(record: CallRecord, related_id=None) -> None:
         logger.warning("could not save llm_call record: %s", type(exc).__name__)
 
 
+def build_content(user_text: str, image: tuple[bytes, str] | None) -> str | list[dict]:
+    """Message content: plain text, or an image block followed by the text."""
+    if image is None:
+        return user_text
+    data, media_type = image
+    return [
+        {
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": media_type,
+                "data": base64.standard_b64encode(data).decode("ascii"),
+            },
+        },
+        {"type": "text", "text": user_text},
+    ]
+
+
 class LlmClient:
     def __init__(
         self,
@@ -103,8 +122,12 @@ class LlmClient:
         max_tokens: int,
         effort: str = "low",
         related_id=None,
+        image: tuple[bytes, str] | None = None,
     ) -> tuple[T | None, CallRecord]:
         """Ask Claude for a reply matching `output_model`.
+
+        `image` is optional (bytes, media type such as "image/jpeg"); it's sent
+        before the text, for example a prescription photo.
 
         Returns (parsed, record). `parsed` is None when anything went wrong;
         `record.status` says what.
@@ -121,7 +144,7 @@ class LlmClient:
                 model=MODEL,
                 max_tokens=max_tokens,
                 system=system,
-                messages=[{"role": "user", "content": user_text}],
+                messages=[{"role": "user", "content": build_content(user_text, image)}],
                 output_format=output_model,
                 output_config={"effort": effort},
             )
