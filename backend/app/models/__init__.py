@@ -15,9 +15,20 @@ from app.models.medicine import (
     Prescription,
     PrescriptionStatus,
 )
+from app.models.reminder import (
+    Alert,
+    AlertKind,
+    AlertStatus,
+    DoseEvent,
+    DoseStatus,
+    MessageKind,
+    MessageStatus,
+    OutboundMessage,
+)
 
 __all__ = [
-    "Base", "ConsentStatus", "Family", "FamilyMember", "Frequency", "LlmCall", "LlmCallStatus",
-    "LlmPurpose", "Medicine", "MedicineSchedule", "MedicineSource", "MemberRole", "Parent",
-    "Prescription", "PrescriptionStatus", "User",
+    "Alert", "AlertKind", "AlertStatus", "Base", "ConsentStatus", "DoseEvent", "DoseStatus",
+    "Family", "FamilyMember", "Frequency", "LlmCall", "LlmCallStatus", "LlmPurpose", "Medicine",
+    "MedicineSchedule", "MedicineSource", "MemberRole", "MessageKind", "MessageStatus",
+    "OutboundMessage", "Parent", "Prescription", "PrescriptionStatus", "User",
 ]
