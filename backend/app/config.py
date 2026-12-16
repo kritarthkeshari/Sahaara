@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads"
     max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB
 
+    # Reminders (S5, S7). A follow-up goes out this long after an unanswered
+    # reminder; the dose becomes `unconfirmed` this long after the follow-up.
+    follow_up_minutes: int = 60
+    unconfirmed_after_minutes: int = 30
+    # How messages are sent. "dry_run" records the send without contacting
+    # anyone (until the WhatsApp Cloud API is connected).
+    messaging_backend: str = "dry_run"
+
 
 @lru_cache
 def get_settings() -> Settings:

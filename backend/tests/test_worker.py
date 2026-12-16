@@ -1,15 +1,32 @@
-"""Worker: the heartbeat tick and how the scheduler is set up."""
+"""Worker: the tick and how the scheduler is set up."""
 
 import logging
+from datetime import date, time
 
 import worker.main as worker
+from tests.factories import add_medicine, local, make_world
+
+DAY = date(2026, 12, 17)
 
 
-def test_tick_logs_database_status(caplog):
+def test_tick_runs_the_reminder_rules(db_session, caplog):
+    w = make_world(db_session)
+    add_medicine(db_session, w.parent, "Amlodipine", {"morning": time(8, 0)}, start=DAY)
+
     with caplog.at_level(logging.INFO, logger="worker"):
+        worker.tick(now=local(DAY, 8, 0))
+
+    assert "'created': 1" in caplog.text
+    assert "'reminders': 1" in caplog.text
+
+
+def test_tick_skips_when_the_database_is_down(monkeypatch, caplog):
+    monkeypatch.setattr(worker.app_db, "database_is_up", lambda: False)
+
+    with caplog.at_level(logging.WARNING, logger="worker"):
         worker.tick()
 
-    assert "tick: database_up=True" in caplog.text
+    assert "database is down" in caplog.text
 
 
 def test_main_schedules_tick_every_minute_without_overlap(monkeypatch):
