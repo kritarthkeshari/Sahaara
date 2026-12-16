@@ -1,0 +1,93 @@
+"""Who uses the app: earners (users), their family, helpers, and the parents.
+
+- `users`: people who log in to the web app (the earner). Phone numbers are
+  stored here because alerts go to them on WhatsApp; they're masked in logs.
+- `families`: one care circle. Its creator is the owner.
+- `family_members`: the owner and any helpers. Helpers get WhatsApp alerts
+  only, so they may have no `user` (no login).
+- `parents`: the people who get the reminders. Each has preferred times for the
+  morning, afternoon and night doses, used when a schedule is approved.
+"""
+
+import enum
+import uuid
+from datetime import datetime, time
+
+from sqlalchemy import DateTime, Enum, ForeignKey, String, Time, func
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+class MemberRole(enum.StrEnum):
+    owner = "owner"
+    helper = "helper"
+
+
+class ConsentStatus(enum.StrEnum):
+    pending = "pending"  # consent message not answered yet: nothing else is sent
+    granted = "granted"
+    refused = "refused"
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # Firebase's user id. In local development it's "dev:<phone>" (see app/auth.py).
+    auth_uid: Mapped[str] = mapped_column(String(128), unique=True)
+    phone: Mapped[str] = mapped_column(String(20))
+    name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Family(Base):
+    __tablename__ = "families"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    members: Mapped[list["FamilyMember"]] = relationship(back_populates="family")
+    parents: Mapped[list["Parent"]] = relationship(back_populates="family")
+
+
+class FamilyMember(Base):
+    __tablename__ = "family_members"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"), index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True,
+                                                      index=True)
+    role: Mapped[MemberRole] = mapped_column(Enum(MemberRole, name="member_role"))
+    name: Mapped[str] = mapped_column(String(100))
+    phone: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    family: Mapped[Family] = relationship(back_populates="members")
+
+
+class Parent(Base):
+    __tablename__ = "parents"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    phone: Mapped[str] = mapped_column(String(20))
+    language: Mapped[str] = mapped_column(String(5), default="hi")  # "hi" or "en"
+    timezone: Mapped[str] = mapped_column(String(40), default="Asia/Kolkata")
+    consent_status: Mapped[ConsentStatus] = mapped_column(
+        Enum(ConsentStatus, name="consent_status"), default=ConsentStatus.pending
+    )
+    # Clock times for each dose slot, in the parent's timezone.
+    morning_time: Mapped[time] = mapped_column(Time, default=time(8, 0))
+    afternoon_time: Mapped[time] = mapped_column(Time, default=time(14, 0))
+    night_time: Mapped[time] = mapped_column(Time, default=time(21, 0))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    family: Mapped[Family] = relationship(back_populates="parents")
+
+    def slot_time(self, slot: str) -> time:
+        return {"morning": self.morning_time, "afternoon": self.afternoon_time,
+                "night": self.night_time}[slot]
