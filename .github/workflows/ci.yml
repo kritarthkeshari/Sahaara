@@ -26,6 +26,21 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same node image as local development; npm ci installs exactly what
+      # package-lock.json says.
+      - name: Component tests (vitest)
+        run: docker compose run --rm --no-deps frontend sh -c "npm ci && npm test"
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
+
   production-image:
     name: Production image builds
     runs-on: ubuntu-latest

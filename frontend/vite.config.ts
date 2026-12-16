@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -14,5 +15,9 @@ export default defineConfig({
     proxy: {
       "/api": process.env.API_PROXY_TARGET ?? "http://api:8000",
     },
+  },
+  // Component tests (npm test): run in a simulated browser (jsdom).
+  test: {
+    environment: "jsdom",
   },
 });
