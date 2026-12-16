@@ -22,11 +22,11 @@ _Last updated: 16 Dec 2026_
 | 1 | Discovery: 2+ sessions, problem statement, agreed metric before building | 🟡 Kit, desk research and hypotheses ready. **No sessions with a real person yet** (needed to count). | [discovery/](discovery/README.md), [desk-research.md](discovery/desk-research.md), [hypotheses.md](discovery/hypotheses.md) |
 | 2 | 50+ messy examples, cleaning documented | 🟡 E2: 121 synthetic reply cases with a data card. E1 prescriptions not started. | [evals/datasets/intent/](../evals/datasets/intent/README.md) |
 | 3 | Integration with auth, retries, error handling | ⬜ | `app/integrations/whatsapp.py`, `outbound_messages` |
-| 4 | AI with structured JSON output | ⬜ | `app/services/rx_extraction.py`, `app/services/intent_parser.py` |
+| 4 | AI with structured JSON output | 🟡 Intent v2 built: Haiku 5.5, Pydantic schema via `messages.parse`, safety net first. Not yet run on the eval. Prescription extraction not started. | [intent_parser.py](../backend/app/services/intent_parser.py), [llm_client.py](../backend/app/services/llm_client.py) |
 | 5 | Evals: 50+ labelled, scoring script, 2+ versions | 🟡 Runner done; intent v1 recorded. v2 (LLM) and E1 still to do. | [evals/run.py](../evals/run.py), [REPORT.md](../evals/REPORT.md), [FINDINGS.md](../evals/FINDINGS.md) |
-| 6 | Guardrails: approval, low-confidence flags, PII masked in logs | 🟡 PII-masking log filter done and tested; approval and confidence flags not started | `backend/app/logging_config.py`, `backend/tests/test_pii_masking.py` |
+| 6 | Guardrails: approval, low-confidence flags, PII masked in logs | 🟡 PII-masking log filter done and tested. Intent confidence below 0.70 becomes `unknown` (forwarded to the earner); an LLM failure also fails safe to `unknown`. Approval flow not started. | `backend/app/logging_config.py`, [intent_parser.py](../backend/app/services/intent_parser.py), [test_intent_parser.py](../backend/tests/test_intent_parser.py) |
 | 7 | Public URL, login, Docker, CI on every push | 🟡 Docker (dev and production image) and CI done; no deploy or login yet | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` |
-| 8 | LLM calls logged (latency, tokens, cost), error count | ⬜ | `llm_calls` table, `/ops/metrics` |
+| 8 | LLM calls logged (latency, tokens, cost), error count | 🟡 `llm_calls` table and migration done; every call recorded with latency, tokens, cost and status (no prompt text stored). The `/ops/metrics` view for the error count isn't built yet. | [llm_call.py](../backend/app/models/llm_call.py), [llm_client.py](../backend/app/services/llm_client.py) |
 | 9 | One logged feedback loop with before and after | ⬜ | `docs/feedback-log.md` |
 | 10 | Before and after on the metric; README, runbook, diagram, limitations | ⬜ | `docs/case-study.md`, `README.md`, `docs/runbook.md` |
 
