@@ -1,6 +1,4 @@
 # --- Secrets: never commit ---
-.env
-.env.*
 !.env.example
 *.pem
 *.key
@@ -35,7 +33,6 @@ dist/
 .vite/
 
 # --- Editors / OS ---
-.vscode/
 .idea/
 .DS_Store
 Thumbs.db
@@ -45,3 +42,4 @@ Thumbs.db
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+config.bat

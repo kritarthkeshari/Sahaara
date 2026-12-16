@@ -171,8 +171,8 @@ Prompts and outputs are **not** stored here. That keeps personal and health text
 | POST | /prescriptions/{id}/approve | S3: body = the edited medicine list; creates medicines and schedules |
 | POST | /prescriptions/{id}/reject | S3 |
 | POST · GET | /parents/{id}/medicines · PATCH /medicines/{id} | S4 |
-| GET | /parents/{id}/dose-events?date= | S8 |
-| GET | /families/{id}/alerts · POST /alerts/{id}/acknowledge | S7, S8 |
+| GET | /parents/{id}/dose-events?day= | S8: one day in the parent's time zone (default: today) |
+| GET | /families/{id}/alerts?only_open= · POST /alerts/{id}/acknowledge | S7, S8: any family member can acknowledge; repeating it is harmless |
 | GET · POST | /webhooks/whatsapp | S2, S5, S6 |
 | GET | /ops/metrics | S9 (owner only) |
 
@@ -299,6 +299,9 @@ Finishing in 2 weeks is fine as long as every gate is passed in order. Doing it 
 - Railway Postgres backups depend on the plan. A nightly `pg_dump` (GitHub Action to R2) is the fallback if time allows.
 - A handwritten prescription can be misread. The approval step is the safety net, not the model.
 - The pilot is too short to show long-term adherence trends.
+- Only one worker may run at a time: the reminder steps don't lock rows, so two workers could send a reminder twice. Railway runs one instance.
+- A reminder more than 60 minutes late (for example after the worker was down) is not sent, to avoid a double dose. The dose shows as `skipped` and the count is logged.
+- A medicine approved after its dose time starts the next day (no reminder for a time that has already passed).
 
 ## 15. Open questions
 1. Project name: **CareBridge** or **Sahaara**?
