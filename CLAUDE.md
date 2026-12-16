@@ -52,6 +52,7 @@ AI quality and evals 20 · Discovery 15 · Iteration and impact 15 · Data handl
 ## Fixed decisions (see SCOPE.md)
 - Earner uses a **React (Vite) web app**. No Flutter, no FCM. Earner alerts go on WhatsApp.
 - Backend: **FastAPI + PostgreSQL**, an API service and a worker service (APScheduler, every minute)
+- **Everything runs in Docker** (user decision, 16 Dec 2026): api, worker, Postgres, the React dev server, tests, migrations and eval runs all go through `docker compose`. Nothing needs Python or Node installed on the host. Production uses the same Dockerfile on Railway.
 - Hosting: **Railway** (api, worker, Postgres), **Cloudflare R2** for files, Firebase phone-OTP auth. No AWS.
 - LLM: **Claude Haiku 5.5 (`claude-haiku-5-5`) only**, structured outputs. Budget **$5 total**, so CI mocks the LLM and full evals are run by hand.
 - Customer: **own family**. Kritarth is the earner, his parent is the parent user. Always disclosed; never claim plural users; the parent's voice leads discovery.

@@ -215,6 +215,7 @@ Removed: `/webhooks/voice`, records, lab values, appointments, expenses, spend f
 ## 10. Deployment, CI, observability
 
 - **Live URL:** `https://<app>.up.railway.app` serves the React app and the API over HTTPS, with a demo login.
+- **Everything in Docker:** development, tests, migrations and eval runs all run through `docker compose` (for example `docker compose run --rm api pytest`), so the host only needs Docker Desktop and git.
 - **Docker:** one `Dockerfile` (a multi-stage build: the React build, then the Python app), which Railway builds for both `api` and `worker`. `docker-compose.yml` runs api, worker and Postgres locally, so the README setup takes under 10 minutes.
 - **CI (GitHub Actions, every push):** ruff, pytest (API and rules, LLM mocked), the frontend build, and a Docker build. Railway deploys only after CI passes.
 - **Observability:** structured JSON logs, the `llm_calls` and `outbound_messages` tables, and `/ops/metrics` with counts, p50/p95 latency, total cost and error counts by type
