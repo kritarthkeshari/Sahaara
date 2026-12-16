@@ -15,3 +15,8 @@ select = ["E", "F", "I", "B", "UP"]
 # Our migrations folder is also called "alembic"; this tells ruff the import
 # means the installed package, not that folder.
 known-third-party = ["alembic"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's Depends()/Header() in parameter defaults is the framework's normal
+# pattern, not the mutable-default bug B008 looks for.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query"]

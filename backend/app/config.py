@@ -21,6 +21,11 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
+    # Where uploaded prescription files go in local development (gitignored).
+    # Production will use Cloudflare R2 instead (S3-compatible).
+    upload_dir: str = "uploads"
+    max_upload_bytes: int = 10 * 1024 * 1024  # 10 MB
+
 
 @lru_cache
 def get_settings() -> Settings:

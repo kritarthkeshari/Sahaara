@@ -8,3 +8,5 @@ psycopg[binary]>=3.2,<4
 alembic>=1.13,<2
 apscheduler>=3.10,<4
 anthropic>=2.21,<3
+python-multipart>=0.0.20,<1  # file uploads (prescription photos)
+tzdata>=2024.1  # time zones (Asia/Kolkata) even if the OS has none
