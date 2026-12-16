@@ -40,6 +40,7 @@ AI quality and evals 20 · Discovery 15 · Iteration and impact 15 · Data handl
 
 ## How to work in this repo
 - **Keep code explainable.** The developer must be able to explain every line, including AI-written code. Prefer plain, readable code over clever code. After writing code, explain what it does and why.
+- **Every module ships with tests, in the same change** (user rule, 16 Dec 2026). This covers backend services, models, the worker, the eval runner, migrations and frontend components. A module isn't done until it has a test file and CI runs it. LLM calls are always mocked in tests (no API cost in CI); the real model is measured only by the eval, run by hand. Tests that touch the database roll back, so they leave no rows behind.
 - **Git: Claude never runs `git commit`, `git push` or anything that writes history or the remote.** Kritarth makes every commit and push himself. Claude may prepare files and suggest commit messages and commands (see [docs/COMMITS.md](docs/COMMITS.md)), and may run read-only git commands (`status`, `diff`, `log`). Aim for small, real commits as work progresses, never one bulk commit.
 - **Synthetic data only** in `evals/`, seeds, tests and the demo account. Real samples stay outside the repo (`Desktop/carebridge-private/`). Keep uploads, dumps and `.env` in `.gitignore`.
 - **Mask personal data in logs** (phone numbers, names). Never log message bodies at INFO, and never store prompts in `llm_calls`.
