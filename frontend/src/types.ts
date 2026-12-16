@@ -1,0 +1,54 @@
+// Shapes returned by the API (see backend/app/schemas.py).
+
+export type Slot = "morning" | "afternoon" | "night";
+export type Frequency = "daily" | "weekly" | "as_needed";
+
+export type Parent = {
+  id: string;
+  name: string;
+  phone: string;
+  language: string;
+  consent_status: string;
+  morning_time: string;
+  afternoon_time: string;
+  night_time: string;
+};
+
+export type Family = { id: string; name: string; role: string; parents: Parent[] };
+
+export type ExtractedMedicine = {
+  name: string;
+  strength: string | null;
+  form: string | null;
+  units_per_dose: number | null;
+  frequency: Frequency | null;
+  timings: Slot[];
+  days_of_week: string[];
+  duration_days: number | null;
+  instructions: string | null;
+  confidence: number;
+  needs_review: boolean;
+};
+
+export type Prescription = {
+  id: string;
+  parent_id: string;
+  status: "uploaded" | "extracting" | "needs_review" | "approved" | "rejected" | "failed";
+  created_at: string;
+  extracted: {
+    medicines: ExtractedMedicine[];
+    multiple_patients: boolean;
+    unreadable_parts: string[];
+  } | null;
+};
+
+export type Medicine = {
+  id: string;
+  name: string;
+  strength: string | null;
+  units_per_dose: number | null;
+  frequency: Frequency;
+  instructions: string | null;
+  end_date: string | null;
+  schedules: { slot: Slot; time_of_day: string; days_of_week: string[] }[];
+};
