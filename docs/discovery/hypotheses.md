@@ -32,13 +32,13 @@ E1's wider problem is **physical support from 800 km away**: hospital visits, bu
 3. System-only, secondary: the share of doses with a known status by 21:00
 
 ## Draft persona
-Removed on 16 Dec 2026. It was a fictional persona for the mentor-simulated path. The real customer is now the author's own family, so a fictional persona that partly resembles them would confuse readers. If the mentor path is ever needed again, the mentor writes a fresh brief from [mentor-brief-template.md](mentor-brief-template.md).
+The simulated path is in use again (16 Dec 2026): see [simulated-customer-brief.md](simulated-customer-brief.md). It's deliberately unlike the developer's family. Some rows above (A7, A10, A11, the out-of-scope note) came from the developer's own context while "own family" was the plan; the simulated sessions test each hypothesis against the persona instead (see the "Surprises" sections of [session-1.md](session-1.md) and [session-2.md](session-2.md)).
 
 ## Provisional scorecard (a hypothesis, **not** the gate)
 
 | Criterion | Expected | Depends on |
 |---|---|---|
-| Real user | 2 | Own family: both parents will try it (disclosed) |
+| Real user | 0 | Simulated customer (was: own family) |
 | Frequency | 2 | A3 |
 | Messy data | 2 | A4, A6 |
 | Existing system | 2 | A1 |

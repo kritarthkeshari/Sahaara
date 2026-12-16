@@ -7,7 +7,7 @@ Reviewers read the commit history. The guidelines ask for **a real commit histor
 - **Push at least once a day**, so the history shows steady progress across the two weeks
 - **Message format** ([Conventional Commits](https://www.conventionalcommits.org/)): `type(scope): what changed`, in the imperative, under about 70 characters
   - `feat`: a new feature · `fix`: a bug fix · `docs`: documents only · `test`: tests · `chore`: setup or tooling · `refactor`: same behaviour, cleaner code · `ci`: CI config · `eval`: eval datasets, scripts, results
-  - Examples: `feat(rx): extract medicines from prescription photo` · `eval(intent): add 40 Hinglish reply cases` · `fix(webhook): ignore duplicate WhatsApp deliveries`
+  - Examples: `feat(rx): extract medicines from prescription photo` · `eval(intent): add 40 Hinglish reply cases` · `fix(webhook): ignore duplicate Telegram updates`
 - Add a body when the *why* isn't obvious, for example the eval score before and after
 - **Before every commit**, check that you're not adding anything private:
   ```powershell

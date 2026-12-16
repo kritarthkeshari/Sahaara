@@ -2,11 +2,12 @@
 
 Everything for days 1–2 of the plan in [../SCOPE.md](../SCOPE.md). **No product code until the scorecard passes (12 or more out of 16).**
 
-> **Customer chosen: your own family.** Start with [own-family-guide.md](own-family-guide.md). It says which parts of the scripts below to use.
+> **Customer: simulated (16 Dec 2026).** Discovery is a simulated customer engagement: [simulated-customer-brief.md](simulated-customer-brief.md), [session-1.md](session-1.md), [session-2.md](session-2.md), [scorecard.md](scorecard.md). The own-family guide and parent call sheet are kept but not used.
 
 | File | Use it |
 |---|---|
 | [own-family-guide.md](own-family-guide.md) | **Start here.** The plan for you as the earner and your parent as the user, how to handle bias, disclosure wording |
+| [parent-call-sheet.md](parent-call-sheet.md) | The short version to read off your phone: tonight's count, talk 1, talk 2, the nightly log |
 | [earner-self-report.md](earner-self-report.md) | Day 1: your own evidence from phone records, filled in before the parent sessions |
 | [session-1-script.md](session-1-script.md) | Day 1: watch how the earner checks on medicines today, plus a 10-minute talk with the parent |
 | [session-2-script.md](session-2-script.md) | Day 2: confirm the workflow, agree the metric, collect samples, start the call log |

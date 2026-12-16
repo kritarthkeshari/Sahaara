@@ -19,7 +19,7 @@ Read your draft, for example:
 4. Is that accurate? How would you say it in your own words? *(Use their words in the final version.)*
 
 ### 3. Now describe the idea, briefly and neutrally (4 min)
-> "One idea: your parent gets a WhatsApp reminder at each dose time with two buttons, 'Le li' and 'Abhi nahi'. If they don't reply, or say something worrying, you get a WhatsApp alert. You'd upload a photo of the prescription, check what the system read from it, and approve it before any reminder goes out. A local helper could get emergency alerts."
+> "One idea: your parent gets a Telegram reminder at each dose time with two buttons, 'Le li' and 'Abhi nahi'. If they don't reply, or say something worrying, you get a Telegram alert. (It's Telegram because WhatsApp's business API needs a registered company.) You'd upload a photo of the prescription, check what the system read from it, and approve it before any reminder goes out. A local helper could get emergency alerts."
 
 5. What would worry you about this?
 6. Would your parent actually press the buttons? What would they type or say instead?
@@ -43,7 +43,7 @@ Secondary metrics come from the system logs, so they need no effort from the use
 15. Store these **outside the repo**. See the privacy rules in [README.md](README.md).
 
 ### 6. Consent and next steps (3 min)
-16. "For the live test, your parent's WhatsApp number and medicine schedule will be stored on a server in Singapore, only for this project, and deleted after. Is that OK? Your parent will also get a WhatsApp consent message and can say STOP at any time."
+16. "For the live test, your parent's Telegram chat and medicine schedule will be stored on a server in Singapore, only for this project, and deleted after. Is that OK? Your parent will also get a Telegram consent message (हाँ / नहीं buttons) and can type STOP at any time."
 17. Book: **day 7 demo** (20 min) and **day 9 go-live** (15 min, with the parent), plus a quick check on day 13–14 to close the call log.
 18. "When the project is done, could you send me a short WhatsApp message saying you used it?" *(The submission pack needs this.)*
 

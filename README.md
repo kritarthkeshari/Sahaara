@@ -2,9 +2,9 @@
 
 > **Status: discovery (week 1).** No product code yet. Code starts once the problem passes the discovery scorecard.
 
-An earning child who lives in another city can't easily tell whether their ageing parents took their medicines. CareBridge sends parents WhatsApp reminders they answer with one tap (or a short Hindi or English reply), reads prescription photos into a schedule **that the child approves**, and alerts the child, and a relative only in a real emergency, when something needs attention.
+An earning child who lives in another city can't easily tell whether their ageing parents took their medicines. CareBridge sends parents Telegram reminders they answer with one tap (or a short Hindi or English reply), reads prescription photos into a schedule **that the child approves**, and alerts the child, and a relative only in a real emergency, when something needs attention.
 
-Built for and piloted with my own family. I'm the earner who lives away; my parents take daily medicines. See [docs/discovery/own-family-guide.md](docs/discovery/own-family-guide.md).
+Discovery was a **simulated customer engagement**: a fictional earner and parent, written from a persona brief. No real person was interviewed. See [docs/discovery/simulated-customer-brief.md](docs/discovery/simulated-customer-brief.md).
 
 ## Documents
 | Document | What it is |
@@ -14,7 +14,7 @@ Built for and piloted with my own family. I'm the earner who lives away; my pare
 | [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | Tracker against the FDE-style project guidelines |
 
 ## Planned stack
-FastAPI + PostgreSQL (API and worker) · React (Vite) dashboard · WhatsApp Cloud API · Claude Haiku 5.5 with structured outputs · Cloudflare R2 · Firebase phone login · Railway · GitHub Actions
+FastAPI + PostgreSQL (API and worker) · React (Vite) dashboard · Telegram Bot API · Claude Haiku 5.5 with structured outputs · Cloudflare R2 · Firebase phone login · Railway · GitHub Actions
 
 ## Run it locally (Docker only)
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and git. No Python or Node on your machine.

@@ -15,7 +15,7 @@ Before proposing or building anything, check it against the rules below. If a re
 ## The 10 mandatory requirements (all needed, or it's a regular project)
 1. **Discovery:** notes from 2 or more sessions, a written problem statement, one success metric agreed with the user **before building**
 2. **Messy real data:** 50+ real (anonymised) or realistic examples with real-world problems; cleaning steps documented in the repo
-3. **Integration:** reads from or writes to a system the user already uses (WhatsApp Cloud API), with auth (key in a secrets store), retries and error handling
+3. **Integration:** reads from or writes to a system the user already uses (Telegram Bot API; WhatsApp was blocked by Meta, see SCOPE section 4), with auth (key in a secrets store), retries and error handling
 4. **AI component:** LLM extraction returning structured output (JSON schema)
 5. **Evals:** a labelled test set of 50+ cases, a script that scores it, results recorded for 2 or more versions
 6. **Guardrails:** human approval before any external action, low-confidence results flagged, personal data masked in logs
@@ -51,10 +51,10 @@ AI quality and evals 20 · Discovery 15 · Iteration and impact 15 · Data handl
 - Interview questions to keep answerable: why AI and what rules would miss, eval results, what happens when the model is wrong, what broke and what changed, integration auth, rate limits and retries, cost and latency per request.
 
 ## Fixed decisions (see SCOPE.md)
-- Earner uses a **React (Vite) web app**. No Flutter, no FCM. Earner alerts go on WhatsApp.
+- Earner uses a **React (Vite) web app**. No Flutter, no FCM. Messages to the parent and alerts to the earner go on **Telegram** (user decision, 16 Dec 2026, after Meta blocked the WhatsApp test number pending business verification).
 - Backend: **FastAPI + PostgreSQL**, an API service and a worker service (APScheduler, every minute)
 - **Everything runs in Docker** (user decision, 16 Dec 2026): api, worker, Postgres, the React dev server, tests, migrations and eval runs all go through `docker compose`. Nothing needs Python or Node installed on the host. Production uses the same Dockerfile on Railway.
 - Hosting: **Railway** (api, worker, Postgres), **Cloudflare R2** for files, Firebase phone-OTP auth. No AWS.
 - LLM: **Claude Haiku 5.5 (`claude-haiku-5-5`) only**, structured outputs. Budget **$5 total**, so CI mocks the LLM and full evals are run by hand.
-- Customer: **own family**. Kritarth is the earner, his parent is the parent user. Always disclosed; never claim plural users; the parent's voice leads discovery.
+- Customer: **simulated** (user decision, 16 Dec 2026, replacing "own family"). Discovery is a simulated customer engagement from a fictional persona brief ([docs/discovery/simulated-customer-brief.md](docs/discovery/simulated-customer-brief.md)). Always label it "simulated" (case study, resume, demo); never present persona statements as measurements or claim real users. Live tests are a simulated pilot with the synthetic demo family.
 - Timeline: **2 weeks**. Out of scope: Exotel, voice notes (stretch), records vault, lab timeline, visit brief, spend forecast.

@@ -1,6 +1,8 @@
 # Running discovery with your own family
 
-**Setup chosen (16 Dec 2026):** you (Kritarth) are the **earner**, and your parent is the **parent user**, a real person who will receive the WhatsApp messages and try it live. That's allowed under the guidelines ("a real person or small organisation with a repetitive, painful task"), as long as it's **disclosed** and the evidence is real.
+> **Not used (16 Dec 2026).** The developer chose a simulated customer instead of their own family; see [simulated-customer-brief.md](simulated-customer-brief.md).
+
+**Setup chosen (16 Dec 2026):** you (Kritarth) are the **earner**, and your parent is the **parent user**, a real person who will receive the Telegram messages and try it live (WhatsApp was blocked by Meta, see SCOPE section 4). That's allowed under the guidelines ("a real person or small organisation with a repetitive, painful task"), as long as it's **disclosed** and the evidence is real.
 
 ## The big risk: bias
 When you are the customer, it's easy to "discover" exactly what you already planned to build. Reviewers know this. Counter it in four ways:
@@ -34,7 +36,7 @@ If your other parent or a sibling is around, include them briefly. That's useful
 ### Day 2: parent session 2 (20 min)
 Use [session-2-script.md](session-2-script.md), adapted:
 - Play back what you learned, in their language, and let them correct it
-- Describe the idea in sections 3–4 neutrally. **Show a quick paper sketch** of the WhatsApp reminder with two buttons, and ask whether they'd press it.
+- Describe the idea in sections 3–4 neutrally. **Show a quick paper sketch** (or the test reminder on your own Telegram) of the reminder with two buttons, and ask whether they'd press it.
 - Collect **5–10 example replies in their own words** (typed or voice). These seed the E2 dataset (anonymise them, and never commit originals).
 - Ask for consent for the live pilot (section 6, question 16), and explain STOP
 - **Agree the metric.** Since you're the earner, agree it with yourself *and* say it out loud to your parent ("I'll call you less to check on medicines; let's see if that works"). Write it down.

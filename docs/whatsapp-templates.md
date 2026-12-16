@@ -1,5 +1,7 @@
 # WhatsApp message templates (to submit to Meta)
 
+> **Not used (16 Dec 2026).** Meta blocked the WhatsApp test number until the business is verified, so messages go on Telegram instead. The live wording is in `backend/app/services/message_texts.py`. Kept for the record of the decision.
+
 Messages that **start** a conversation (reminders, alerts) must use templates that Meta approved in advance, and approval can take days, so submit them on day 1. Replies sent within 24 hours of the parent's own message can be free text and need no template.
 
 **Where:** Meta Business Manager → WhatsApp Manager → Message templates → Create template.

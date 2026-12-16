@@ -13,21 +13,21 @@ Replaces the scope in *CareBridge — System Design (Assignment 01)* (7 Nov 2026
 
 **Problem.** An earning child who lives in another city can't tell whether their parent took their medicines. So they call several times a day, and they still find out about a missed dose late or not at all.
 
-**Proxy customer (to fill after discovery):**
+**Customer: simulated (decided 16 Dec 2026).** Discovery is a **simulated customer engagement**: a fictional earner and parent ([brief](discovery/simulated-customer-brief.md)) answer both sessions in character ([session 1](discovery/session-1.md), [session 2](discovery/session-2.md)). They were written by the developer with an AI assistant; no real person or mentor took part. This replaces the earlier "own family" plan. Everywhere it's described (case study, resume, demo) it's called "simulated customer engagement", and no persona statement is reported as a measurement.
 
 | | |
 |---|---|
-| Earner | _name withheld_, _age_, _city_, works full time |
-| Parent | _relation_, _age_, takes _N_ medicines a day, uses WhatsApp, prefers _Hindi/English_ |
-| Helper | _neighbour / relative_ (optional) |
-| Found via | _how_ |
-| If no real customer | Mentor plays the customer with a one-page brief. Resume says "simulated customer engagement". |
+| Earner (E1, fictional) | 34, full-time QA lead in a metro city, only child, a day's train ride from the parent |
+| Parent (P1, fictional) | Father, 71, widowed, lives alone in a small town; 4 daily medicines (morning, night) plus one "as needed"; uses WhatsApp daily, not Telegram; Hindi first |
+| Helper (H1, fictional) | Neighbour; emergencies only |
 
-**Decided 16 Dec 2026: own family.** Kritarth is the earner and his parent is the parent user. This is disclosed in the case study and the resume line ("built for and piloted with my family"). Bias is countered with the parent's voice leading, phone-record evidence and logged surprises. See [discovery/own-family-guide.md](discovery/own-family-guide.md).
+**Problem statement (from simulated session 2):** "I live far from my father, who lives alone. I call him twice a day just to ask whether he took his medicines, and I still find out about a missed dose or an empty strip hours or days late. He finds being asked every day tiring."
 
-**Success metric (to be agreed with the user in session 2, before any code):**
-- **Primary:** how many calls the earner makes per day just to check on medicines. They log it for 5 days before CareBridge and 5 days with it.
-- **Secondary (from system logs):** the share of the day's doses whose status is known by 21:00, and the time from a missed dose to the earner knowing about it.
+**Success metric (agreed with the simulated customer in session 2):**
+- **Primary:** minutes from a missed dose to the earner knowing, from system logs (dose time to the missed-dose alert). The "before" is a persona statement ("the night call or later"), **not a measured baseline**, and is reported that way.
+- **Secondary (from system logs):** the share of each day's doses whose status is known by 21:00.
+- Dropped: check-in calls per day. It needs a real earner's call log, and there is none.
+- "After" numbers come from a **simulated pilot**: the developer plays the earner and parent on Telegram with the synthetic demo family.
 
 Only measured numbers go in the report. If a measurement didn't happen, it's left out.
 
@@ -37,10 +37,10 @@ Only measured numbers go in the report. If a measurement didn't happen, it's lef
 
 | Criterion | Target | How this scope earns it |
 |---|---|---|
-| Real user | 2 | A named earner and parent pair who try the pilot |
+| Real user | 0 (simulated) | Simulated customer; scored 0 in [scorecard.md](discovery/scorecard.md) |
 | Frequency | 2 | Doses happen every day |
 | Messy data | 2 | Prescription photos (handwriting, blur, abbreviations such as BD/TDS/1-0-1) plus Hinglish replies |
-| Existing system | 2 | WhatsApp Cloud API, which the family already uses daily |
+| Existing system | 1 | Telegram Bot API. WhatsApp was the first choice but Meta blocked it (section 4, 16 Dec 2026). The simulated parent uses WhatsApp, not Telegram. |
 | Clear metric | 2 | Check-in calls per day, measured before and after |
 | AI is necessary | 2 | Reading prescriptions can't be done with rules. Free-text Hinglish replies also need AI. |
 | Risk to manage | 2 | A wrong schedule or a missed SOS has a real cost, so the earner approves each schedule |
@@ -54,24 +54,25 @@ Score it honestly after session 1. If something gets a 0, fix the scope before w
 
 | ID | Feature | Notes |
 |---|---|---|
-| S1 | **Sign-in and care circle** | The earner signs in on the web app with Firebase phone OTP, creates a family and adds helpers (WhatsApp only). Reviewers get a demo login through Firebase test phone numbers. |
-| S2 | **Parent profile and consent** | Language, emergency card fields. A WhatsApp consent message goes out, and nothing else is sent until the parent replies "Yes". |
+| S1 | **Sign-in and care circle** | The earner signs in on the web app with Firebase phone OTP, creates a family and adds helpers (alerts only). Reviewers get a demo login through Firebase test phone numbers. |
+| S2 | **Parent profile and consent** | Language, emergency card fields. The earner sends the parent a one-time Telegram Start link; once they tap Start, the bot asks for consent (हाँ / नहीं buttons), and nothing else is sent until they say yes. "STOP" turns it off. |
 | S3 | **Prescription to schedule (AI), with approval** | The earner uploads a photo or PDF. Claude extracts the medicines as JSON. The earner reviews it (low-confidence fields are highlighted), edits and **approves** it. Only then are medicines and schedules created. |
 | S4 | Manual medicine add and edit | Fallback when extraction fails, and for corrections |
-| S5 | **WhatsApp reminders** | A template message with "Le li" / "Abhi nahi" buttons at each dose time, plus one follow-up after 60 minutes |
+| S5 | **Telegram reminders** | A message with "ले ली" / "अभी नहीं" buttons at each dose time, plus one follow-up after 60 minutes |
 | S6 | **Reply understanding (AI)** | Button taps map straight to an intent. Free text first passes the keyword safety net, then the LLM classifies it as `{intent, confidence}`. Below 0.70 confidence it becomes `unknown` and goes to the earner. |
-| S7 | **Escalation (rules only)** | No reply after the follow-up: the dose is `unconfirmed` and the earner gets a missed-dose alert. "Help" or an emergency word: an SOS goes to the earner and helpers with the emergency card. `unknown`: the reply is forwarded to the earner. All alerts go **on WhatsApp**, and also appear on the dashboard. |
+| S7 | **Escalation (rules only)** | No reply after the follow-up: the dose is `unconfirmed` and the earner gets a missed-dose alert. "Help" or an emergency word: an SOS goes to the earner and helpers with the emergency card. `unknown`: the reply is forwarded to the earner. All alerts go **on Telegram** to family members who connected it, and also appear on the dashboard. |
 | S8 | **Earner web dashboard** | Today's doses and their status, alerts with an acknowledge button, prescriptions waiting for review, medicines, family settings |
-| S9 | **Ops page** (for the reviewer) | LLM calls, average latency, tokens, cost, error counts, failed WhatsApp sends |
+| S9 | **Ops page** (for the reviewer) | LLM calls, average latency, tokens, cost, error counts, failed Telegram sends |
 
-**Stretch goals, only if week 3 has spare time:** refill alerts (stock already exists in `medicines`), an evening WhatsApp digest, voice notes through Sarvam speech-to-text.
+**Stretch goals, only if week 3 has spare time:** refill alerts (stock already exists in `medicines`), an evening digest message, voice notes through Sarvam speech-to-text.
 
 ## 4. Out of scope (cut from the original design)
 
 | Cut | Why |
 |---|---|
 | Flutter app | The earner uses the browser. A live URL is easier for reviewers to use. |
-| FCM push | Replaced by WhatsApp alerts to the earner |
+| FCM push | Replaced by Telegram alerts to the earner |
+| WhatsApp Cloud API | **Blocked, replaced by Telegram (16 Dec 2026).** The test number's sends failed with error 131031 ("Business Account locked"); Meta requires business verification with registration documents, which a student project doesn't have. The `MessagingGateway` interface kept the change to one new class. |
 | Exotel voice calls and SMS fallback | A second messaging provider doesn't fit in 3 weeks. Known limitation. |
 | F10 records vault, F11 lab timeline, F12 visit brief, F13 spend forecast | Each is a project of its own. Listed as next steps. |
 | Sibling/viewer role | Not needed for one earner and one parent |
@@ -87,26 +88,29 @@ Browser (React + Vite, Firebase JS SDK)
       ▼
 Railway edge (TLS on *.up.railway.app)
       ▼
-CareBridge API (FastAPI, also serves the React build)  ◄── WhatsApp Cloud API webhooks (HMAC-checked)
+CareBridge API (FastAPI, also serves the React build)  ◄── Telegram webhook (secret-token header checked)
       │                         ▲
       ├── PostgreSQL 16 (Railway Postgres service)
       ├── Cloudflare R2 (private bucket, S3-compatible; prescriptions via pre-signed URLs)
       ├── Claude API (extraction + intent, JSON schema output)
-      └── Worker (same codebase, APScheduler, every minute) ──► WhatsApp Cloud API
+      └── Worker (same codebase, APScheduler, every minute) ──► Telegram Bot API
+
+Local development: `docker compose --profile telegram up bot` long-polls Telegram
+instead of the webhook (no public URL needed); both call the same reply handler.
 ```
 
 - **Hosting: Railway**, in one project with three services:
   - `api`: built from the repo's `Dockerfile`, runs uvicorn, and also serves the built React app, so everything is on one domain and needs no CORS
   - `worker`: the **same image** with a different start command; it runs APScheduler every minute. It's a long-running service, not a Railway cron job, so it never sleeps.
   - `postgres`: Railway's Postgres service
-  - Railway gives a free `*.up.railway.app` domain with valid HTTPS, which WhatsApp webhooks accept, so **no domain or certificate setup is needed**
+  - Railway gives a free `*.up.railway.app` domain with valid HTTPS, which Telegram webhooks accept, so **no domain or certificate setup is needed**
   - Region: Southeast Asia (Singapore), the closest to India. Railway has no India region (see known limitations).
   - Deploys: Railway auto-deploys `main` from GitHub, set to wait until the CI checks pass
   - Cost: the trial credit covers development. The Hobby plan (about $5/month) is needed once the trial runs out. Check Railway's current pricing.
 - **Rate limiting:** there's no Nginx in front, so rate limiting is done in the app (`slowapi`), mainly on login and the webhooks
 - **Files:** **Cloudflare R2**, which has a free tier and an S3-compatible API, so `boto3` pre-signed upload and download URLs work unchanged. The bucket is private.
 - **Secrets:** Railway service variables (sealed for API keys) in production, and GitHub Actions secrets for CI. Nothing secret goes in the repo or the images. `.env.example` lists only the variable names, and `.env` is in `.gitignore`.
-- **Messaging:** `MessagingGateway` has a single implementation, `WhatsAppClient`. It retries with exponential backoff (3 attempts). Every send is recorded in `outbound_messages`, and a failure raises the error count.
+- **Messaging:** `MessagingGateway` has two implementations: `TelegramGateway` (the Bot API, auth by the bot token) and `DryRunGateway` (tests, no token). Telegram calls retry 429s (waiting the `retry_after` Telegram gives), 5xx and network errors with exponential backoff, 3 tries; 400/403 (for example the parent blocked the bot) fail at once. Every send is recorded in `outbound_messages` first (the outbox); the worker retries temporary failures on later ticks, up to 3 attempts. Replies (acks) and SOS alerts are sent immediately but recorded the same way.
 - **Model:** **Claude Haiku 5.5 (`claude-haiku-5-5`) for both AI features**, pinned in config. Structured outputs (`output_config.format`) return JSON that is also checked against a Pydantic schema. If the JSON is invalid, it retries once, then fails safely: extraction is marked `failed` and the intent becomes `unknown`.
   - Prescription extraction: adaptive thinking, effort `medium` (Haiku 5.5's default)
   - Intent classification: effort `low`, `max_tokens` about 256
@@ -118,7 +122,7 @@ CareBridge API (FastAPI, also serves the React build)  ◄── WhatsApp Cloud 
   - Set a $5 monthly spend limit in the Claude Console, and keep the full eval runs manual (CI mocks the LLM)
 - **Known risk:** Haiku is the smallest model and may misread handwriting. That is acceptable here: the eval measures it honestly, low-confidence fields are flagged, and the earner approves every schedule. Switching to a bigger model is a config change, but it would cost more credits.
 
-## 6. Data model (11 tables)
+## 6. Data model (12 tables)
 
 **Kept, simplified:** `users` (no `fcm_token`), `families` (no budget/EMI fields), `family_members` (roles `owner`, `helper`), `parents`, `medicines` (adds `source ENUM(manual, prescription)`, `prescription_id` FK nullable, `instructions` such as "after food"), `medicine_schedules`, `dose_events`, `inbound_messages`, `alerts`.
 
@@ -154,6 +158,10 @@ CareBridge API (FastAPI, also serves the React build)  ◄── WhatsApp Cloud 
 
 Prompts and outputs are **not** stored here. That keeps personal and health text out of logs.
 
+`parents` and `family_members` also get `telegram_chat_id` (where to send) and `telegram_link_token` (one-time code in the Start link, cleared once used).
+
+`inbound_messages`: one row per Telegram update (`provider_update_id` unique, so a repeat is ignored), `parent_id`/`member_id`, `kind` (button, text, command), and what was understood (`intent`, `intent_source`). **The text itself is not stored**; it only goes into an alert when a person needs to read it (SOS, unclear reply).
+
 `outbound_messages`: `parent_id`/`member_id`, `kind` (reminder, follow_up, alert, consent, ack), `template`, `provider_message_id`, `status ENUM(queued, sent, delivered, failed)`, `attempts`, `last_error`.
 
 ## 7. API (all under `/api/v1`)
@@ -173,7 +181,9 @@ Prompts and outputs are **not** stored here. That keeps personal and health text
 | POST · GET | /parents/{id}/medicines · PATCH /medicines/{id} | S4 |
 | GET | /parents/{id}/dose-events?day= | S8: one day in the parent's time zone (default: today) |
 | GET | /families/{id}/alerts?only_open= · POST /alerts/{id}/acknowledge | S7, S8: any family member can acknowledge; repeating it is harmless |
-| GET · POST | /webhooks/whatsapp | S2, S5, S6 |
+| POST | /webhooks/telegram | S2, S5, S6: refused (401) without the `X-Telegram-Bot-Api-Secret-Token` header |
+| GET | /parents/{id}/telegram-link | S2: the parent's Start link and whether they're connected (owner only) |
+| GET | /families/{id}/telegram-link | S7: your own Start link, so alerts reach you |
 | GET | /ops/metrics | S9 (owner only) |
 
 Removed: `/webhooks/voice`, records, lab values, appointments, expenses, spend forecast, digest.
@@ -209,7 +219,7 @@ Removed: `/webhooks/voice`, records, lab values, appointments, expenses, spend f
 | SOS is not held for approval | By design: it's rule-triggered, and delaying it is the bigger risk. This is explained in the case study. |
 | Personal data masked in logs | A logging filter masks phone numbers (`+91******3210`) and names. Message bodies are never logged at INFO. `llm_calls` stores no prompt text. |
 | Consent | No message except the consent request goes out until `consent_status = granted`, and the parent can revoke it ("STOP") |
-| Webhook security | HMAC `X-Hub-Signature-256` check, plus the unique `provider_message_id` so repeats are ignored |
+| Webhook security | The secret-token header set with `setWebhook` (compared in constant time), plus the unique `provider_update_id` so repeats are ignored. Start links are one-time, so a forwarded link can't take over a chat later. |
 | No real health data in the repo | Seed data, eval sets and the demo account are synthetic. `.gitignore` covers uploads and dumps. |
 
 ## 10. Deployment, CI, observability
@@ -226,7 +236,7 @@ Removed: `/webhooks/voice`, records, lab values, appointments, expenses, spend f
 |---|---|---|
 | 1 | Discovery | `docs/discovery/session-1.md`, `session-2.md`, problem statement and agreed metric in section 1 |
 | 2 | Messy data, 50+ | E1 (50+) and E2 (100+) datasets; `data/README.md` |
-| 3 | Integration | WhatsApp Cloud API: token in Railway sealed variables, HMAC webhooks, retries and backoff, `outbound_messages` |
+| 3 | Integration | Telegram Bot API: bot token in Railway sealed variables, secret-checked webhook, retries and backoff (429/5xx), the `outbound_messages` outbox |
 | 4 | AI structured output | E1 and E2 with JSON schemas, validated by Pydantic |
 | 5 | Evals | `evals/` and `REPORT.md` with v1 and v2 for both suites |
 | 6 | Guardrails | Section 9 |
@@ -247,7 +257,7 @@ Finishing in 2 weeks is fine as long as every gate is passed in order. Doing it 
 - Session 1 on day 1: watch how they check on medicines today. Write the notes the same evening.
 - Session 2 on day 2: confirm the workflow, **agree the metric**, and start the earner's "before" call log (it runs until the pilot starts)
 - Score the problem. **Gate: 12 or more out of 16.**
-- Setup on day 1 (not code): Meta Business plus a WhatsApp test number, then submit the templates. Firebase project. Railway account (connect GitHub). Cloudflare R2 bucket.
+- Setup on day 1 (not code): a Telegram bot from @BotFather (WhatsApp was tried first and blocked, see section 4). Firebase project. Railway account (connect GitHub). Cloudflare R2 bucket.
 
 **Days 3–4, Data and evals**
 - Build the E1 dataset (50+ prescriptions) and the E2 dataset (100+ replies), label them, write the eval runner
@@ -256,12 +266,12 @@ Finishing in 2 weeks is fine as long as every gate is passed in order. Doing it 
 **Days 5–7, First slice**
 - FastAPI skeleton, migrations, Firebase auth, family and parent endpoints
 - Prescription upload → extraction → review screen → approve → medicines and schedules created
-- Worker sends the WhatsApp reminder, the parent taps a button, the dose is updated, and it shows on the dashboard
+- Worker sends the Telegram reminder, the parent taps a button, the dose is updated, and it shows on the dashboard
 - **Gate: demo to the user (day 7).**
 
 ### Week 2
 **Days 8–9, Harden and deploy**
-- Free-text intent (LLM), keyword safety net, follow-up, missed-dose and SOS alerts on WhatsApp
+- Free-text intent (LLM), keyword safety net, follow-up, missed-dose and SOS alerts on Telegram
 - PII-masking logger, `llm_calls`, `/ops/metrics`, retries
 - Deploy with Docker, TLS, CI, demo login
 - **Gate: the user tries it live (day 9).** The pilot and the "after" measurement start.
@@ -289,11 +299,12 @@ Finishing in 2 weeks is fine as long as every gate is passed in order. Doing it 
 - [ ] Eval report: size, metrics, scores per version
 - [ ] Architecture diagram
 - [ ] Runbook and known limitations
-- [ ] Message from the proxy customer, or a note that a mentor played the customer
+- [ ] Message from the proxy customer, or a note that the customer was simulated
 
 ## 14. Known limitations (for now)
-- WhatsApp only. If WhatsApp is down, reminders fail; they are logged and counted, but there is no SMS fallback.
-- The WhatsApp test number can message only 5 verified numbers. That's fine for the pilot but not for scaling.
+- Telegram only. If Telegram is down, reminders fail; they are logged and counted, but there is no SMS fallback.
+- Telegram instead of WhatsApp: the parent has to have Telegram and tap Start once. Many Indian parents use WhatsApp but not Telegram, so this is a real adoption cost (Meta blocked WhatsApp without business verification).
+- A bot can't message anyone first: until the parent taps Start on their link, nothing can be sent to them.
 - One `api` and one `worker` instance on Railway. If either crashes, Railway restarts it, but there's no redundancy.
 - Data is stored in Singapore, not India. The DPDP Act allows transfers abroad unless the government restricts that country, but it's stated openly in the consent message and the case study. Moving to an India region later is a hosting change, not a code change.
 - Railway Postgres backups depend on the plan. A nightly `pg_dump` (GitHub Action to R2) is the fallback if time allows.
@@ -305,6 +316,6 @@ Finishing in 2 weeks is fine as long as every gate is passed in order. Doing it 
 
 ## 15. Open questions
 1. Project name: **CareBridge** or **Sahaara**?
-2. ~~Who is the proxy customer?~~ Decided: Kritarth (earner) and his parent.
+2. ~~Who is the proxy customer?~~ Decided: a simulated customer (16 Dec 2026), after first choosing own family.
 3. Mentor OK on handling a real parent's medicine data in the live pilot (with consent; synthetic data everywhere else)?
 4. ~~Domain for HTTPS~~: not needed; Railway's `*.up.railway.app` URL has HTTPS.

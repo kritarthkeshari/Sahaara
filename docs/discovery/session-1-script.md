@@ -63,9 +63,10 @@ Speak in their language. Hindi lines are given as suggestions. Be warm and short
 3. Kabhi dawai bhool jaate hain? Pichhli baar kab hua? *(Do you ever forget? When was the last time?)*
 4. [Earner] din mein kitni baar phone karte hain? Aapko kaisa lagta hai? *(How often do they call, and how do you feel about it?)* Listen for whether the calls feel caring or annoying.
 5. WhatsApp par aap kya kya karte hain: message padhna, button dabana, voice note bhejna, type karna? **"Kya aap mujhe dikha sakte hain aap voice note kaise bhejte hain?"** *(Watch them do it if possible.)*
-6. Agar WhatsApp par dawai ka message aaye aur ek button dabana ho, kya aap kar paayenge? Hindi ya English? *(Ask this only at the end, as a neutral question, not a pitch.)*
-7. Agar tabiyat kharab ho ya gir jaayein, aap sabse pehle kise phone karte hain? *(In an emergency, who do you call first?)*
-8. **What words would they actually use?** "Agar aapne dawai le li ho, toh aap message mein kya likhenge ya bolenge?" Write down their exact words. These are gold for the reply dataset.
+6. **Telegram:** "Aapke phone mein Telegram hai? Kabhi use kiya hai?" *(Do you have Telegram? Ever used it?)* Write the exact answer: already uses it / has it but never opened / doesn't have it. **This decides the "existing system" score (2 or 1), so don't lead.**
+7. Agar phone par dawai ka message aaye aur ek button dabana ho, kya aap kar paayenge? Hindi ya English? *(Ask this only at the end, as a neutral question, not a pitch.)*
+8. Agar tabiyat kharab ho ya gir jaayein, aap sabse pehle kise phone karte hain? *(In an emergency, who do you call first?)*
+9. **What words would they actually use?** "Agar aapne dawai le li ho, toh aap message mein kya likhenge ya bolenge?" Write down their exact words. These are gold for the reply dataset.
 
 ---
 
