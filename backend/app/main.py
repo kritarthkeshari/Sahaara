@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI, Response, status
 from fastapi.staticfiles import StaticFiles
 
-from app.api import families, prescriptions
+from app.api import families, prescriptions, reminders
 from app.config import get_settings
 from app.db import database_is_up
 from app.logging_config import setup_logging
@@ -20,6 +20,7 @@ setup_logging(settings.log_level)
 app = FastAPI(title="CareBridge API", version="0.1.0")
 app.include_router(families.router)
 app.include_router(prescriptions.router)
+app.include_router(reminders.router)
 
 
 @app.get("/api/v1/health")

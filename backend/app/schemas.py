@@ -135,3 +135,29 @@ class MedicineOut(BaseModel):
     source: str
     prescription_id: uuid.UUID | None
     schedules: list[ScheduleOut]
+
+
+# --- Doses and alerts (dashboard) -------------------------------------------------
+
+class DoseEventOut(BaseModel):
+    id: uuid.UUID
+    medicine_name: str
+    strength: str | None
+    slot: str
+    scheduled_at: datetime
+    status: str
+    reminded_at: datetime | None
+    followed_up_at: datetime | None
+    resolved_at: datetime | None
+
+
+class AlertOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    parent_id: uuid.UUID
+    kind: str
+    status: str
+    details: dict
+    created_at: datetime
+    acknowledged_at: datetime | None
