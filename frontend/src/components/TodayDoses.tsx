@@ -39,8 +39,8 @@ export default function TodayDoses({ parent }: { parent: Parent }) {
   if (!consented) {
     return (
       <p role="status">
-        Reminders start once {parent.name} replies &quot;Yes&quot; to the consent message on
-        WhatsApp. Nothing is sent before that.
+        Reminders start once {parent.name} taps &quot;हाँ&quot; (Yes) on the consent message in
+        Telegram. Nothing is sent before that.
       </p>
     );
   }

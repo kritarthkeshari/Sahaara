@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { Medicine, Parent, Prescription } from "../types";
 import MedicineList from "./MedicineList";
+import TelegramConnect from "./TelegramConnect";
 import TodayDoses from "./TodayDoses";
 
 // One parent: upload a prescription, see its status, open it for review,
@@ -56,6 +57,12 @@ export default function ParentPage({ parent, onReview, onBack }: Props) {
     <section>
       <button onClick={onBack}>← Family</button>
       <h2>{parent.name}</h2>
+
+      <TelegramConnect
+        path={`/parents/${parent.id}/telegram-link`}
+        who={parent.name}
+        instructions="Send them this link; they open it in Telegram and tap Start."
+      />
 
       <h3>Today</h3>
       <TodayDoses parent={parent} />

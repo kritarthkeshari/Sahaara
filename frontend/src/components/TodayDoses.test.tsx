@@ -49,7 +49,7 @@ test("explains that nothing is sent before consent, without calling the API", ()
 
   render(<TodayDoses parent={parent("pending")} />);
 
-  expect(screen.getByRole("status").textContent).toMatch(/replies "Yes"/);
+  expect(screen.getByRole("status").textContent).toMatch(/taps "हाँ"/);
   expect(calls).toHaveLength(0);
 });
 

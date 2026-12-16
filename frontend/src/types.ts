@@ -75,3 +75,5 @@ export type Alert = {
   details: { medicines?: string[]; local_time?: string };
   created_at: string;
 };
+
+export type TelegramLink = { url: string; connected: boolean };

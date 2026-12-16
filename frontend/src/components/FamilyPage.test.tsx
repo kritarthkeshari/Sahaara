@@ -30,7 +30,10 @@ test("first visit asks to create a family", async () => {
   expect(JSON.parse(calls[0].init.body as string)).toEqual({ name: "Test family", owner_name: "Rahul" });
 });
 
-const NO_ALERTS = { "GET /families/f1/alerts?only_open=true": { body: [] } };
+const NO_ALERTS = {
+  "GET /families/f1/alerts?only_open=true": { body: [] },
+  "GET /families/f1/telegram-link": { body: { url: "https://t.me/b?start=m_x", connected: true } },
+};
 
 test("clicking a parent opens them", () => {
   fakeFetch(NO_ALERTS);

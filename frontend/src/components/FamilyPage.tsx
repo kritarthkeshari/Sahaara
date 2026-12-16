@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, ApiError } from "../api";
 import type { Family, Parent } from "../types";
 import AlertsPanel from "./AlertsPanel";
+import TelegramConnect from "./TelegramConnect";
 
 // Create the family (first visit), add parents, and open a parent.
 
@@ -41,6 +42,11 @@ export default function FamilyPage({ families, onChanged, onOpen }: Props) {
     <section>
       <h2>{family.name}</h2>
       <AlertsPanel familyId={family.id} parents={family.parents} />
+      <TelegramConnect
+        path={`/families/${family.id}/telegram-link`}
+        who="You"
+        instructions="Open this link and tap Start to get family alerts on Telegram."
+      />
       <ul>
         {family.parents.map((p) => (
           <li key={p.id}><button onClick={() => onOpen(p)}>{p.name}</button></li>
