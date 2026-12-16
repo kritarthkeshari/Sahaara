@@ -1,14 +1,18 @@
-"""Eval runner: scores a classifier version against a labelled dataset.
+"""Eval runner: scores a version of an AI feature against a labelled dataset.
 
 Run inside Docker (the evals folder is mounted into the api container):
 
-    docker compose run --rm --no-deps api python -m evals.run --suite intent --version v1
+    docker compose run --rm api python -m evals.run --suite intent --version v1
+    docker compose run --rm api python -m evals.run --suite rx --version v1
+
+Suites: `intent` (E2, parent replies) and `rx` (E1, prescription photos).
 
 It writes:
   - evals/results/<suite>_<version>_<timestamp>.json  (every prediction + metrics)
-  - one new row in evals/REPORT.md                     (the summary reviewers read)
+  - evals/REPORT.md, rebuilt from all results files    (the summary reviewers read)
 
-Every number in REPORT.md comes from this script. Never edit the numbers by hand.
+Every number in REPORT.md comes from the results files. Never edit it by hand;
+`python -m evals.run --report-only` rebuilds it.
 """
 
 import argparse
@@ -18,9 +22,11 @@ from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 EVALS_DIR = Path(__file__).parent
 REPORT = EVALS_DIR / "REPORT.md"
+RESULTS_DIR = EVALS_DIR / "results"
 
 INTENT_LABELS = ["taken", "not_yet", "refill", "help", "unknown"]
 
@@ -42,14 +48,28 @@ def get_intent_classifier(version: str) -> Callable[[str], object]:
 
         return classify
     if version == "v2":
-        # v2 calls Claude (costs real credits), so stop early without a key
-        # rather than recording 121 failed calls.
-        if not os.environ.get("ANTHROPIC_API_KEY"):
-            raise SystemExit("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).")
+        require_api_key()
         from app.services.intent_parser import classify
 
         return classify
     raise SystemExit(f"Unknown version for intent suite: {version}")
+
+
+def require_api_key() -> None:
+    """LLM versions cost real credits: stop early without a key, rather than
+    recording a whole run of failed calls."""
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        raise SystemExit("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).")
+
+
+def get_rx_extractor(version: str) -> Callable[[bytes, str], tuple]:
+    """Return the function that reads one prescription image for this version."""
+    if version == "v1":
+        require_api_key()
+        from app.services.rx_extraction import extract
+
+        return extract
+    raise SystemExit(f"Unknown version for rx suite: {version}")
 
 
 def llm_stats(results: list[object]) -> dict:
@@ -117,83 +137,170 @@ def score(cases: list[dict], predictions: list[str], labels: list[str]) -> dict:
     }
 
 
-def append_report_row(suite: str, version: str, metrics: dict, results_file: str, note: str):
-    if not REPORT.exists():
-        REPORT.write_text(
-            "# Eval report\n\n"
-            "Every row is written by `evals/run.py`. Numbers are never edited by hand.\n\n"
-            "| Date (UTC) | Suite | Version | Cases | Accuracy | Macro F1 "
-            "| Help recall | LLM calls | Cost (USD) | p50 latency (ms) | Results file | Note |\n"
-            "|---|---|---|---|---|---|---|---|---|---|---|---|\n",
-            encoding="utf8",
-        )
-    help_recall = metrics["per_label"].get("help", {}).get("recall", "")
-    llm = metrics["llm"]
+def _when(stamp: str) -> str:
+    """20261216T133157Z -> 2026-12-16 13:31"""
+    return datetime.strptime(stamp, "%Y%m%dT%H%M%SZ").strftime("%Y-%m-%d %H:%M")
+
+
+def _llm_cells(metrics: dict) -> str:
+    llm = metrics.get("llm") or {"llm_calls": 0, "total_cost_usd": 0.0}
     latency = llm.get("latency_ms_p50", "n/a")
-    row = (
-        f"| {datetime.now(UTC):%Y-%m-%d %H:%M} | {suite} | {version} | {metrics['n']} "
-        f"| {metrics['accuracy']:.3f} | {metrics['macro_f1']:.3f} | {help_recall} "
-        f"| {llm['llm_calls']} | {llm['total_cost_usd']:.6f} | {latency} "
-        f"| `{results_file}` | {note} |\n"
+    return f"{llm['llm_calls']} | {llm['total_cost_usd']:.6f} | {latency}"
+
+
+def intent_row(run: dict, results_file: str) -> str:
+    m = run["metrics"]
+    help_recall = m["per_label"].get("help", {}).get("recall", "")
+    return (
+        f"| {_when(run['run_at_utc'])} | intent | {run['version']} | {m['n']} "
+        f"| {m['accuracy']:.3f} | {m['macro_f1']:.3f} | {help_recall} | {_llm_cells(m)} "
+        f"| `{results_file}` | {run.get('note', '')} |"
     )
-    with REPORT.open("a", encoding="utf8") as f:
-        f.write(row)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Score a classifier version on an eval suite.")
-    parser.add_argument("--suite", required=True, choices=["intent"])
-    parser.add_argument("--version", required=True)
-    parser.add_argument("--note", default="", help="Short note for the report row")
-    args = parser.parse_args()
+def rx_row(run: dict, results_file: str) -> str:
+    m = run["metrics"]
+    f = m["field_accuracy"]
+    return (
+        f"| {_when(run['run_at_utc'])} | rx | {run['version']} | {m['n']} "
+        f"| {m['medicine_precision']:.3f} | {m['medicine_recall']:.3f} "
+        f"| {f['units_per_dose']:.3f} | {f['timings']:.3f} | {f['frequency']:.3f} "
+        f"| {f['strength']:.3f} | {m['critical_errors']} "
+        f"| {m['critical_by_type'].get('as_needed_as_scheduled', 0)} "
+        f"| {m['fully_correct_prescriptions']} | {_llm_cells(m)} "
+        f"| `{results_file}` | {run.get('note', '')} |"
+    )
 
-    cases = load_cases(args.suite)
-    classify = get_intent_classifier(args.version)
+
+def write_report() -> None:
+    """Rebuild REPORT.md from every results file (oldest run first)."""
+    runs = []
+    for path in sorted(RESULTS_DIR.glob("*.json")):
+        run = json.loads(path.read_text(encoding="utf8"))
+        runs.append((run["run_at_utc"], run, f"results/{path.name}"))
+    runs.sort(key=lambda r: r[0])
+
+    lines = [
+        "# Eval report",
+        "",
+        "Built by `evals/run.py` from the files in `evals/results/`. "
+        "Numbers are never edited by hand. What they mean: [FINDINGS.md](FINDINGS.md).",
+        "",
+        "## E2: reply intent",
+        "",
+        "| Date (UTC) | Suite | Version | Cases | Accuracy | Macro F1 | Help recall "
+        "| LLM calls | Cost (USD) | p50 latency (ms) | Results file | Note |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        *[intent_row(run, f) for _, run, f in runs if run["suite"] == "intent"],
+        "",
+        "## E1: prescription extraction",
+        "",
+        "Field accuracy is measured on the medicines that were found. Critical errors would "
+        "send a wrong reminder (see `evals/rx_scoring.py`).",
+        "",
+        "| Date (UTC) | Suite | Version | Prescriptions | Medicine precision | Medicine recall "
+        "| Dose acc. | Timing acc. | Frequency acc. | Strength acc. | Critical errors "
+        "| As-needed read as scheduled | Fully correct | LLM calls | Cost (USD) "
+        "| p50 latency (ms) | Results file | Note |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        *[rx_row(run, f) for _, run, f in runs if run["suite"] == "rx"],
+        "",
+    ]
+    REPORT.write_text("\n".join(lines), encoding="utf8", newline="\n")
+
+
+def run_intent(version: str) -> tuple[dict, list[dict]]:
+    cases = load_cases("intent")
+    classify = get_intent_classifier(version)
     raw = [classify(c["text"]) for c in cases]
     predictions = [r if isinstance(r, str) else r.intent for r in raw]
     metrics = score(cases, predictions, INTENT_LABELS)
     metrics["llm"] = llm_stats(raw)
+    rows = [
+        {"id": c["id"], "text": c["text"], "label": c["label"], "predicted": p,
+         "correct": c["label"] == p, "tags": c["tags"],
+         "source": getattr(r, "source", "rules"),
+         "confidence": getattr(r, "confidence", None),
+         "llm_intent": getattr(r, "llm_intent", None)}
+        for c, p, r in zip(cases, predictions, raw, strict=True)
+    ]
+    return metrics, rows
 
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    results_dir = EVALS_DIR / "results"
-    results_dir.mkdir(exist_ok=True)
-    results_file = f"results/{args.suite}_{args.version}_{stamp}.json"
-    (EVALS_DIR / results_file).write_text(
-        json.dumps(
-            {
-                "suite": args.suite,
-                "version": args.version,
-                "run_at_utc": stamp,
-                "metrics": metrics,
-                "predictions": [
-                    {"id": c["id"], "text": c["text"], "label": c["label"], "predicted": p,
-                     "correct": c["label"] == p, "tags": c["tags"],
-                     "source": getattr(r, "source", "rules"),
-                     "confidence": getattr(r, "confidence", None),
-                     "llm_intent": getattr(r, "llm_intent", None)}
-                    for c, p, r in zip(cases, predictions, raw, strict=True)
-                ],
-            },
-            ensure_ascii=False,
-            indent=2,
-        ),
-        encoding="utf8",
-    )
-    append_report_row(args.suite, args.version, metrics, results_file, args.note)
 
-    print(f"{args.suite} {args.version}: {metrics['n']} cases")
-    print(f"  accuracy  {metrics['accuracy']:.3f}")
-    print(f"  macro F1  {metrics['macro_f1']:.3f}")
-    for label, m in metrics["per_label"].items():
-        print(f"  {label:8} P {m['precision']:.3f}  R {m['recall']:.3f}  "
-              f"F1 {m['f1']:.3f}  (n={m['support']})")
+def run_rx(version: str) -> tuple[dict, list[dict]]:
+    from evals import rx_scoring
+
+    cases = load_cases("rx")
+    extract = get_rx_extractor(version)
+    predictions, calls = [], []
+    for c in cases:
+        image = (EVALS_DIR / "datasets" / "rx" / c["image"]).read_bytes()
+        parsed, call = extract(image, "image/jpeg")
+        predictions.append(None if parsed is None else parsed.model_dump())
+        calls.append(SimpleNamespace(call=call, source="llm" if parsed else "llm_failed"))
+        print(f"  {c['id']}: {'ok' if parsed else 'FAILED'} ({call.latency_ms} ms)")
+    metrics, details = rx_scoring.score(cases, predictions)
+    metrics["llm"] = llm_stats(calls)
+    rows = [
+        {"id": c["id"], "tags": c["tags"], "gold": c["gold"], "predicted": p, "score": d}
+        for c, p, d in zip(cases, predictions, details, strict=True)
+    ]
+    return metrics, rows
+
+
+def print_summary(suite: str, version: str, metrics: dict) -> None:
+    print(f"{suite} {version}: {metrics['n']} cases")
+    if suite == "intent":
+        print(f"  accuracy  {metrics['accuracy']:.3f}")
+        print(f"  macro F1  {metrics['macro_f1']:.3f}")
+        for label, m in metrics["per_label"].items():
+            print(f"  {label:8} P {m['precision']:.3f}  R {m['recall']:.3f}  "
+                  f"F1 {m['f1']:.3f}  (n={m['support']})")
+    else:
+        print(f"  medicines  precision {metrics['medicine_precision']:.3f}  "
+              f"recall {metrics['medicine_recall']:.3f}")
+        print(f"  field accuracy {metrics['field_accuracy']}")
+        print(f"  critical errors {metrics['critical_errors']} {metrics['critical_by_type']}")
+        print(f"  fully correct {metrics['fully_correct_prescriptions']} of {metrics['n']}")
     llm = metrics["llm"]
     if llm["llm_calls"]:
         print(f"  LLM calls {llm['llm_calls']} (failed {llm['failed_calls']}), "
               f"cost ${llm['total_cost_usd']:.6f}, "
               f"latency p50 {llm['latency_ms_p50']} ms / p95 {llm['latency_ms_p95']} ms")
-    print(f"  answer sources {llm['sources']}")
-    print(f"  saved {results_file} and a row in REPORT.md")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Score a version on an eval suite.")
+    parser.add_argument("--suite", choices=["intent", "rx"])
+    parser.add_argument("--version")
+    parser.add_argument("--note", default="", help="Short note for the report row")
+    parser.add_argument("--report-only", action="store_true",
+                        help="Only rebuild REPORT.md from the saved results")
+    args = parser.parse_args()
+
+    if args.report_only:
+        write_report()
+        print("rebuilt REPORT.md")
+        return
+    if not args.suite or not args.version:
+        parser.error("--suite and --version are required")
+
+    metrics, rows = run_intent(args.version) if args.suite == "intent" else run_rx(args.version)
+
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    RESULTS_DIR.mkdir(exist_ok=True)
+    results_file = f"results/{args.suite}_{args.version}_{stamp}.json"
+    (EVALS_DIR / results_file).write_text(
+        json.dumps(
+            {"suite": args.suite, "version": args.version, "run_at_utc": stamp,
+             "note": args.note, "metrics": metrics, "predictions": rows},
+            ensure_ascii=False, indent=2,
+        ),
+        encoding="utf8",
+    )
+    write_report()
+    print_summary(args.suite, args.version, metrics)
+    print(f"  saved {results_file} and rebuilt REPORT.md")
 
 
 if __name__ == "__main__":

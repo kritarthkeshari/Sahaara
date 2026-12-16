@@ -80,22 +80,94 @@ def test_llm_stats_for_rules_only_version():
     assert stats["total_cost_usd"] == 0.0
 
 
-def test_report_gets_a_header_then_one_row_per_run(tmp_path, monkeypatch):
-    report = tmp_path / "REPORT.md"
-    monkeypatch.setattr(runner, "REPORT", report)
+def save_run(results_dir, suite, version, stamp, metrics, note):
+    (results_dir / f"{suite}_{version}_{stamp}.json").write_text(json.dumps(
+        {"suite": suite, "version": version, "run_at_utc": stamp, "note": note,
+         "metrics": metrics, "predictions": []}), encoding="utf8")
+
+
+def test_report_is_rebuilt_from_results_files_in_time_order(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "REPORT", tmp_path / "REPORT.md")
+    monkeypatch.setattr(runner, "RESULTS_DIR", tmp_path)
     metrics = runner.score([case("help")], ["help"], LABELS)
     metrics["llm"] = runner.llm_stats(["help"])
+    # Saved out of order on purpose: the report must sort by run time.
+    save_run(tmp_path, "intent", "v2", "20261216T140000Z", metrics, "second")
+    save_run(tmp_path, "intent", "v1", "20261216T130000Z", metrics, "first")
 
-    runner.append_report_row("intent", "v1", metrics, "results/a.json", "first")
-    runner.append_report_row("intent", "v1", metrics, "results/b.json", "second")
+    runner.write_report()
 
-    lines = report.read_text(encoding="utf8").splitlines()
+    lines = (tmp_path / "REPORT.md").read_text(encoding="utf8").splitlines()
     rows = [line for line in lines if line.startswith("| 20")]
     assert lines[0] == "# Eval report"
     assert len(rows) == 2
     # macro F1 averages all 5 labels: one perfect label, four empty ones = 0.200
-    assert "| intent | v1 | 1 | 1.000 | 0.200 | 1.0 | 0 | 0.000000 | n/a |" in rows[0]
-    assert rows[1].endswith("| `results/b.json` | second |")
+    assert rows[0].startswith("| 2026-12-16 13:00 | intent | v1 | 1 | 1.000 | 0.200 | 1.0 "
+                              "| 0 | 0.000000 | n/a |")
+    assert rows[1].endswith("| `results/intent_v2_20261216T140000Z.json` | second |")
+
+
+def test_rx_runs_get_their_own_table(tmp_path, monkeypatch):
+    from evals import rx_scoring
+
+    monkeypatch.setattr(runner, "REPORT", tmp_path / "REPORT.md")
+    monkeypatch.setattr(runner, "RESULTS_DIR", tmp_path)
+    gold = {"medicines": [], "multiple_patients": False}
+    metrics, _ = rx_scoring.score([{"gold": gold, "tags": []}],
+                                  [{"medicines": [], "multiple_patients": False,
+                                    "unreadable_parts": []}])
+    metrics["llm"] = runner.llm_stats([])
+    save_run(tmp_path, "rx", "v1", "20261217T090000Z", metrics, "baseline")
+
+    runner.write_report()
+
+    report = (tmp_path / "REPORT.md").read_text(encoding="utf8")
+    rx_section = report.split("## E1: prescription extraction")[1]
+    assert "| 2026-12-17 09:00 | rx | v1 | 1 |" in rx_section
+    assert "| rx |" not in report.split("## E1: prescription extraction")[0]
+
+
+def test_rx_v1_refuses_to_run_without_an_api_key(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    with pytest.raises(SystemExit, match="ANTHROPIC_API_KEY"):
+        runner.get_rx_extractor("v1")
+
+
+def test_unknown_rx_version_is_rejected(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+    with pytest.raises(SystemExit):
+        runner.get_rx_extractor("v99")
+
+
+def test_run_rx_scores_every_case_with_a_fake_extractor(monkeypatch):
+    # The whole rx pipeline (load images, extract, score) without calling Claude:
+    # the fake "reads" each prescription perfectly by returning its gold label.
+    from app.models.llm_call import LlmCallStatus, LlmPurpose
+    from app.services.rx_extraction import RxExtraction
+
+    gold_by_size = {}
+    for c in runner.load_cases("rx"):
+        image = (runner.EVALS_DIR / "datasets" / "rx" / c["image"]).read_bytes()
+        gold_by_size[image] = c["gold"]
+
+    def perfect_reader(image, media_type):
+        gold = gold_by_size[image]
+        meds = [{**m, "confidence": 0.95} for m in gold["medicines"]]
+        parsed = RxExtraction(medicines=meds, multiple_patients=gold["multiple_patients"],
+                              unreadable_parts=[])
+        return parsed, record(500, "0.001")
+
+    monkeypatch.setattr(runner, "get_rx_extractor", lambda version: perfect_reader)
+
+    metrics, rows = runner.run_rx("v1")
+
+    assert metrics["n"] == len(rows) >= 50
+    assert metrics["medicine_precision"] == metrics["medicine_recall"] == 1.0
+    assert metrics["critical_errors"] == 0
+    assert metrics["fully_correct_prescriptions"] == metrics["n"]
+    assert metrics["llm"]["llm_calls"] == metrics["n"]
+    assert {LlmCallStatus.ok, LlmPurpose.rx_extract}  # enums importable for the record
 
 
 def test_v2_refuses_to_run_without_an_api_key(monkeypatch):
@@ -132,11 +204,27 @@ def test_intent_dataset_is_large_valid_and_synthetic():
 def test_saved_results_files_match_the_report():
     # Every row in REPORT.md points to a results file that exists and agrees.
     report = runner.REPORT.read_text(encoding="utf8")
-    for line in report.splitlines():
-        if not line.startswith("| 20"):
-            continue
+    rows = [line for line in report.splitlines() if line.startswith("| 20")]
+    assert rows, "REPORT.md has no runs"
+    for line in rows:
         cells = [c.strip() for c in line.strip("|").split("|")]
         results_path = runner.EVALS_DIR / cells[-2].strip("`")
         saved = json.loads(results_path.read_text(encoding="utf8"))
-        assert f"{saved['metrics']['accuracy']:.3f}" == cells[4]
+        assert cells[1] == saved["suite"] and cells[2] == saved["version"]
         assert int(cells[3]) == saved["metrics"]["n"]
+        if saved["suite"] == "intent":
+            assert f"{saved['metrics']['accuracy']:.3f}" == cells[4]
+        else:
+            assert f"{saved['metrics']['medicine_recall']:.3f}" == cells[5]
+            assert int(cells[10]) == saved["metrics"]["critical_errors"]
+
+
+def test_report_on_disk_is_up_to_date(tmp_path, monkeypatch):
+    # Rebuilding from the results files must give exactly the committed report,
+    # which proves nobody edited REPORT.md by hand.
+    committed = runner.REPORT.read_text(encoding="utf8")
+    monkeypatch.setattr(runner, "REPORT", tmp_path / "REPORT.md")
+
+    runner.write_report()
+
+    assert (tmp_path / "REPORT.md").read_text(encoding="utf8") == committed

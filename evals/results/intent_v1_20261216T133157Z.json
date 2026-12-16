@@ -2,6 +2,7 @@
   "suite": "intent",
   "version": "v1",
   "run_at_utc": "20261216T133157Z",
+  "note": "Baseline: keyword rules only, no AI",
   "metrics": {
     "n": 121,
     "accuracy": 0.843,

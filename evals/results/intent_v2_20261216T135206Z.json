@@ -2,6 +2,7 @@
   "suite": "intent",
   "version": "v2",
   "run_at_utc": "20261216T135206Z",
+  "note": "Safety net + Haiku 5.5 (intent_v2 prompt, effort low, threshold 0.70)",
   "metrics": {
     "n": 121,
     "accuracy": 0.934,
