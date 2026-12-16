@@ -1,0 +1,16 @@
+# Keep images small and never copy secrets or private data into them.
+.git
+.github
+.env
+.env.*
+docs
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.venv
+private
+real-data
+uploads
+recordings

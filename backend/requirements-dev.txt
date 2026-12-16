@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Tests and linting (used in Docker and CI, not in production)
+pytest>=8,<9
+httpx2>=2.18,<3  # used by FastAPI's TestClient
+ruff>=0.6,<1

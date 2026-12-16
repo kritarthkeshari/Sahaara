@@ -1,0 +1,65 @@
+# Local development: everything runs in Docker.
+#
+#   docker compose up --build          start db, api, worker and frontend
+#   docker compose run --rm api pytest run the tests
+#   docker compose down                stop (add -v to also delete the database)
+#
+# Open http://localhost:5173 (dashboard) and http://localhost:8000/docs (API docs).
+# Settings come from .env if it exists (copy .env.example), else the defaults below.
+
+x-backend: &backend
+  build:
+    context: .
+    target: dev
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://carebridge:carebridge@db:5432/carebridge}
+    APP_ENV: ${APP_ENV:-development}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  volumes:
+    - ./backend:/app # live code: edits on your machine apply without rebuilding
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: carebridge
+      POSTGRES_PASSWORD: carebridge # local development only
+      POSTGRES_DB: carebridge
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carebridge -d carebridge"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *backend
+    ports:
+      - "8000:8000"
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "worker.main"]
+
+  frontend:
+    image: node:22-slim
+    working_dir: /frontend
+    command: ["sh", "-c", "npm install && npm run dev"]
+    volumes:
+      - ./frontend:/frontend
+      - frontend_node_modules:/frontend/node_modules # keep Linux node_modules inside Docker
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  frontend_node_modules:
