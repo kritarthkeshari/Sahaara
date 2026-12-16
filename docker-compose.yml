@@ -20,6 +20,7 @@ x-backend: &backend
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
   volumes:
     - ./backend:/app # live code: edits on your machine apply without rebuilding
+    - ./evals:/app/evals # eval datasets, runner and results (not in the production image)
   depends_on:
     db:
       condition: service_healthy
