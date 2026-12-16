@@ -49,6 +49,13 @@ services:
     <<: *backend
     command: ["python", "-m", "worker.main"]
 
+  # Telegram replies in local development (long polling, no public URL needed).
+  # Start it with:  docker compose --profile telegram up -d bot
+  bot:
+    <<: *backend
+    command: ["python", "-m", "worker.telegram_poll"]
+    profiles: ["telegram"]
+
   frontend:
     image: node:22-slim
     working_dir: /frontend
