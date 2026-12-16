@@ -1,0 +1,167 @@
+"""The one place the app talks to Claude.
+
+Every call goes through `LlmClient.parse()`, which:
+  1. asks Claude for a reply that matches a Pydantic schema (structured output),
+  2. measures latency, reads token usage and works out the cost,
+  3. writes one row to `llm_calls` (observability, requirement 8),
+  4. never raises for API problems: it returns `None` plus a record whose
+     `status` says what went wrong, so callers can fall back safely.
+
+Model: Claude Haiku 5.5 only (project decision; $5 total budget).
+"""
+
+import logging
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import TypeVar
+
+import anthropic
+import pydantic
+
+from app.models.llm_call import LlmCall, LlmCallStatus, LlmPurpose
+
+logger = logging.getLogger(__name__)
+
+MODEL = "claude-haiku-5-5"
+
+# USD per million tokens (input, output), for prompts of 100K tokens or fewer.
+# Source: Anthropic's published Claude Haiku 5.5 pricing, as listed Nov 2026.
+# Check the pricing page before quoting costs; update here if it changes.
+PRICE_PER_MTOK: dict[str, tuple[Decimal, Decimal]] = {
+    "claude-haiku-5-5": (Decimal("0.10"), Decimal("0.50")),
+}
+
+T = TypeVar("T", bound=pydantic.BaseModel)
+
+
+@dataclass
+class CallRecord:
+    """What we know about one LLM call. Saved to `llm_calls`."""
+
+    purpose: LlmPurpose
+    model: str
+    prompt_version: str
+    status: LlmCallStatus
+    latency_ms: int
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: Decimal = Decimal("0")
+    error: str | None = None
+    request_id: str | None = None
+
+
+def cost_for(model: str, input_tokens: int, output_tokens: int) -> Decimal:
+    price_in, price_out = PRICE_PER_MTOK[model]
+    return (Decimal(input_tokens) * price_in + Decimal(output_tokens) * price_out) / Decimal(
+        1_000_000
+    )
+
+
+def save_to_db(record: CallRecord, related_id=None) -> None:
+    """Default recorder: insert one row into llm_calls.
+
+    A logging failure must never break the feature itself, so errors here are
+    logged and swallowed.
+    """
+    from app.db import SessionLocal  # imported here so unit tests need no database
+
+    try:
+        with SessionLocal() as db:
+            db.add(LlmCall(**record.__dict__, related_id=related_id))
+            db.commit()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("could not save llm_call record: %s", type(exc).__name__)
+
+
+class LlmClient:
+    def __init__(
+        self,
+        client: anthropic.Anthropic | None = None,
+        recorder: Callable[..., None] = save_to_db,
+    ):
+        # The Anthropic client reads ANTHROPIC_API_KEY from the environment.
+        # It's created on first use, so importing this module needs no key.
+        self._client = client
+        self._recorder = recorder
+
+    def _get_client(self) -> anthropic.Anthropic:
+        if self._client is None:
+            # The SDK retries rate limits and server errors itself (max_retries).
+            self._client = anthropic.Anthropic(max_retries=2, timeout=30.0)
+        return self._client
+
+    def parse(
+        self,
+        *,
+        purpose: LlmPurpose,
+        prompt_version: str,
+        system: str,
+        user_text: str,
+        output_model: type[T],
+        max_tokens: int,
+        effort: str = "low",
+        related_id=None,
+    ) -> tuple[T | None, CallRecord]:
+        """Ask Claude for a reply matching `output_model`.
+
+        Returns (parsed, record). `parsed` is None when anything went wrong;
+        `record.status` says what.
+        """
+        start = time.perf_counter()
+        parsed: T | None = None
+        status = LlmCallStatus.ok
+        error = None
+        request_id = None
+        input_tokens = output_tokens = 0
+
+        try:
+            response = self._get_client().messages.parse(
+                model=MODEL,
+                max_tokens=max_tokens,
+                system=system,
+                messages=[{"role": "user", "content": user_text}],
+                output_format=output_model,
+                output_config={"effort": effort},
+            )
+            request_id = getattr(response, "_request_id", None)
+            input_tokens = response.usage.input_tokens
+            output_tokens = response.usage.output_tokens
+
+            if response.stop_reason == "refusal":
+                status, error = LlmCallStatus.refusal, "refusal"
+            elif response.parsed_output is None:
+                status, error = LlmCallStatus.invalid_output, f"stop_reason={response.stop_reason}"
+            else:
+                parsed = response.parsed_output
+        except anthropic.APITimeoutError:
+            status, error = LlmCallStatus.timeout, "APITimeoutError"
+        except anthropic.APIStatusError as exc:
+            status, error = LlmCallStatus.api_error, f"{type(exc).__name__} {exc.status_code}"
+        except anthropic.APIConnectionError:
+            status, error = LlmCallStatus.api_error, "APIConnectionError"
+        except (pydantic.ValidationError, ValueError) as exc:
+            status, error = LlmCallStatus.invalid_output, type(exc).__name__
+        except anthropic.AnthropicError as exc:
+            # Anything else from the SDK (for example missing credentials):
+            # still fail safe instead of crashing the caller.
+            status, error = LlmCallStatus.api_error, type(exc).__name__
+
+        record = CallRecord(
+            purpose=purpose,
+            model=MODEL,
+            prompt_version=prompt_version,
+            status=status,
+            latency_ms=round((time.perf_counter() - start) * 1000),
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            cost_usd=cost_for(MODEL, input_tokens, output_tokens),
+            error=error,
+            request_id=request_id,
+        )
+        if status is not LlmCallStatus.ok:
+            logger.warning("llm call failed: purpose=%s status=%s error=%s",
+                           purpose, status, error)
+        self._recorder(record, related_id)
+        return parsed, record
