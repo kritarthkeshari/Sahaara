@@ -1,6 +1,8 @@
-# CareBridge MVP: 2-week FDE-style scope (v3)
+# CareBridge MVP: 2-week FDE-style scope (v4)
 
 > **Hosting: Railway** (chosen 16 Dec 2026). AWS is not used.
+
+> **Version 2 scope (19 Dec 2026, developer's decision after mentor advice on guardrails).** Three logins (earner, caregiver, parent), a chat assistant on Claude Haiku 5.5 for the parent and the earner, caregiver uploads of prescriptions and lab reports, medicine stock with days left, charts, and an SOS alarm that repeats until someone acknowledges it. The tested core stays: reminders, Telegram, reply understanding, prescription reading and their evals. This is a **scope decision, not a discovery finding**: the simulated sessions didn't cover these roles. New rows are S10–S14 in section 3; the replan is in section 12.
 
 Date: 15 Dec 2026 · Author: Kritarth Keshari
 Replaces the scope in *CareBridge — System Design (Assignment 01)* (7 Nov 2026). The design's principles stay the same: a modular monolith, rules decide alerts, AI only interprets. What changes is **the size of the scope**, plus what the FDE program guidelines require.
@@ -63,8 +65,13 @@ Score it honestly after session 1. If something gets a 0, fix the scope before w
 | S7 | **Escalation (rules only)** | No reply after the follow-up: the dose is `unconfirmed` and the earner gets a missed-dose alert. "Help" or an emergency word: an SOS goes to the earner and helpers with the emergency card. `unknown`: the reply is forwarded to the earner. All alerts go **on Telegram** to family members who connected it, and also appear on the dashboard. |
 | S8 | **Earner web dashboard** | Today's doses and their status, alerts with an acknowledge button, prescriptions waiting for review, medicines, family settings |
 | S9 | **Ops page** (for the reviewer) | LLM calls, average latency, tokens, cost, error counts, failed Telegram sends |
+| S10 | **Three logins** (v2, phase 1) | Earner (family owner: approves, manages, sees everything), caregiver (lives near the parent: uploads, records refills, marks "I gave it", never approves), parent (today's medicines, "I took it", a help button). The earner invites caregivers and parents by phone number; logging in with that number links the account. |
+| S11 | **Medicine stock** (v2, phase 1) | Refills and counts are recorded by the caregiver or earner; each dose marked taken subtracts its tablets. Days left per medicine, and a rule-based low-stock alert (3 days or less) to the earner and caregivers. Replaces the "refill alerts" stretch goal. |
+| S12 | **SOS alarm** (v2, phase 1) | The dashboard rings and shows a full-screen alarm with call buttons; the Telegram SOS repeats every 2 minutes until a person taps "I've seen it" (at most 15 times). Acknowledging records "on it" or "false alarm" and tells everyone else and the parent. |
+| S13 | **Chat assistant** (v2, phase 2) | Claude Haiku 5.5 answers the earner and the parent from the family's own records through read-only tools. Guardrails and a red-team eval: section 9 and section 8. |
+| S14 | **Lab reports** (v2, phase 3) | The caregiver uploads a lab report; Claude reads the values; the earner approves them before they appear in charts. Other documents can be uploaded and listed, but the AI doesn't read them. |
 
-**Stretch goals, only if week 3 has spare time:** refill alerts (stock already exists in `medicines`), an evening digest message, voice notes through Sarvam speech-to-text.
+**Stretch goals, only if there's spare time:** an evening digest message, voice notes through Sarvam speech-to-text, the chat assistant inside Telegram.
 
 ## 4. Out of scope (cut from the original design)
 
@@ -74,8 +81,8 @@ Score it honestly after session 1. If something gets a 0, fix the scope before w
 | FCM push | Replaced by Telegram alerts to the earner |
 | WhatsApp Cloud API | **Blocked, replaced by Telegram (16 Dec 2026).** The test number's sends failed with error 131031 ("Business Account locked"); Meta requires business verification with registration documents, which a student project doesn't have. The `MessagingGateway` interface kept the change to one new class. |
 | Exotel voice calls and SMS fallback | A second messaging provider doesn't fit in 3 weeks. Known limitation. |
-| F10 records vault, F11 lab timeline, F12 visit brief, F13 spend forecast | Each is a project of its own. Listed as next steps. |
-| Sibling/viewer role | Not needed for one earner and one parent |
+| F10 records vault, F12 visit brief, F13 spend forecast | Each is a project of its own. Listed as next steps. **F11 lab timeline** came back in a narrow form in v2 (S14: approved lab values and their charts only). |
+| Sibling/viewer role | Not needed for one earner and one parent. (v2 adds a **caregiver** role instead, S10: it acts, it doesn't only view.) |
 | Voice notes (F5 voice part) | Stretch only. Text and buttons come first. |
 
 ---
@@ -184,7 +191,8 @@ Prompts and outputs are **not** stored here. That keeps personal and health text
 | POST | /webhooks/telegram | S2, S5, S6: refused (401) without the `X-Telegram-Bot-Api-Secret-Token` header |
 | GET | /parents/{id}/telegram-link | S2: the parent's Start link and whether they're connected (owner only) |
 | GET | /families/{id}/telegram-link | S7: your own Start link, so alerts reach you |
-| GET | /ops/metrics | S9 (owner only) |
+| GET | /ops/metrics | S9 (owner only): LLM calls, latency avg/p50/p95, tokens, cost, failed AI calls, failed sends |
+| GET | /parents/{id}/messages?limit= | S8: the parent's conversation with the bot (our messages as sent; replies as understood, never their text) |
 
 Removed: `/webhooks/voice`, records, lab values, appointments, expenses, spend forecast, digest.
 
@@ -289,6 +297,20 @@ Finishing in 2 weeks is fine as long as every gate is passed in order. Doing it 
 > The pilot is very short: about 4–5 days of real use (days 9–13), against a "before" log of about 7 days. Report exactly that and don't extrapolate.
 >
 > If you fall behind, cut in this order: the `/ops/metrics` page (show the `llm_calls` table instead), then free-text intent in the live app (keep buttons only, but still run the E2 eval). Never cut evals, approval or deployment.
+
+### Version 2 replan (19 Dec 2026, day 4)
+
+The v2 scope (S10–S14) replaces the rest of the plan above. About 10 days were left on 19 Dec.
+
+| Phase | Days | What it adds | What shows at the end |
+|---|---|---|---|
+| 1 | 3 | Three logins, stock and days left, caregiver uploads, "I gave it", the SOS alarm (dashboard alarm, Telegram repeats with an "I've seen it" button, the parent's help button), adherence and stock charts | The whole flow across all three logins, on synthetic demo data |
+| 2 | 2.5 | The chat assistant and its guardrails. The eval sets (chat answers, guardrail red team) are written before the prompt | Earner and parent chat; guardrail scores for v1 (prompt only) and v2 (code guardrails) |
+| 3 | 2 | Lab reports: upload, Claude reads the values, the earner approves, trend charts; the lab-report eval | Upload a report, approve it, see the trend |
+| 4 | 1.5 | Deploy: phone OTP for all three roles, Railway, R2, the Telegram webhook | A public URL with demo logins |
+| 5 | 1.5 | Simulated pilot, the feedback loop, handover docs, demo video | The submission pack |
+
+> If v2 falls behind, cut in this order: the second lab-eval version, then chart polish, then lab reports entirely. **Never cut** guardrails, evals, the approval step, the SOS alarm or deployment.
 
 ## 13. Submission pack checklist
 - [ ] Public GitHub repo with a real commit history and a README that runs locally in under 10 minutes

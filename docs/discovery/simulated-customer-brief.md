@@ -30,3 +30,15 @@
   [rx](../../evals/datasets/rx/README.md)); the persona's reply style matches them.
 - Live testing is done by the developer playing P1 and E1 on Telegram with the synthetic
   demo family. Results from that are reported as a **simulated pilot**.
+
+## Change on 19 Dec 2026: version 2 roles (a scope decision, not a finding)
+
+The v2 scope adds a **caregiver** login. For the demo and tests, the persona gains:
+
+- **C1**: a caregiver who visits P1 every morning (for example a hired attendant or a relative
+  nearby). C1 can upload prescriptions and lab reports, record refills, and mark a dose as given.
+  C1 can't approve anything the AI read; only E1 can.
+
+The simulated sessions (16 Dec) didn't include C1, the chat assistant or lab reports. They were
+added by the developer after the mentor's advice on guardrails, so they're reported as scope
+decisions, never as something the customer asked for.

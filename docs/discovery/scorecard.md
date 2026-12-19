@@ -11,12 +11,13 @@ Fill this in after session 2. Score each line 0, 1 or 2, **using evidence from t
 | Clear metric | Time, errors or backlog can be counted | "Better experience" | **2** | Minutes from a missed dose to E1 knowing, and share of doses known by 21:00, both countable from system logs ([session 2](session-2.md), section 4) |
 | AI is necessary | Unstructured text, documents or judgement calls | A plain form would do | **2** | Reading handwritten prescriptions; free-text Hinglish replies. Rules missed emergencies that the model caught ([FINDINGS.md](../../evals/FINDINGS.md)) |
 | Risk to manage | A wrong action has a cost, so approval is needed | No consequences | **2** | E1's biggest fear is a wrong reminder ([session 2](session-2.md), section 3); approval before any reminder |
-| Fits the timeline | One workflow, one user group | A whole platform | **2** | One workflow (prescription → reminders → replies → alerts) for one earner and one parent |
-| **Total** | | | **13/16** | |
+| Fits the timeline | One workflow, one user group | A whole platform | **1** | The core is one workflow (prescription → reminders → replies → alerts). Version 2 (19 Dec) adds three roles, a chat assistant and lab reports in the same 2 weeks: more than one workflow, but not a platform. Was 2 before v2. |
+| **Total** | | | **12/16** | |
 
-**Result:** Pass (13/16, gate is 12), **with a simulated customer**. Date: 16 Dec 2026.
+**Result:** Pass (12/16, gate is 12), **with a simulated customer**. First scored 13/16 on 16 Dec 2026; rescored 12/16 on 19 Dec 2026 for the v2 scope.
 
 If it fails, don't start coding. Change the scope (or the customer) and score it again. Record what changed and why here:
 
 - 16 Dec 2026: customer changed from the developer's own family to a **simulated customer** (developer's decision). "Real user" drops to 0 and "existing system" is 1 because of the switch to Telegram.
 - Scored after product code already existed (code started before gate 1; see COMPLIANCE.md, open risks).
+- 19 Dec 2026: **version 2 scope** (developer's decision, after the mentor stressed guardrails): three logins, a chat assistant, caregiver uploads, lab reports, stock and an SOS alarm. "Fits the timeline" drops from 2 to 1, so the total is 12/16, exactly on the gate. The simulated sessions didn't cover the caregiver or the chat; those are scope decisions, recorded in [SCOPE.md](../SCOPE.md), not findings.
