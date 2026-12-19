@@ -6,6 +6,10 @@ the button is tapped, so it says what was tapped and which message it was on:
 
     "t:<message id>"  taken          "n:<message id>"  not yet
     "c:y" / "c:n"     consent yes / no
+    "a:<message id>"  SOS seen, on it   "f:<message id>"  SOS was a false alarm
+
+Emergency replies to the parent (ack_help, ack_sos_seen) are fixed text, written
+here in advance and never by the AI.
 
 Telegram allows 64 bytes of callback_data; a UUID message id is 36.
 """
@@ -30,8 +34,10 @@ TEXTS: dict[str, dict[str, str]] = {
     "ack_taken": {"hi": "धन्यवाद! दर्ज कर लिया ✅", "en": "Thank you! Noted ✅"},
     "ack_not_yet": {"hi": "ठीक है, थोड़ी देर में फिर पूछेंगे।",
                     "en": "Okay, we'll check again a little later."},
-    "ack_help": {"hi": "आपके परिवार को अभी खबर कर दी है।",
-                 "en": "Your family has been told right away."},
+    "ack_help": {"hi": "आपके परिवार को खबर कर दी है। तकलीफ़ ज़्यादा हो तो 112 पर कॉल करें।",
+                 "en": "Your family has been told. If it gets worse, call 112."},
+    "ack_sos_seen": {"hi": "{who} ने आपका संदेश देख लिया है।",
+                     "en": "{who} has seen your message."},
     "ack_unknown": {"hi": "आपका संदेश परिवार को भेज दिया है।",
                     "en": "Your message has been passed to your family."},
     "ack_consent_yes": {"hi": "धन्यवाद! अब दवाई के समय याद दिलाएँगे। बंद करने के लिए STOP लिखें।",
@@ -45,8 +51,14 @@ TEXTS: dict[str, dict[str, str]] = {
     "member_linked": {"en": "Connected. CareBridge alerts for your family will come here."},
     "missed_dose_alert": {"en": "Missed dose: {parent_name} did not confirm the {time} dose "
                                 "({medicines}). Please check on them."},
-    "sos_alert": {"en": "SOS from {parent_name}: they asked for help.\nTheir message: "
-                        "\"{text}\"\nPlease call them now."},
+    "sos_alert": {"en": "🚨 SOS from {parent_name}: they asked for help.\nTheir message: "
+                        "\"{text}\"\nPlease call them now: {phone}"},
+    "sos_repeat": {"en": "🚨 Still not acknowledged: SOS from {parent_name} at {time}.\n"
+                         "Their message: \"{text}\"\nPlease call them now: {phone}"},
+    "sos_acknowledged": {"en": "✅ {who} has seen the SOS from {parent_name}: {resolution}."},
+    "sos_ack_confirm": {"en": "Noted. Everyone else in the family has been told."},
+    "low_stock_alert": {"en": "Running low: {parent_name}'s {medicine} has about {days_left} "
+                              "day(s) left ({units_left} left). Please arrange a refill."},
     "unknown_reply_alert": {"en": "{parent_name} replied: \"{text}\"\nIt wasn't clear what it "
                                   "means, please take a look."},
     "link_invalid": {"en": "This link isn't valid any more. Please ask your family for a new "
@@ -60,6 +72,11 @@ BUTTONS = {
                       "en": [("Taken ✅", "t:{ref}"), ("Not yet", "n:{ref}")]},
 }
 BUTTONS["dose_follow_up"] = BUTTONS["dose_reminder"]
+BUTTONS["sos_alert"] = {"en": [("I've seen it ✅", "a:{ref}"), ("False alarm", "f:{ref}")]}
+BUTTONS["sos_repeat"] = BUTTONS["sos_alert"]
+
+# How an acknowledgement is described to the rest of the family.
+RESOLUTION_TEXT = {"on_it": "they're on it", "false_alarm": "it was a false alarm"}
 
 
 def render(template: str, language: str, params: dict, ref: str | None = None

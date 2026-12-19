@@ -103,7 +103,8 @@ def reject_prescription(prescription_id: uuid.UUID, user: User = Depends(get_cur
 @router.get("/parents/{parent_id}/medicines")
 def list_medicines(parent_id: uuid.UUID, user: User = Depends(get_current_user),
                    db: Session = Depends(get_db)) -> list[MedicineOut]:
-    require_parent(db, user, parent_id)
+    """The approved medicines. The parent can see their own."""
+    require_parent(db, user, parent_id, allow_self=True)
     rows = db.scalars(select(Medicine).where(Medicine.parent_id == parent_id,
                                              Medicine.active.is_(True))
                       .options(selectinload(Medicine.schedules))

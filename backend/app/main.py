@@ -7,9 +7,10 @@ Interactive API docs: http://localhost:8000/docs
 from pathlib import Path
 
 from fastapi import FastAPI, Response, status
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import families, prescriptions, reminders, telegram
+from app.api import activity, families, me, prescriptions, reminders, stock, telegram
 from app.config import get_settings
 from app.db import database_is_up
 from app.logging_config import setup_logging
@@ -22,6 +23,9 @@ app.include_router(families.router)
 app.include_router(prescriptions.router)
 app.include_router(reminders.router)
 app.include_router(telegram.router)
+app.include_router(activity.router)
+app.include_router(me.router)
+app.include_router(stock.router)
 
 
 @app.get("/api/v1/health")
@@ -43,3 +47,8 @@ def health(response: Response) -> dict:
 _static_dir = Path(__file__).parent / "static"
 if _static_dir.is_dir():
     app.mount("/", StaticFiles(directory=_static_dir, html=True), name="dashboard")
+else:
+    @app.get("/", include_in_schema=False)
+    def to_dashboard() -> RedirectResponse:
+        """In development, opening the API address sends you to the dashboard."""
+        return RedirectResponse(settings.dashboard_url)

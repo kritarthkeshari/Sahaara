@@ -30,9 +30,17 @@ class Settings(BaseSettings):
     # reminder; the dose becomes `unconfirmed` this long after the follow-up.
     follow_up_minutes: int = 60
     unconfirmed_after_minutes: int = 30
+    # SOS alarm (S12): an unacknowledged SOS is re-sent on Telegram this often,
+    # at most this many times (15 x 2 min = 30 minutes of repeats).
+    sos_repeat_minutes: int = 2
+    sos_max_repeats: int = 15
+    # Medicine stock (S11): a low-stock alert when this many days or fewer are left.
+    low_stock_days: int = 3
     # How messages are sent: "telegram" (the Telegram Bot API) or "dry_run"
     # (records the send without contacting anyone; tests and no-token setups).
     messaging_backend: str = "dry_run"
+    # Development only: where the API's front page sends you (Vite's dev server).
+    dashboard_url: str = "http://localhost:5173"
     # Telegram bot (from @BotFather). The token is a secret: .env locally, the
     # host's secret variables in production. The username builds Start links.
     telegram_bot_token: str = ""

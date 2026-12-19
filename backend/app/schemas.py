@@ -55,8 +55,44 @@ class FamilyOut(BaseModel):
 
     id: uuid.UUID
     name: str
-    role: str  # the current user's role in this family
+    role: str  # the current user's role in this family: owner (the earner) or caregiver
     parents: list[ParentOut]
+
+
+# --- Logins and roles (v2, S10) ---------------------------------------------------
+
+class RoleOut(BaseModel):
+    role: Literal["earner", "caregiver", "parent"]
+    family_id: uuid.UUID
+    family_name: str
+    parent_id: uuid.UUID | None = None
+    parent_name: str | None = None
+
+
+class MeOut(BaseModel):
+    user_id: uuid.UUID
+    phone: str
+    roles: list[RoleOut]
+
+
+class ConsentRequest(BaseModel):
+    granted: bool
+
+
+class CaregiverCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    phone: str
+
+    _phone = field_validator("phone")(check_phone)
+
+
+class MemberOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    role: str  # owner (the earner) or caregiver
+    phone: str
+    telegram_connected: bool
+    has_login: bool
 
 
 # --- Prescriptions -------------------------------------------------------------
@@ -149,6 +185,18 @@ class DoseEventOut(BaseModel):
     reminded_at: datetime | None
     followed_up_at: datetime | None
     resolved_at: datetime | None
+    # telegram, web_parent, web_caregiver or web_earner (None until taken)
+    confirmed_via: str | None = None
+
+
+class AdherenceDay(BaseModel):
+    """One day of doses for the adherence chart, in the parent's time zone."""
+
+    day: date
+    taken: int
+    missed: int  # no reply after the follow-up (unconfirmed) or not taken
+    not_sent: int  # reminder not sent because it was too late (skipped)
+    pending: int  # still to come or waiting for a reply
 
 
 class AlertOut(BaseModel):
@@ -161,3 +209,97 @@ class AlertOut(BaseModel):
     details: dict
     created_at: datetime
     acknowledged_at: datetime | None
+    resolution: str | None = None
+
+
+class AcknowledgeRequest(BaseModel):
+    # SOS only: how it ended. Other alerts ignore it.
+    resolution: Literal["on_it", "false_alarm"] = "on_it"
+
+
+class AlarmContact(BaseModel):
+    name: str
+    role: str  # parent, owner or caregiver
+    phone: str
+
+
+class AlarmDelivery(BaseModel):
+    member_name: str
+    status: str  # sent or failed
+    error: str | None
+
+
+class AlarmOut(BaseModel):
+    """An open SOS for the full-screen alarm (S12)."""
+
+    id: uuid.UUID
+    family_id: uuid.UUID
+    parent_id: uuid.UUID
+    parent_name: str
+    text: str
+    source: str  # telegram or web_button
+    created_at: datetime
+    notify_count: int
+    contacts: list[AlarmContact]  # who to call, without the viewer
+    deliveries: list[AlarmDelivery]  # the first Telegram send to each member
+
+
+# --- Medicine stock (v2, S11) -------------------------------------------------------
+
+class StockOut(BaseModel):
+    medicine_id: uuid.UUID
+    name: str
+    strength: str | None
+    tracked: bool
+    units_left: float | None
+    units_used: float | None  # since the last refill or count
+    units_per_dose: float
+    units_per_dose_assumed: bool  # True when the prescription didn't say (1 is used)
+    daily_use: float | None
+    days_left: int | None
+    runs_out_on: date | None
+    last_refill_at: datetime | None
+
+
+class RefillRequest(BaseModel):
+    units: float = Field(gt=0, le=1000)
+
+
+class CountRequest(BaseModel):
+    units: float = Field(ge=0, le=1000)
+
+
+class MessageLogItem(BaseModel):
+    """One line of a parent's conversation with the bot, for the dashboard."""
+
+    direction: str  # "out" (we sent it) or "in" (the parent sent it)
+    at: datetime
+    kind: str  # out: reminder, follow_up, consent, ack; in: button, text, command
+    text: str | None = None  # out: the message as the parent saw it. In: never stored.
+    status: str | None = None  # out: queued, sent, failed
+    error: str | None = None  # out: why it failed
+    intent: str | None = None  # in: what we understood (taken, not_yet, help, ...)
+    intent_source: str | None = None  # in: button, safety_net, llm, llm_low_confidence, rule
+
+
+class OpsMetrics(BaseModel):
+    """Requirement 8: LLM calls with latency, tokens and cost, and the error counts."""
+
+    llm_calls: int
+    llm_by_purpose: dict[str, int]
+    llm_by_status: dict[str, int]
+    latency_ms_avg: float | None
+    latency_ms_p50: float | None
+    latency_ms_p95: float | None
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    messages_by_status: dict[str, int]
+    inbound_messages: int
+    llm_errors: int
+    failed_sends: int
+    # SOS alarm (S12): how many, and minutes from SOS to the first acknowledgement.
+    sos_alerts: int = 0
+    sos_open: int = 0
+    sos_false_alarms: int = 0
+    sos_ack_minutes_median: float | None = None

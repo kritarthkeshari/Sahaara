@@ -12,6 +12,9 @@ free text, which goes to the intent classifier (keyword safety net first).
       not_yet  -> acknowledged, nothing changes
       refill / unknown -> forwarded to the family owner to read
 
+  From a family member's chat (they only get alerts), one kind of tap:
+  button "a:<id>" / "f:<id>"  the SOS on that message is seen: on it / false alarm
+
 Every update is recorded once in `inbound_messages` (by Telegram's update_id),
 so a repeated delivery is ignored. The text itself is not stored or logged; it
 only goes into an alert when a person needs to read it (SOS, unclear reply).
@@ -34,11 +37,13 @@ from app.models import (
     FamilyMember,
     InboundKind,
     InboundMessage,
-    MemberRole,
     MessageKind,
+    OutboundMessage,
     Parent,
 )
-from app.services import intent_parser, linking
+from app.services import doses as dose_rules
+from app.services import intent_parser, linking, sos
+from app.services.accounts import family_members
 from app.services.messaging import MessagingGateway
 from app.services.outbox import deliver_now
 
@@ -84,7 +89,12 @@ def handle_update(db: Session, update: dict, gateway: MessagingGateway, now: dat
 
     parent = db.scalar(select(Parent).where(Parent.telegram_chat_id == chat_id))
     if parent is None:
-        # Family members only receive alerts; unknown chats are ignored.
+        member = db.scalar(select(FamilyMember).where(FamilyMember.telegram_chat_id == chat_id))
+        if member is not None and kind == InboundKind.button:
+            inbound.member_id = member.id
+            db.commit()
+            return handle_member_button(db, gateway, now, member, data)
+        # Family members only receive alerts; other messages and unknown chats are ignored.
         return "not_a_parent"
     inbound.parent_id = parent.id
     db.commit()
@@ -181,16 +191,10 @@ def latest_waiting_doses(db, parent: Parent) -> list[DoseEvent]:
 
 def mark_taken(db, gateway, now, parent: Parent, doses: list[DoseEvent]) -> str:
     # "Taken" also counts after the missed-dose alert (late but true); a dose
-    # already answered or skipped is left alone.
-    changed = 0
-    for dose in doses:
-        if dose.status in (DoseStatus.reminded, DoseStatus.unconfirmed):
-            dose.status = DoseStatus.taken
-            dose.resolved_at = now
-            changed += 1
-    db.commit()
+    # already answered is left alone. The rules live in services/doses.py.
+    changed = dose_rules.mark_taken(db, doses, now, via="telegram")
     deliver_now(db, gateway, now, kind=MessageKind.ack, template="ack_taken", parent=parent)
-    return f"taken:{changed}"
+    return f"taken:{len(changed)}"
 
 
 def handle_text(db, gateway, now, parent: Parent, text: str, inbound: InboundMessage) -> str:
@@ -218,7 +222,8 @@ def handle_text(db, gateway, now, parent: Parent, text: str, inbound: InboundMes
     db.commit()
 
     if result.intent == "help":
-        return raise_sos(db, gateway, now, parent, text)
+        sos.raise_sos(db, gateway, now, parent, text, source="telegram")
+        return "sos"
     if result.intent == "taken":
         return mark_taken(db, gateway, now, parent, latest_waiting_doses(db, parent))
     if result.intent == "not_yet":
@@ -228,34 +233,35 @@ def handle_text(db, gateway, now, parent: Parent, text: str, inbound: InboundMes
     return forward_to_owner(db, gateway, now, parent, text, result.intent)
 
 
-def family_members(db, parent: Parent, owners_only: bool) -> list[FamilyMember]:
-    query = select(FamilyMember).where(FamilyMember.family_id == parent.family_id)
-    if owners_only:
-        query = query.where(FamilyMember.role == MemberRole.owner)
-    # Owner(s) first, so they're messaged first when time matters (SOS).
-    members = list(db.scalars(query.order_by(FamilyMember.created_at)))
-    return sorted(members, key=lambda m: m.role != MemberRole.owner)
-
-
-def raise_sos(db, gateway, now, parent: Parent, text: str) -> str:
-    """Rule-triggered and sent at once to everyone: delaying an SOS is the bigger risk."""
-    db.add(Alert(family_id=parent.family_id, parent_id=parent.id, kind=AlertKind.sos,
-                 details={"text": text}))
-    db.commit()
-    for member in family_members(db, parent, owners_only=False):
-        deliver_now(db, gateway, now, kind=MessageKind.alert, template="sos_alert",
-                    params={"parent_name": parent.name, "text": text}, member=member)
-    deliver_now(db, gateway, now, kind=MessageKind.ack, template="ack_help", parent=parent)
-    logger.warning("SOS raised for parent %s", parent.id)
-    return "sos"
+def handle_member_button(db, gateway, now, member: FamilyMember, data: str) -> str:
+    """A family member tapped "I've seen it" (a:) or "False alarm" (f:) on an SOS."""
+    action, _, ref = data.partition(":")
+    if action not in ("a", "f"):
+        return "unknown_button"
+    try:
+        message = db.get(OutboundMessage, uuid.UUID(ref))
+    except ValueError:
+        message = None
+    alert = db.get(Alert, message.alert_id) if message and message.alert_id else None
+    if alert is None or alert.family_id != member.family_id:
+        return "unknown_button"
+    resolution = "on_it" if action == "a" else "false_alarm"
+    if not sos.acknowledge(db, gateway, now, alert, member=member, user=None,
+                           resolution=resolution):
+        return "already_acknowledged"
+    deliver_now(db, gateway, now, kind=MessageKind.ack, template="sos_ack_confirm",
+                member=member, alert=alert)
+    return f"sos_{resolution}"
 
 
 def forward_to_owner(db, gateway, now, parent: Parent, text: str, intent: str) -> str:
-    db.add(Alert(family_id=parent.family_id, parent_id=parent.id, kind=AlertKind.unknown_reply,
-                 details={"text": text, "intent": intent}))
+    alert = Alert(family_id=parent.family_id, parent_id=parent.id,
+                  kind=AlertKind.unknown_reply, details={"text": text, "intent": intent})
+    db.add(alert)
     db.commit()
-    for owner in family_members(db, parent, owners_only=True):
+    for owner in family_members(db, parent.family_id, owners_only=True):
         deliver_now(db, gateway, now, kind=MessageKind.alert, template="unknown_reply_alert",
-                    params={"parent_name": parent.name, "text": text}, member=owner)
+                    params={"parent_name": parent.name, "text": text}, member=owner,
+                    alert=alert)
     deliver_now(db, gateway, now, kind=MessageKind.ack, template="ack_unknown", parent=parent)
     return "forwarded"

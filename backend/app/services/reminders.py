@@ -8,7 +8,8 @@ replay a whole day in a few lines.
   3. queue_follow_ups     reminded, no reply for 60 min -> one follow-up
   4. mark_unconfirmed     follow-up unanswered for 30 min -> unconfirmed,
                           missed-dose alert to the family owner
-  5. outbox.send_queued   send queued messages through the gateway
+  5. sos.repeat_open      an SOS nobody acknowledged is re-sent (S12)
+  6. outbox.send_queued   send queued messages through the gateway
 
 Every step is safe to run twice: a dose event is unique per (schedule, time),
 and each step only picks up rows in the state it expects.
@@ -40,7 +41,7 @@ from app.models import (
     OutboundMessage,
     Parent,
 )
-from app.services import outbox
+from app.services import outbox, sos
 from app.services.messaging import MessagingGateway
 
 logger = logging.getLogger(__name__)
@@ -191,17 +192,19 @@ def mark_unconfirmed(db: Session, now: datetime) -> int:
         parent = db.get(Parent, parent_id)
         medicines = labels(events)
         local_time = at.astimezone(ZoneInfo(parent.timezone)).strftime("%H:%M")
-        db.add(Alert(family_id=parent.family_id, parent_id=parent.id,
-                     kind=AlertKind.missed_dose,
-                     details={"medicines": medicines, "slot": events[0].slot,
-                              "scheduled_at": at.isoformat(), "local_time": local_time}))
-        # Missed-dose alerts go to the earner (the family owner); SOS goes to
-        # helpers too, but that comes with reply handling.
+        alert = Alert(family_id=parent.family_id, parent_id=parent.id,
+                      kind=AlertKind.missed_dose,
+                      details={"medicines": medicines, "slot": events[0].slot,
+                               "scheduled_at": at.isoformat(), "local_time": local_time})
+        db.add(alert)
+        db.flush()  # gives the alert its id, for the messages below
+        # Missed-dose alerts go to the earner (the family owner); an SOS goes
+        # to caregivers too (services/sos.py).
         owners = db.scalars(select(FamilyMember).where(FamilyMember.family_id == parent.family_id,
                                                        FamilyMember.role == MemberRole.owner))
         for owner in owners:
             db.add(OutboundMessage(member_id=owner.id, kind=MessageKind.alert,
-                                   template="missed_dose_alert",
+                                   template="missed_dose_alert", alert_id=alert.id,
                                    params={"parent_name": parent.name, "time": local_time,
                                            "medicines": medicines}))
     db.commit()
@@ -216,6 +219,7 @@ def run_tick(db: Session, gateway: MessagingGateway, now: datetime) -> dict:
         ("reminders", lambda: queue_reminders(db, now)),
         ("follow_ups", lambda: queue_follow_ups(db, now)),
         ("unconfirmed", lambda: mark_unconfirmed(db, now)),
+        ("sos_repeats", lambda: sos.repeat_open(db, now)),
         ("sends", lambda: outbox.send_queued(db, gateway, now)),
     ]
     for name, step in steps:

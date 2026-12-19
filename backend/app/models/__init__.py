@@ -14,6 +14,8 @@ from app.models.medicine import (
     MedicineSource,
     Prescription,
     PrescriptionStatus,
+    StockEntry,
+    StockReason,
 )
 from app.models.reminder import (
     Alert,
@@ -33,5 +35,5 @@ __all__ = [
     "Family", "FamilyMember", "Frequency", "InboundKind", "InboundMessage", "LlmCall",
     "LlmCallStatus", "LlmPurpose", "Medicine", "MedicineSchedule", "MedicineSource", "MemberRole",
     "MessageKind", "MessageStatus", "OutboundMessage", "Parent", "Prescription",
-    "PrescriptionStatus", "User",
+    "PrescriptionStatus", "StockEntry", "StockReason", "User",
 ]

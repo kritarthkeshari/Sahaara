@@ -161,8 +161,8 @@ def test_unanswered_dose_becomes_unconfirmed_and_alerts_the_owner(db_session, wo
     assert alert.kind == "missed_dose"
     assert alert.details["medicines"] == ["Amlodipine 5 mg", "Metformin 500 mg"]
     assert alert.details["local_time"] == "08:00"
-    # Missed-dose alerts go to the owner only (helpers get SOS, a later slice).
-    assert str(world.helper.telegram_chat_id) not in [m["to"] for m in gateway.sent]
+    # Missed-dose alerts go to the owner only (caregivers get SOS and low stock).
+    assert str(world.caregiver.telegram_chat_id) not in [m["to"] for m in gateway.sent]
 
 
 def test_answered_dose_gets_no_follow_up_or_alert(db_session, world):

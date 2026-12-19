@@ -12,7 +12,8 @@ Tests use their own database: the DATABASE_URL database name plus "_test"
 (for example `carebridge_test`), created on first use. Rows in the dev
 database (demo data you clicked in) can't change test results, and tests can't
 touch the dev data. This runs before any `app` import, so every engine and
-Alembic itself see the test URL.
+Alembic itself see the test URL. The same goes for messaging and the LLM key:
+tests always run with the dry-run gateway and no API keys.
 """
 
 import os
@@ -32,6 +33,14 @@ def _use_test_database() -> str:
 
 
 TEST_DB_NAME = _use_test_database()
+
+# Tests never reach real services, whatever .env says: no Telegram sends and no
+# Claude calls (both are faked in the tests that need them). Set before any
+# `app` import, so the settings object is built with these values.
+os.environ["MESSAGING_BACKEND"] = "dry_run"
+os.environ["TELEGRAM_BOT_TOKEN"] = ""
+os.environ["TELEGRAM_WEBHOOK_SECRET"] = ""
+os.environ["ANTHROPIC_API_KEY"] = ""
 
 from alembic import command  # noqa: E402  (must come after the URL switch)
 from alembic.config import Config  # noqa: E402

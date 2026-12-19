@@ -216,23 +216,24 @@ def test_approving_an_empty_list_is_refused(client, parent, fake_reader):
 
 
 def test_only_the_owner_can_approve(client, parent, fake_reader, db_session):
-    # A helper in the same family can view, but not approve.
+    # A caregiver in the same family can view, but not approve.
     client.get("/api/v1/families", headers=as_user("+919800000005"))  # creates the user
     from sqlalchemy import select
 
     from app.models import Parent, User
 
-    helper = db_session.scalar(select(User).where(User.auth_uid == "dev:+919800000005"))
+    caregiver = db_session.scalar(select(User).where(User.auth_uid == "dev:+919800000005"))
     family_id = db_session.get(Parent, parent["id"]).family_id
-    db_session.add(FamilyMember(family_id=family_id, user_id=helper.id, role=MemberRole.helper,
-                                name="Helper", phone="+919800000005"))
+    db_session.add(FamilyMember(family_id=family_id, user_id=caregiver.id,
+                                role=MemberRole.caregiver, name="Caregiver",
+                                phone="+919800000005"))
     db_session.commit()
     prescription_id = upload(client, parent["id"]).json()["id"]
-    helper_headers = as_user("+919800000005")
+    caregiver_headers = as_user("+919800000005")
 
     assert client.get(f"/api/v1/prescriptions/{prescription_id}",
-                      headers=helper_headers).status_code == 200
-    assert approve(client, prescription_id, [DAILY], headers=helper_headers).status_code == 403
+                      headers=caregiver_headers).status_code == 200
+    assert approve(client, prescription_id, [DAILY], headers=caregiver_headers).status_code == 403
 
 
 # --- Rejection ----------------------------------------------------------------

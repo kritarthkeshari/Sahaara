@@ -31,7 +31,8 @@ def get_current_user(
     if not x_dev_user or not x_dev_user.strip():
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not logged in")
 
-    phone = x_dev_user.strip()
+    # Same normalising as phone numbers typed into forms, so invites match.
+    phone = x_dev_user.strip().replace(" ", "").replace("-", "")
     auth_uid = f"dev:{phone}"
     user = db.scalar(select(User).where(User.auth_uid == auth_uid))
     if user is None:

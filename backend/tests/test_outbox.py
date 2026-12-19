@@ -45,7 +45,8 @@ def test_deliver_now_records_and_sends_with_its_own_id_as_button_ref(db_session)
 
     outcome = outbox.deliver_now(db_session, gateway, NOW, kind=MessageKind.alert,
                                  template="sos_alert", member=w.owner,
-                                 params={"parent_name": "Ma", "text": "help"})
+                                 params={"parent_name": "Ma", "text": "help",
+                                         "phone": "+919800000002"})
 
     assert outcome == "sent"
     [message] = db_session.query(OutboundMessage).all()

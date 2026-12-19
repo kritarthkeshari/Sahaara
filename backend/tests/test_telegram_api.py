@@ -5,7 +5,7 @@ import pytest
 from app.config import get_settings
 from app.models import Alert, InboundMessage, User
 from tests.conftest import as_user
-from tests.factories import HELPER_PHONE, OWNER_PHONE, PARENT_CHAT, make_world
+from tests.factories import CAREGIVER_PHONE, OWNER_PHONE, PARENT_CHAT, make_world
 
 OWNER = as_user(OWNER_PHONE)
 SECRET = "test-webhook-secret"
@@ -63,17 +63,17 @@ def test_owner_gets_the_parents_link(client, db_session):
     assert body["connected"] is False
 
 
-def test_helper_cannot_get_the_parents_link(client, db_session):
+def test_caregiver_cannot_get_the_parents_link(client, db_session):
     w = make_world(db_session, linked=False)
-    helper_user = as_user(HELPER_PHONE)
-    # Give the helper a login so they're a real member of the family.
-    user = User(auth_uid=f"dev:{HELPER_PHONE}", phone=HELPER_PHONE)
+    caregiver_user = as_user(CAREGIVER_PHONE)
+    # Give the caregiver a login so they are a real member of the family.
+    user = User(auth_uid=f"dev:{CAREGIVER_PHONE}", phone=CAREGIVER_PHONE)
     db_session.add(user)
     db_session.flush()
-    w.helper.user_id = user.id
+    w.caregiver.user_id = user.id
     db_session.commit()
 
-    response = client.get(f"/api/v1/parents/{w.parent.id}/telegram-link", headers=helper_user)
+    response = client.get(f"/api/v1/parents/{w.parent.id}/telegram-link", headers=caregiver_user)
 
     assert response.status_code == 403
 

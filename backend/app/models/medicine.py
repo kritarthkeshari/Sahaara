@@ -9,6 +9,11 @@ Nothing the AI extracted can create a reminder without step 3.
 
 `extracted_json` and `approved_json` are both kept: the difference is the
 earner's corrections, which measure how much fixing the AI output needed.
+
+`stock_entries` is a ledger of tablets per medicine: a refill adds, a count
+corrects, and each dose marked taken subtracts. What's left is the sum of the
+entries (one source of truth, nothing to keep in step). A medicine with no
+entries isn't tracked. See app/services/stock.py.
 """
 
 import enum
@@ -26,6 +31,7 @@ from sqlalchemy import (
     String,
     Text,
     Time,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -112,3 +118,26 @@ class MedicineSchedule(Base):
     days_of_week: Mapped[list[str]] = mapped_column(ARRAY(String(10)), default=list)
 
     medicine: Mapped[Medicine] = relationship(back_populates="schedules")
+
+
+class StockReason(enum.StrEnum):
+    refill = "refill"  # a new strip or bottle: adds
+    count = "count"  # someone counted what's left: corrects the total
+    dose_taken = "dose_taken"  # a dose marked taken: subtracts its tablets
+
+
+class StockEntry(Base):
+    """One change to a medicine's stock (in tablets, or whatever one dose unit is)."""
+
+    __tablename__ = "stock_entries"
+    # A dose subtracts once, however many times it's marked taken.
+    __table_args__ = (UniqueConstraint("dose_event_id", name="uq_stock_entries_dose_event"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    medicine_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("medicines.id"), index=True)
+    change: Mapped[Decimal] = mapped_column(Numeric(7, 2))  # + adds, - subtracts
+    reason: Mapped[StockReason] = mapped_column(Enum(StockReason, name="stock_reason"))
+    dose_event_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("dose_events.id"),
+                                                            nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,12 +1,15 @@
-"""Who uses the app: earners (users), their family, helpers, and the parents.
+"""Who uses the app: the three roles (earner, caregiver, parent) and their family.
 
-- `users`: people who log in to the web app (the earner). Phone numbers are
-  stored here because alerts go to them on WhatsApp; they're masked in logs.
-- `families`: one care circle. Its creator is the owner.
-- `family_members`: the owner and any helpers. Helpers get WhatsApp alerts
-  only, so they may have no `user` (no login).
+- `users`: anyone who logs in. Phone numbers are stored because login is by
+  phone (OTP); they're masked in logs.
+- `families`: one care circle. Its creator is the owner (the **earner**).
+- `family_members`: the owner and any **caregivers**. The owner invites a
+  caregiver by phone number; `user_id` stays empty until that phone logs in
+  (see app/services/accounts.py).
 - `parents`: the people who get the reminders. Each has preferred times for the
-  morning, afternoon and night doses, used when a schedule is approved.
+  morning, afternoon and night doses, used when a schedule is approved. A
+  parent can log in too (same invite-by-phone rule), into a simple view of
+  their own medicines: `user_id` links that login.
 """
 
 import enum
@@ -21,8 +24,8 @@ from app.db import Base
 
 
 class MemberRole(enum.StrEnum):
-    owner = "owner"
-    helper = "helper"
+    owner = "owner"  # the earner: approves, manages the family, sees everything
+    caregiver = "caregiver"  # near the parent: uploads, refills, "I gave it"; never approves
 
 
 class ConsentStatus(enum.StrEnum):
@@ -83,6 +86,9 @@ class Parent(Base):
     phone: Mapped[str] = mapped_column(String(20))
     language: Mapped[str] = mapped_column(String(5), default="hi")  # "hi" or "en"
     timezone: Mapped[str] = mapped_column(String(40), default="Asia/Kolkata")
+    # The parent's own login, once they've logged in with this phone number.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True,
+                                                      index=True)
     consent_status: Mapped[ConsentStatus] = mapped_column(
         Enum(ConsentStatus, name="consent_status"), default=ConsentStatus.pending
     )

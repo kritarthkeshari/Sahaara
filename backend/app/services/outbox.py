@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Alert,
     ConsentStatus,
     FamilyMember,
     MessageKind,
@@ -94,10 +95,12 @@ def send_queued(db: Session, gateway: MessagingGateway, now: datetime) -> dict[s
 
 def deliver_now(db: Session, gateway: MessagingGateway, now: datetime, *,
                 kind: MessageKind, template: str, params: dict | None = None,
-                parent: Parent | None = None, member: FamilyMember | None = None) -> str:
+                parent: Parent | None = None, member: FamilyMember | None = None,
+                alert: Alert | None = None) -> str:
     """Record a message and send it straight away (acks, consent question, SOS)."""
     message = OutboundMessage(parent_id=parent.id if parent else None,
                               member_id=member.id if member else None,
+                              alert_id=alert.id if alert else None,
                               kind=kind, template=template, params=params or {})
     db.add(message)
     db.flush()  # gives it an id (used in button data)

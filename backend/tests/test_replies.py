@@ -21,7 +21,7 @@ from app.models import (
 from app.services import intent_parser, linking, reminders, replies
 from app.services.intent_parser import IntentOutput
 from app.services.messaging import DryRunGateway
-from tests.factories import HELPER_CHAT, OWNER_CHAT, PARENT_CHAT, add_medicine, local, make_world
+from tests.factories import CAREGIVER_CHAT, OWNER_CHAT, PARENT_CHAT, add_medicine, local, make_world
 
 DAY = date(2026, 12, 17)
 NOW = local(DAY, 8, 10)
@@ -232,7 +232,7 @@ def test_emergency_text_raises_sos_to_everyone_without_the_model(db_session, gat
     [alert] = db_session.query(Alert).all()
     assert alert.kind == AlertKind.sos and alert.family_id == w.family.id
     assert sent_templates(gateway) == [(str(OWNER_CHAT), "sos_alert"),
-                                       (str(HELPER_CHAT), "sos_alert"),
+                                       (str(CAREGIVER_CHAT), "sos_alert"),
                                        (str(PARENT_CHAT), "ack_help")]
 
 
@@ -259,7 +259,7 @@ def test_low_confidence_is_not_acted_on_but_forwarded(db_session, gateway, llm):
     [alert] = db_session.query(Alert).all()
     assert alert.kind == AlertKind.unknown_reply
     assert alert.details["text"] == "hmm shayad"
-    # Only the owner gets unclear replies; the helper doesn't.
+    # Only the owner gets unclear replies; the caregiver doesn't.
     assert sent_templates(gateway) == [(str(OWNER_CHAT), "unknown_reply_alert"),
                                        (str(PARENT_CHAT), "ack_unknown")]
 

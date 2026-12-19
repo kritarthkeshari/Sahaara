@@ -1,8 +1,8 @@
-"""Families and parents (SCOPE S1, S2)."""
+"""Families, parents and caregivers (SCOPE S1, S2, S10)."""
 
 import uuid
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,7 +10,15 @@ from app.api.access import require_family
 from app.auth import get_current_user
 from app.db import get_db
 from app.models import Family, FamilyMember, MemberRole, Parent, User
-from app.schemas import FamilyCreate, FamilyOut, ParentCreate, ParentOut
+from app.schemas import (
+    CaregiverCreate,
+    FamilyCreate,
+    FamilyOut,
+    MemberOut,
+    ParentCreate,
+    ParentOut,
+)
+from app.services import accounts
 
 router = APIRouter(prefix="/api/v1", tags=["families"])
 
@@ -53,3 +61,33 @@ def add_parent(family_id: uuid.UUID, body: ParentCreate,
     db.add(parent)
     db.commit()
     return ParentOut.model_validate(parent)
+
+
+def member_out(member: FamilyMember) -> MemberOut:
+    return MemberOut(id=member.id, name=member.name, role=member.role.value, phone=member.phone,
+                     telegram_connected=member.telegram_chat_id is not None,
+                     has_login=member.user_id is not None)
+
+
+@router.get("/families/{family_id}/members")
+def list_members(family_id: uuid.UUID, user: User = Depends(get_current_user),
+                 db: Session = Depends(get_db)) -> list[MemberOut]:
+    require_family(db, user, family_id)
+    return [member_out(m) for m in accounts.family_members(db, family_id)]
+
+
+@router.post("/families/{family_id}/caregivers", status_code=status.HTTP_201_CREATED)
+def add_caregiver(family_id: uuid.UUID, body: CaregiverCreate,
+                  user: User = Depends(get_current_user),
+                  db: Session = Depends(get_db)) -> MemberOut:
+    """The earner invites a caregiver by phone. Their login links when that phone signs in."""
+    require_family(db, user, family_id, owner=True)
+    taken = db.scalar(select(FamilyMember).where(FamilyMember.family_id == family_id,
+                                                 FamilyMember.phone == body.phone))
+    if taken is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This phone number is already in the family")
+    member = FamilyMember(family_id=family_id, role=MemberRole.caregiver, name=body.name,
+                          phone=body.phone)
+    db.add(member)
+    db.commit()
+    return member_out(member)

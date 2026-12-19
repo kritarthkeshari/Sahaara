@@ -35,9 +35,37 @@ def test_english_only_messages_fall_back_to_english():
     assert text.startswith("Connected.")
 
 
+# Enough values for any template to render.
+ALL_PARAMS = {"medicines": ["x"], "slot": "morning", "parent_name": "Ma", "text": "help",
+              "phone": "+919800000002", "time": "08:00", "who": "Earner",
+              "resolution": "they're on it", "medicine": "A 5 mg", "days_left": 2,
+              "units_left": "4"}
+
+
 @pytest.mark.parametrize("template", sorted(BUTTONS))
 def test_button_data_fits_telegrams_64_byte_limit(template):
     ref = "12345678-1234-1234-1234-123456789012"  # a UUID, the longest ref we use
     for language in TEXTS[template]:
-        _, buttons = render(template, language, {"medicines": ["x"], "slot": "morning"}, ref)
+        _, buttons = render(template, language, ALL_PARAMS, ref)
         assert all(len(data.encode()) <= 64 for _, data in buttons)
+
+
+@pytest.mark.parametrize("template", sorted(TEXTS))
+def test_every_message_renders_in_each_of_its_languages(template):
+    for language in TEXTS[template]:
+        text, _ = render(template, language, ALL_PARAMS, ref="r1")
+        assert text and "{" not in text
+
+
+def test_sos_alert_has_the_phone_and_both_acknowledge_buttons():
+    text, buttons = render("sos_alert", "en", ALL_PARAMS, ref="m1")
+
+    assert "+919800000002" in text
+    assert buttons == [("I've seen it ✅", "a:m1"), ("False alarm", "f:m1")]
+
+
+def test_the_parents_help_reply_is_fixed_text_that_says_to_call_112():
+    hindi, _ = render("ack_help", "hi", {})
+    english, _ = render("ack_help", "en", {})
+
+    assert "112" in hindi and "112" in english

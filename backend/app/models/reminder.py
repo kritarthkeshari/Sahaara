@@ -22,7 +22,17 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -57,6 +67,7 @@ class AlertKind(enum.StrEnum):
     missed_dose = "missed_dose"
     sos = "sos"
     unknown_reply = "unknown_reply"
+    low_stock = "low_stock"
 
 
 class InboundKind(enum.StrEnum):
@@ -80,7 +91,7 @@ class OutboundMessage(Base):
     member_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("family_members.id"),
                                                         nullable=True, index=True)
     kind: Mapped[MessageKind] = mapped_column(Enum(MessageKind, name="message_kind"))
-    template: Mapped[str] = mapped_column(String(60))  # WhatsApp template name
+    template: Mapped[str] = mapped_column(String(60))  # a key of message_texts.TEXTS
     # Values filled into the template (e.g. medicine names). Kept so a retry
     # sends the same text. Never logged.
     params: Mapped[dict] = mapped_column(JSONB, default=dict)
@@ -89,7 +100,11 @@ class OutboundMessage(Base):
     )
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # WhatsApp's id for the sent message; replies point back to it.
+    # The alert this message is about (SOS, missed dose, low stock), so the
+    # dashboard can show who it reached and the "I've seen it" button finds it.
+    alert_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("alerts.id"), nullable=True,
+                                                       index=True)
+    # Telegram's "chat:message" id for the sent message.
     provider_message_id: Mapped[str | None] = mapped_column(String(128), nullable=True,
                                                             unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -123,6 +138,10 @@ class DoseEvent(Base):
     followed_up_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
                                                             nullable=True)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Who said it was taken, and how: telegram (the parent's button or text),
+    # web_parent ("I took it"), web_caregiver ("I gave it") or web_earner.
+    confirmed_via: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     medicine = relationship("Medicine")
@@ -145,8 +164,18 @@ class Alert(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     acknowledged_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"),
                                                               nullable=True)
+    # The family member who acknowledged (from the web or Telegram's "I've seen
+    # it" button; a member may have no web login).
+    acknowledged_member_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("family_members.id"), nullable=True)
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
                                                              nullable=True)
+    # SOS only: "on_it" or "false_alarm", chosen when acknowledging.
+    resolution: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # SOS only: how many times the Telegram alert was re-sent, and when last.
+    notify_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    last_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
+                                                              nullable=True)
 
 
 class InboundMessage(Base):
