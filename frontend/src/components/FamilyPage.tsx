@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, ApiError } from "../api";
 import type { Family, Parent } from "../types";
 import AlertsPanel from "./AlertsPanel";
+import ParentCard from "./ParentCard";
 import TelegramConnect from "./TelegramConnect";
 
 // Create the family (first visit), add parents, and open a parent.
@@ -24,7 +25,7 @@ export default function FamilyPage({ families, onChanged, onOpen }: Props) {
 
   if (!family) {
     return (
-      <form onSubmit={(e) => {
+      <form className="card" onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         submit("/families", { name: f.get("family"), owner_name: f.get("owner") });
@@ -47,21 +48,21 @@ export default function FamilyPage({ families, onChanged, onOpen }: Props) {
         who="You"
         instructions="Open this link and tap Start to get family alerts on Telegram."
       />
-      <ul>
-        {family.parents.map((p) => (
-          <li key={p.id}><button onClick={() => onOpen(p)}>{p.name}</button></li>
-        ))}
-      </ul>
+      <h3>Parents</h3>
+      {family.parents.length === 0 && <p className="muted">No parents yet. Add one below.</p>}
+      <div className="grid">
+        {family.parents.map((p) => <ParentCard key={p.id} parent={p} onOpen={onOpen} />)}
+      </div>
       {family.role === "owner" && (
-        <form onSubmit={(e) => {
+        <form className="card" onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
           submit(`/families/${family.id}/parents`, { name: f.get("name"), phone: f.get("phone") });
         }}>
           <h3>Add a parent</h3>
           <label>Name <input name="name" required /></label>{" "}
-          <label>WhatsApp number <input name="phone" placeholder="+91…" required /></label>{" "}
-          <button>Add</button>
+          <label>Phone number <input name="phone" placeholder="+91…" required /></label>{" "}
+          <button className="primary">Add</button>
         </form>
       )}
       {error && <p role="alert">{error}</p>}

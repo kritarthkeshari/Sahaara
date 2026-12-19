@@ -19,7 +19,9 @@ export default function TelegramConnect({ path, who, instructions }: Props) {
 
   if (error) return <p role="alert">Telegram: {error}</p>;
   if (!link) return null;
-  if (link.connected) return <p>✅ {who}: Telegram connected</p>;
+  if (link.connected) {
+    return <p className="connect"><span className="badge ok">Telegram connected</span> {who}</p>;
+  }
 
   async function copy() {
     await navigator.clipboard.writeText(link!.url);
@@ -27,8 +29,8 @@ export default function TelegramConnect({ path, who, instructions }: Props) {
   }
 
   return (
-    <p>
-      {who}: not connected yet. {instructions}{" "}
+    <p className="connect">
+      <span className="badge warn">Not connected</span> {who}: {instructions}{" "}
       <a href={link.url} target="_blank" rel="noreferrer">{link.url}</a>{" "}
       <button onClick={copy}>{copied ? "Copied" : "Copy link"}</button>
     </p>

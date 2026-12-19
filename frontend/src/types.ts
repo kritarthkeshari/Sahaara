@@ -72,8 +72,35 @@ export type Alert = {
   parent_id: string;
   kind: "missed_dose" | "sos" | "unknown_reply";
   status: "open" | "acknowledged";
-  details: { medicines?: string[]; local_time?: string };
+  details: { medicines?: string[]; local_time?: string; text?: string };
   created_at: string;
 };
 
 export type TelegramLink = { url: string; connected: boolean };
+
+export type MessageLogItem = {
+  direction: "out" | "in";
+  at: string;
+  kind: string;
+  text: string | null;
+  status: string | null;
+  error: string | null;
+  intent: string | null;
+  intent_source: string | null;
+};
+
+export type OpsMetrics = {
+  llm_calls: number;
+  llm_by_purpose: Record<string, number>;
+  llm_by_status: Record<string, number>;
+  latency_ms_avg: number | null;
+  latency_ms_p50: number | null;
+  latency_ms_p95: number | null;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number;
+  messages_by_status: Record<string, number>;
+  inbound_messages: number;
+  llm_errors: number;
+  failed_sends: number;
+};

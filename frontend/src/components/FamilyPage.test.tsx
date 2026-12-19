@@ -57,7 +57,7 @@ test("server errors are shown", async () => {
   render(<FamilyPage families={[family("owner")]} onChanged={() => {}} onOpen={() => {}} />);
 
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ramesh" } });
-  fireEvent.change(screen.getByLabelText("WhatsApp number"), { target: { value: "123" } });
+  fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "123" } });
   fireEvent.click(screen.getByText("Add"));
 
   expect(await screen.findByText("phone must look like +919800000001")).toBeTruthy();

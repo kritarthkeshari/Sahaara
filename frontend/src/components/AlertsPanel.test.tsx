@@ -51,3 +51,13 @@ test("shows nothing when there are no open alerts", async () => {
   await vi.waitFor(() => expect(calls).toHaveLength(1));
   expect(container.textContent).toBe("");
 });
+
+test("an SOS shows the parent's message so the family can act", async () => {
+  const sos: Alert = { ...missed, id: "a2", kind: "sos", details: { text: "seene mein dard hai" } };
+  fakeFetch({ "GET /families/f1/alerts?only_open=true": { body: [sos] } });
+
+  render(<AlertsPanel familyId="f1" parents={parents} />);
+
+  expect(await screen.findByText("seene mein dard hai")).toBeTruthy();
+  expect(screen.getByText("SOS: Sunita").closest("li")?.className).toMatch(/sos/);
+});

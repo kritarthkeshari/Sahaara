@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { Medicine, Parent, Prescription } from "../types";
 import MedicineList from "./MedicineList";
+import MessageLog from "./MessageLog";
 import TelegramConnect from "./TelegramConnect";
 import TodayDoses from "./TodayDoses";
 
@@ -55,7 +56,7 @@ export default function ParentPage({ parent, onReview, onBack }: Props) {
 
   return (
     <section>
-      <button onClick={onBack}>← Family</button>
+      <button className="link" onClick={onBack}>← Family</button>
       <h2>{parent.name}</h2>
 
       <TelegramConnect
@@ -64,9 +65,18 @@ export default function ParentPage({ parent, onReview, onBack }: Props) {
         instructions="Send them this link; they open it in Telegram and tap Start."
       />
 
-      <h3>Today</h3>
-      <TodayDoses parent={parent} />
+      <div className="split">
+        <div className="card">
+          <h3>Today</h3>
+          <TodayDoses parent={parent} />
+        </div>
+        <div className="card">
+          <h3>Messages on Telegram</h3>
+          <MessageLog parentId={parent.id} />
+        </div>
+      </div>
 
+      <div className="card">
       <h3>Prescriptions</h3>
       <label>
         Upload a prescription photo{" "}
@@ -85,8 +95,12 @@ export default function ParentPage({ parent, onReview, onBack }: Props) {
         ))}
       </ul>
 
-      <h3>Medicines</h3>
-      <MedicineList medicines={medicines} />
+      </div>
+
+      <div className="card">
+        <h3>Medicines</h3>
+        <MedicineList medicines={medicines} />
+      </div>
     </section>
   );
 }

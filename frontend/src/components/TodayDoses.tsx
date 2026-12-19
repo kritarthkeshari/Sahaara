@@ -13,6 +13,15 @@ export const STATUS_TEXT: Record<DoseStatus, string> = {
   skipped: "Reminder not sent (too late)",
 };
 
+const STATUS_TONE: Record<DoseStatus, string> = {
+  scheduled: "neutral",
+  reminded: "info",
+  taken: "ok",
+  not_taken: "bad",
+  unconfirmed: "bad",
+  skipped: "warn",
+};
+
 export function doseTime(iso: string, timeZone = "Asia/Kolkata"): string {
   return new Date(iso).toLocaleTimeString("en-GB", {
     hour: "2-digit", minute: "2-digit", timeZone,
@@ -38,7 +47,7 @@ export default function TodayDoses({ parent }: { parent: Parent }) {
 
   if (!consented) {
     return (
-      <p role="status">
+      <p role="status" className="notice">
         Reminders start once {parent.name} taps &quot;हाँ&quot; (Yes) on the consent message in
         Telegram. Nothing is sent before that.
       </p>
@@ -57,7 +66,7 @@ export default function TodayDoses({ parent }: { parent: Parent }) {
           <tr key={d.id} data-status={d.status}>
             <td>{doseTime(d.scheduled_at)}</td>
             <td>{d.medicine_name} {d.strength}</td>
-            <td>{STATUS_TEXT[d.status]}</td>
+            <td><span className={`badge ${STATUS_TONE[d.status]}`}>{STATUS_TEXT[d.status]}</span></td>
           </tr>
         ))}
       </tbody>

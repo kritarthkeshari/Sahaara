@@ -1,0 +1,124 @@
+/* CareBridge dashboard styles. Plain CSS, no framework: a few colours, cards and badges. */
+
+:root {
+  --bg: #f4f6f8;
+  --card: #ffffff;
+  --text: #1f2933;
+  --muted: #62707d;
+  --line: #e1e6eb;
+  --brand: #0f766e;
+  --brand-soft: #e6f4f2;
+  --ok: #15803d;
+  --ok-soft: #e7f6ec;
+  --warn: #b45309;
+  --warn-soft: #fdf3e3;
+  --bad: #b91c1c;
+  --bad-soft: #fdecec;
+  --info: #1d4ed8;
+  --info-soft: #e8efff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.app { max-width: 980px; margin: 0 auto; padding: 0 20px 40px; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+.brand { margin: 0; font-size: 22px; color: var(--brand); }
+.brand small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.nav { display: flex; gap: 8px; align-items: center; }
+
+button, .button {
+  font: inherit; cursor: pointer; border-radius: 8px; padding: 7px 14px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+}
+button:hover { border-color: var(--brand); }
+button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+button.link { border: none; background: none; color: var(--brand); padding: 4px 0; }
+button.active { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+
+input, select {
+  font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+}
+
+h2 { font-size: 20px; margin: 18px 0 10px; }
+h3 { font-size: 16px; margin: 0 0 10px; }
+
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px 18px; margin-bottom: 16px;
+}
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+@media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+.split .chat { max-height: 520px; overflow-y: auto; }
+
+.stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.stat {
+  flex: 1 1 110px; border-radius: 10px; padding: 10px 12px; background: var(--bg);
+}
+.stat b { display: block; font-size: 22px; }
+.stat span { font-size: 12px; color: var(--muted); }
+
+.badge {
+  display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px;
+  font-weight: 600; white-space: nowrap;
+}
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+.badge.info { background: var(--info-soft); color: var(--info); }
+.badge.neutral { background: var(--bg); color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; }
+th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: none; }
+
+.alert-list { list-style: none; padding: 0; margin: 0; }
+.alert-item {
+  display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;
+  padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+  background: var(--warn-soft); border-left: 4px solid var(--warn);
+}
+.alert-item.sos { background: var(--bad-soft); border-left-color: var(--bad); }
+.alert-item q { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+.chat { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.bubble {
+  max-width: 78%; padding: 8px 12px; border-radius: 12px; white-space: pre-line;
+}
+.bubble.out { align-self: flex-start; background: var(--brand-soft); border-top-left-radius: 4px; }
+.bubble.in { align-self: flex-end; background: var(--info-soft); border-top-right-radius: 4px; }
+.bubble .meta { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.bubble.failed { background: var(--bad-soft); }
+
+.connect {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 12px; border-radius: 10px; background: var(--bg); margin-bottom: 16px;
+}
+.connect a { word-break: break-all; }
+
+.notice { padding: 10px 12px; border-radius: 10px; background: var(--info-soft); }
+[role="alert"] { color: var(--bad); }
+
+.signin { max-width: 420px; margin: 40px auto; }
+.signin form { display: flex; flex-direction: column; gap: 10px; }
+.or { text-align: center; color: var(--muted); font-size: 13px; }
+
+footer { margin-top: 30px; color: var(--muted); font-size: 13px; }

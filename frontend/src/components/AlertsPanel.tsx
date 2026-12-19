@@ -44,12 +44,16 @@ export default function AlertsPanel({ familyId, parents }: Props) {
   if (error) return <p role="alert">{error}</p>;
   if (alerts.length === 0) return null;
   return (
-    <section>
+    <section className="card">
       <h3>Alerts</h3>
-      <ul>
+      <ul className="alert-list">
         {alerts.map((a) => (
-          <li key={a.id} style={{ color: a.kind === "sos" ? "#c00" : undefined }}>
-            {alertText(a, parents)}{" "}
+          <li key={a.id} className={`alert-item ${a.kind}`}>
+            <div>
+              <b>{alertText(a, parents)}</b>
+              {a.details.text && <q>{a.details.text}</q>}
+              <span className="muted small">{new Date(a.created_at).toLocaleString("en-GB")}</span>
+            </div>
             <button onClick={() => acknowledge(a.id)}>Acknowledge</button>
           </li>
         ))}

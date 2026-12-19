@@ -23,6 +23,7 @@ test("prescriptions waiting for review get a Review button", async () => {
   fakeFetch({
     "GET /parents/p1/prescriptions": { body: [rx("a", "needs_review"), rx("b", "approved")] },
     "GET /parents/p1/medicines": { body: [] },
+    "GET /parents/p1/messages?limit=30": { body: [] },
     "GET /parents/p1/telegram-link": { body: { url: "https://t.me/b?start=p_x", connected: false } },
   });
   const onReview = vi.fn();
@@ -39,6 +40,7 @@ test("choosing a photo uploads it as a form", async () => {
   const calls = fakeFetch({
     "GET /parents/p1/prescriptions": { body: [] },
     "GET /parents/p1/medicines": { body: [] },
+    "GET /parents/p1/messages?limit=30": { body: [] },
     "GET /parents/p1/telegram-link": { body: { url: "https://t.me/b?start=p_x", connected: false } },
     "POST /parents/p1/prescriptions": { status: 202, body: rx("c", "uploaded") },
   });
@@ -59,6 +61,7 @@ test("upload errors are shown", async () => {
   fakeFetch({
     "GET /parents/p1/prescriptions": { body: [] },
     "GET /parents/p1/medicines": { body: [] },
+    "GET /parents/p1/messages?limit=30": { body: [] },
     "GET /parents/p1/telegram-link": { body: { url: "https://t.me/b?start=p_x", connected: false } },
     "POST /parents/p1/prescriptions": { status: 415, body: { detail: "Upload a JPEG, PNG or WebP photo" } },
   });

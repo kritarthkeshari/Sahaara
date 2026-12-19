@@ -29,7 +29,8 @@ test("says when Telegram is already connected", async () => {
 
   render(<TelegramConnect path={PATH} who="Sunita" instructions="" />);
 
-  expect(await screen.findByText(/Sunita: Telegram connected/)).toBeTruthy();
+  expect(await screen.findByText("Telegram connected")).toBeTruthy();
+  expect(screen.getByText(/Sunita/)).toBeTruthy();
   expect(screen.queryByText(URL_)).toBeNull();
 });
 
