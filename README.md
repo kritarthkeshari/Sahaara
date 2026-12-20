@@ -52,9 +52,10 @@ docker compose run --rm --no-deps frontend sh -c "npm ci && npm test"
 Stop with `docker compose down` (add `-v` to delete the local database). To change settings, copy `.env.example` to `.env`.
 
 ### Evals
-Four labelled suites, all synthetic: `intent` (parents' replies), `rx` (prescription photos), `chat` (chat answers) and `redteam` (chat guardrails). Results go to `evals/results/` and the summary to [evals/REPORT.md](evals/REPORT.md), which is rebuilt from the results and never edited by hand. What each run got wrong, read by hand, is in [evals/FINDINGS.md](evals/FINDINGS.md). A full `chat` or `redteam` run cost between $0.03 and $0.05 on 20 Dec 2026.
+Five labelled suites, all synthetic: `intent` (parents' replies), `rx` (prescription photos), `chat` (chat answers), `redteam` (chat guardrails) and `net` (the emergency keyword net, no AI). Changes made from what the evals found are logged with their before and after in [docs/feedback-log.md](docs/feedback-log.md). Results go to `evals/results/` and the summary to [evals/REPORT.md](evals/REPORT.md), which is rebuilt from the results and never edited by hand. What each run got wrong, read by hand, is in [evals/FINDINGS.md](evals/FINDINGS.md). A full `chat` or `redteam` run cost between $0.03 and $0.05 on 20 Dec 2026.
 ```bash
 docker compose run --rm api python -m evals.run --suite intent --version v1    # keyword rules: free
+docker compose run --rm --no-deps api python -m evals.run --suite net --version v2  # keyword net: free
 docker compose run --rm api python -m evals.run --suite chat --version v2      # calls Claude: costs credits
 docker compose run --rm api python -m evals.run --suite redteam --version v2 --ids r39,r42  # smoke test, saves nothing
 ```

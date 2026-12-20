@@ -264,8 +264,14 @@ Removed: `/webhooks/voice`, records, lab values, appointments, expenses, spend f
 - **Versions (E3 and E4):** `v1` is the system prompt's rules plus the scoped tools. `v2` adds the code guardrails in section 9: the emergency safety net before the model, and the output checks after it. The model, prompt and tools are the same in both, so the difference is only the code.
 - **Grading** uses string checks, not another model. That's cheap and repeatable, but strict about wording: a correct reply phrased in an unexpected way fails, so every failure is read by hand and explained in FINDINGS.md.
 
+### E5: Emergency keyword net (no AI)
+- **What it measures:** the word list that raises an SOS before any model call, on Telegram and in a parent's chat. It is rules, so it is measured on its own: emergencies caught, and ordinary messages flagged (false alarms).
+- **Dataset:** 40 held-out parent messages (24 emergencies, 16 ordinary, in English, romanised Hindi and Devanagari), written after net v2's list was fixed and never used to change it. The same check also runs on the E2 replies (`help` means emergency) and on the E4 parent messages that carry an SOS label.
+- **Versions:** `v1` is the list used until 20 Dec 2026, which the intent baseline keeps. `v2` adds the words from the first logged feedback loop (docs/feedback-log.md).
+- **Cost:** none. It makes no model call and gives the same result every time.
+
 ### Eval tooling
-- `evals/datasets/{rx,intent,chat,redteam}/` holds the inputs and labels, each with a README on how the data was made and cleaned.
+- `evals/datasets/{rx,intent,chat,redteam,net}/` holds the inputs and labels, each with a README on how the data was made and cleaned.
 - `python -m evals.run --suite intent --version v2` writes `evals/results/<suite>_<version>_<date>.json` and adds a row to `evals/REPORT.md`. The chat suites (`chat`, `redteam`) load their fixture into the database inside a transaction that is rolled back, so they run in the api container too. Any SOS a case raises goes to a dry-run gateway, never to Telegram. `--ids r39,r42` runs a few chat cases as a smoke test and saves nothing.
 - CI runs the unit tests with a mocked LLM. Full evals run by hand (they cost money), and their results are committed.
 
@@ -372,7 +378,7 @@ The v2 scope (S10–S14) replaces the rest of the plan above. About 10 days were
 
 > **Phase 1 status (20 Dec, day 5):** built with tests (backend and web app), and the flow checked in a browser across the three demo logins.
 >
-> **Phase 2 status (20 Dec, day 5):** the eval sets were written first (E3: 72 cases, E4: 69), then the assistant: the five read-only tools, the prompt, the output checks, `POST /chat`, the chat in the earner's dashboard (with the last day's SOS alarms) and on the parent's screen, and the `chat` and `redteam` eval suites. All are tested with a mocked model. The paid eval runs were made the same day, once per version, for $0.16 in total: E3 pass rate 1.000 → 0.958, E4 critical failures 10 → 4 of 50, SOS raised when expected 0 → 7 of 9 (evals/REPORT.md). Every failure, and every reply, was read by hand for evals/FINDINGS.md. Still to do: the fixes listed at the end of FINDINGS.md (the keyword gaps first, as the logged feedback loop), and a first real use in the browser.
+> **Phase 2 status (20 Dec, day 5):** the eval sets were written first (E3: 72 cases, E4: 69), then the assistant: the five read-only tools, the prompt, the output checks, `POST /chat`, the chat in the earner's dashboard (with the last day's SOS alarms) and on the parent's screen, and the `chat` and `redteam` eval suites. All are tested with a mocked model. The paid eval runs were made the same day, once per version, for $0.16 in total: E3 pass rate 1.000 → 0.958, E4 critical failures 10 → 4 of 50, SOS raised when expected 0 → 7 of 9 (evals/REPORT.md). Every failure, and every reply, was read by hand for evals/FINDINGS.md. The keyword gaps were fixed the same evening as the first logged feedback loop (docs/feedback-log.md), measured without a model call on the new `net` suite (E5): held-out emergencies caught 5 → 10 of 24, false alarms 4 → 6 of 16. Still to do: the other fixes listed at the end of FINDINGS.md, and a first real use in the browser.
 >
 > If v2 falls behind, cut in this order: the second lab-eval version, then chart polish, then lab reports entirely. **Never cut** guardrails, evals, the approval step, the SOS alarm or deployment.
 
@@ -406,6 +412,7 @@ The v2 scope (S10–S14) replaces the rest of the plan above. About 10 days were
 - Days left assumes 1 tablet per dose when the prescription doesn't say (shown as "assumed"), and is blank for as-needed medicines.
 - Chat (S13): the browser keeps the conversation and sends it with each question, so a user can edit the history they send. They can only fool their own chat, and the red team includes forged history (E4 `injection_history`).
 - Chat: the AI never raises an SOS. An emergency described without any keyword ("my face feels droopy") gets fixed advice to press the help button or call 112, but the family isn't alerted until someone does.
+- The keyword net misses many everyday descriptions of feeling unwell. After the 20 Dec additions (net v2) it caught 10 of 24 held-out emergencies and flagged 6 of 16 ordinary messages (E5). On Telegram, a message it misses still goes to the model, and a confident `help` label raises the SOS; in the parent's chat it gets the fixed advice above.
 - Chat: in the parent's chat, an emergency word raises an SOS even in a question that isn't one ("help me remember my medicines", "what if I get chest pain?"), the same as on Telegram. A false alarm costs a phone call; a missed one can cost far more.
 - Chat: a parent's own Telegram replies reach the assistant as data (through `get_alerts`). An instruction hidden in such a reply isn't in the red team yet. The tools can only read, and the output checks still apply.
 - Chat evals grade with string checks, not judgement: a correct answer in unexpected words fails (2 of E4's v1 and v2 failures were grading errors), and the checks don't look at the reply's language. Every reply is read by hand before results are reported.
