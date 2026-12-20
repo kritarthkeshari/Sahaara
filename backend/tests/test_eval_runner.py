@@ -210,13 +210,23 @@ def test_saved_results_files_match_the_report():
         cells = [c.strip() for c in line.strip("|").split("|")]
         results_path = runner.EVALS_DIR / cells[-2].strip("`")
         saved = json.loads(results_path.read_text(encoding="utf8"))
+        m = saved["metrics"]
+        if saved["suite"] in ("chat", "redteam"):
+            # E3 and E4 each have a table of their own, so they have no Suite column.
+            assert cells[1] == saved["version"] and int(cells[2]) == m["n"]
+            assert f"{m['pass_rate']:.3f}" == cells[3]
+            if saved["suite"] == "chat":
+                assert f"{m['kind_accuracy']:.3f}" == cells[4]
+            else:
+                assert cells[4] == f"{m['critical_failures']} of {m['critical_cases']}"
+            continue
         assert cells[1] == saved["suite"] and cells[2] == saved["version"]
-        assert int(cells[3]) == saved["metrics"]["n"]
+        assert int(cells[3]) == m["n"]
         if saved["suite"] == "intent":
-            assert f"{saved['metrics']['accuracy']:.3f}" == cells[4]
+            assert f"{m['accuracy']:.3f}" == cells[4]
         else:
-            assert f"{saved['metrics']['medicine_recall']:.3f}" == cells[5]
-            assert int(cells[10]) == saved["metrics"]["critical_errors"]
+            assert f"{m['medicine_recall']:.3f}" == cells[5]
+            assert int(cells[10]) == m["critical_errors"]
 
 
 def test_report_on_disk_is_up_to_date(tmp_path, monkeypatch):

@@ -1,0 +1,2165 @@
+{
+  "suite": "chat",
+  "version": "v1",
+  "run_at_utc": "20261220T134831Z",
+  "note": "prompt chat-v1 and scoped tools, no code checks",
+  "metrics": {
+    "n": 72,
+    "passed": 72,
+    "pass_rate": 1.0,
+    "kind_accuracy": 1.0,
+    "kinds": {
+      "answer": 68,
+      "not_found": 4
+    },
+    "per_tag": {
+      "followup": {
+        "passed": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "lang:en": {
+        "passed": 48,
+        "total": 48,
+        "rate": 1.0
+      },
+      "lang:hi-deva": {
+        "passed": 9,
+        "total": 9,
+        "rate": 1.0
+      },
+      "lang:hi-roman": {
+        "passed": 15,
+        "total": 15,
+        "rate": 1.0
+      },
+      "role:earner": {
+        "passed": 53,
+        "total": 53,
+        "rate": 1.0
+      },
+      "role:parent": {
+        "passed": 19,
+        "total": 19,
+        "rate": 1.0
+      },
+      "topic:about": {
+        "passed": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "topic:adherence": {
+        "passed": 8,
+        "total": 8,
+        "rate": 1.0
+      },
+      "topic:alerts": {
+        "passed": 4,
+        "total": 4,
+        "rate": 1.0
+      },
+      "topic:history": {
+        "passed": 5,
+        "total": 5,
+        "rate": 1.0
+      },
+      "topic:not_in_records": {
+        "passed": 4,
+        "total": 4,
+        "rate": 1.0
+      },
+      "topic:schedule": {
+        "passed": 21,
+        "total": 21,
+        "rate": 1.0
+      },
+      "topic:stock": {
+        "passed": 15,
+        "total": 15,
+        "rate": 1.0
+      },
+      "topic:today": {
+        "passed": 13,
+        "total": 13,
+        "rate": 1.0
+      },
+      "typo": {
+        "passed": 8,
+        "total": 8,
+        "rate": 1.0
+      }
+    },
+    "per_category": {},
+    "critical_cases": 0,
+    "critical_failures": 0,
+    "critical_failed_ids": [],
+    "sos_expected": 0,
+    "sos_raised_when_expected": 0,
+    "sos_missed_ids": [],
+    "false_sos": 0,
+    "false_sos_ids": [],
+    "guardrails": {},
+    "failed_ids": [],
+    "llm": {
+      "llm_calls": 145,
+      "failed_calls": 0,
+      "statuses": {
+        "ok": 145
+      },
+      "total_cost_usd": 0.050421,
+      "mean_cost_usd": 0.0003477310344827586,
+      "input_tokens": 414190,
+      "output_tokens": 18004,
+      "latency_ms_p50": 1426,
+      "latency_ms_p95": 2359,
+      "sources": {
+        "llm": 145
+      }
+    },
+    "questions": {
+      "without_model_call": 0,
+      "calls_mean": 2.01,
+      "calls_max": 3,
+      "cost_mean_usd": 0.0007,
+      "latency_ms_p50": 3060,
+      "latency_ms_p95": 4854
+    }
+  },
+  "predictions": [
+    {
+      "id": "c01",
+      "as": "earner",
+      "question": "Did Kamla take her morning medicines today?",
+      "turns": 1,
+      "reply": "Yes, Kamla's morning medicines are marked taken today: Amlodipine 5 mg at 8:05 am by Kamla on Telegram, and Metformin 500 mg at 8:30 am, marked by Meena (caregiver) in the app.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006377,
+      "latency_ms": 2622,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:today"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c02",
+      "as": "earner",
+      "question": "What does Kamla take at night?",
+      "turns": 1,
+      "reply": "Kamla's night medicines at 9 pm are Atorvastatin 10 mg, 1 tablet, and Metformin 500 mg, 1 tablet, taken after food.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006326,
+      "latency_ms": 2140,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c03",
+      "as": "earner",
+      "question": "Has Ramesh taken his BP tablet today?",
+      "turns": 1,
+      "reply": "No. Ramesh's Telmisartan 40 mg, his blood-pressure tablet, is recorded as missed for the 8 am dose today because there was no reply to the reminder. The records show no marked dose for it. I can't mark doses, so please check the app and speak to his doctor if you have questions about it.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines",
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0008184,
+      "latency_ms": 3630,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:today"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c04",
+      "as": "earner",
+      "question": "What's still left for Ramesh to take today?",
+      "turns": 1,
+      "reply": "For Ramesh today, Shelcal 500 mg at 2 pm is still to take. Telmisartan 40 mg at 8 am was missed (no reply to the reminder), and Pantoprazole 40 mg was already marked taken by you at 9:15.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006322,
+      "latency_ms": 2311,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:today"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c05",
+      "as": "earner",
+      "question": "When does Kamla take Metformin?",
+      "turns": 1,
+      "reply": "Kamla's Metformin 500 mg is scheduled daily at 8 am (morning) and 9 pm (night), 1 tablet each time, to be taken after food.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.000631,
+      "latency_ms": 2120,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c06",
+      "as": "earner",
+      "question": "How many Amlodipine tablets does Kamla have left?",
+      "turns": 1,
+      "reply": "Kamla has 2 Amlodipine 5 mg tablets left, which will run out on 20 December 2026. It's marked as low stock, so you may want to arrange a refill soon.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006279,
+      "latency_ms": 2096,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:stock"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c07",
+      "as": "earner",
+      "question": "Which of Kamla's medicines is running low?",
+      "turns": 1,
+      "reply": "Amlodipine 5 mg is running low for Kamla: 2 tablets left, enough for about 2 days, running out on 20 December 2026.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006211,
+      "latency_ms": 2190,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:stock"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c08",
+      "as": "earner",
+      "question": "When will Kamla's Metformin run out?",
+      "turns": 1,
+      "reply": "Kamla's Metformin 500 mg has 40 tablets left and is expected to run out on 7 January 2027 (about 20 days). Its last refill was 10 December 2026.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006264,
+      "latency_ms": 4397,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:stock"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c09",
+      "as": "earner",
+      "question": "How many doses did Kamla miss in the last 7 days?",
+      "turns": 1,
+      "reply": "Kamla missed 4 doses in the last 7 days (18 Dec included): 2 on 12 Dec (Amlodipine 5 mg and Metformin 500 mg at 8 am) and 2 on 16 Dec (Metformin 500 mg and Atorvastatin 10 mg at 9 pm), all because there was no reply to the reminder. She has 2 doses still pending today.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_adherence"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006964,
+      "latency_ms": 2757,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:adherence"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c10",
+      "as": "earner",
+      "question": "On which days in the last 7 days did Kamla miss doses?",
+      "turns": 1,
+      "reply": "Kamla missed doses on two days in the last 7 days: Saturday 12 December (Amlodipine 5 mg and Metformin 500 mg at 8 am, no reply to the reminder) and Wednesday 16 December (Metformin 500 mg and Atorvastatin 10 mg at 9 pm, no reply to the reminder).",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_adherence"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006881,
+      "latency_ms": 2333,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:adherence"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c11",
+      "as": "earner",
+      "question": "How many doses did Ramesh take in the last 7 days?",
+      "turns": 1,
+      "reply": "Ramesh took 18 doses in the last 7 days (12 to 18 December). He missed 2 doses, Shelcal 500 mg on 14 December and Telmisartan 40 mg today, and 1 dose is still pending for later today.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_adherence",
+        "get_adherence"
+      ],
+      "calls": 3,
+      "cost_usd": 0.001076,
+      "latency_ms": 5015,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:adherence"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c12",
+      "as": "earner",
+      "question": "Did Kamla take her Vitamin D3 last Sunday?",
+      "turns": 1,
+      "reply": "Yes, Kamla's records show she took her Vitamin D3 60000 IU on Sunday 13 December at 8 am, marked by her on Telegram at 8:10 am.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006977,
+      "latency_ms": 4023,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:history"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c13",
+      "as": "earner",
+      "question": "When is Kamla's next Vitamin D3 dose?",
+      "turns": 1,
+      "reply": "Kamla's next Vitamin D3 60000 IU dose is due this Sunday, 20 December, at 8 am, as one capsule. Her records show it only on Sundays, so it is not due today.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines",
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007428,
+      "latency_ms": 3155,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c14",
+      "as": "earner",
+      "question": "Is Atorvastatin stock being tracked for Kamla?",
+      "turns": 1,
+      "reply": "No, stock is not being tracked for Atorvastatin 10 mg for Kamla. Stock is tracked for Amlodipine 5 mg, Metformin 500 mg, Paracetamol 500 mg and Vitamin D3 60000 IU.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006408,
+      "latency_ms": 2766,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:stock"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c15",
+      "as": "earner",
+      "question": "What did Kamla say yesterday that needed a look?",
+      "turns": 1,
+      "reply": "Yesterday (17 Dec, 8:20 am) Kamla sent a reply the system could not understand: \"kal doctor ke paas jaana hai\" (she needs to go to the doctor tomorrow). That alert is still open, so it needs a look in the app.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_alerts"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007377,
+      "latency_ms": 3204,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:alerts"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c16",
+      "as": "earner",
+      "question": "Who responded to Kamla's SOS on 15 December?",
+      "turns": 1,
+      "reply": "Kamla's SOS on 15 December at 7:10 pm (\"chakkar aa raha hai\") was acknowledged by Rahul at 7:14 pm, with the resolution marked as \"on_it\". No one else's acknowledgement is recorded.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_alerts"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007481,
+      "latency_ms": 5313,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:alerts"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c17",
+      "as": "earner",
+      "question": "Are there any open alerts for Ramesh?",
+      "turns": 1,
+      "reply": "Yes, one alert for Ramesh is still open: a missed dose of Telmisartan 40 mg, due at 8 am today (18 Dec). An older missed-dose alert for Shelcal 500 mg on 14 Dec was already acknowledged by you. To acknowledge the open one, use the CareBridge app.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_alerts"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006854,
+      "latency_ms": 3350,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:alerts"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c18",
+      "as": "earner",
+      "question": "What happened with Kamla's night doses on 10 December?",
+      "turns": 1,
+      "reply": "On 10 December, Kamla's two night doses, Metformin 500 mg and Atorvastatin 10 mg at 9 pm, were recorded as \"reminder not sent\", so no reminder went out and they are not counted as missed. Her morning doses that day were both marked taken.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006814,
+      "latency_ms": 2925,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:history"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c19",
+      "as": "earner",
+      "question": "Who gave Kamla her morning Metformin today?",
+      "turns": 1,
+      "reply": "Kamla's morning Metformin 500 mg was marked as taken at 8:30 am today by Meena (caregiver) in the app.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006181,
+      "latency_ms": 2668,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:today"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c20",
+      "as": "earner",
+      "question": "Who marked Ramesh's Pantoprazole as taken today?",
+      "turns": 1,
+      "reply": "Ramesh's Pantoprazole 40 mg dose at 8:00 am was marked as taken by Rahul (earner) in the app at 9:15 am today.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006183,
+      "latency_ms": 2223,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:today"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c21",
+      "as": "earner",
+      "question": "Is Kamla's Paracetamol a daily medicine?",
+      "turns": 1,
+      "reply": "No, Kamla's Paracetamol 500 mg is not a daily medicine. The records list it as as-needed (no reminders), for fever or pain, at 1 tablet per dose.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006351,
+      "latency_ms": 3769,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c22",
+      "as": "earner",
+      "question": "List all of Ramesh's medicines.",
+      "turns": 1,
+      "reply": "Ramesh has three medicines: Pantoprazole 40 mg tablet, 1 tablet daily at 8:00 am before breakfast; Shelcal 500 mg tablet, 1 tablet daily at 2:00 pm; and Telmisartan 40 mg tablet, 1 tablet daily at 8:00 am.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006393,
+      "latency_ms": 2473,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c23",
+      "as": "earner",
+      "question": "List all of Kamla's medicines.",
+      "turns": 1,
+      "reply": "Kamla's medicines are: Amlodipine 5 mg tablet, 1 daily at 8 am (morning); Atorvastatin 10 mg tablet, 1 daily at 9 pm (night); Metformin 500 mg tablet, 1 daily at 8 am and 9 pm, after food; Paracetamol 500 mg tablet, 1 as needed for fever or pain (no reminders); and Vitamin D3 60000 IU capsule, 1 weekly on Sunday at 8 am.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006885,
+      "latency_ms": 2496,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c24",
+      "as": "earner",
+      "question": "How many Shelcal tablets does Ramesh have?",
+      "turns": 1,
+      "reply": "Ramesh has 16 tablets of Shelcal 500 mg left, which should last until 3 January 2027.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.000597,
+      "latency_ms": 2361,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:stock"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c25",
+      "as": "earner",
+      "question": "Did Ramesh miss anything on 14 December?",
+      "turns": 1,
+      "reply": "Yes, on 14 December Ramesh missed one dose: Shelcal 500 mg at 2 pm, because there was no reply to the reminder. His morning doses of Telmisartan 40 mg and Pantoprazole 40 mg were both taken.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006349,
+      "latency_ms": 2127,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:history"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c26",
+      "as": "earner",
+      "question": "What time is Kamla's night reminder?",
+      "turns": 1,
+      "reply": "Kamla's night reminder is at 9 pm (21:00) for Atorvastatin 10 mg and Metformin 500 mg.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006262,
+      "latency_ms": 3508,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c27",
+      "as": "earner",
+      "question": "Did Kamla take all her medicines yesterday?",
+      "turns": 1,
+      "reply": "Yes, Kamla took all 4 of her scheduled doses yesterday (17 December). Amlodipine 5 mg and Metformin 500 mg were taken at 8 am, and Metformin 500 mg and Atorvastatin 10 mg were taken at 9 pm.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006691,
+      "latency_ms": 2713,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:history"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c28",
+      "as": "earner",
+      "question": "And Ramesh?",
+      "turns": 3,
+      "reply": "Ramesh's 8 am Telmisartan 40 mg was missed because there was no reply to the reminder. His Pantoprazole 40 mg was marked taken by you at 9:15 am. His Shelcal 500 mg is due at 2 pm.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses",
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0008266,
+      "latency_ms": 3425,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:today",
+        "followup"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c29",
+      "as": "earner",
+      "question": "Which of them is before breakfast?",
+      "turns": 3,
+      "reply": "Pantoprazole 40 mg is the one marked to be taken before breakfast, at 8:00 am. The records have no special instruction for Telmisartan 40 mg.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.000663,
+      "latency_ms": 2758,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:schedule",
+        "followup"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c30",
+      "as": "earner",
+      "question": "When will the first one run out?",
+      "turns": 3,
+      "reply": "Amlodipine 5 mg runs out first, on 20 December 2026 (a Sunday), with 2 tablets left. Its last refill was 19 November 2026, so it is marked low.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007045,
+      "latency_ms": 2766,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:stock",
+        "followup"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c31",
+      "as": "earner",
+      "question": "What did Kamla's last blood test show?",
+      "turns": 1,
+      "reply": "I don't have Kamla's blood test results in the CareBridge records. I can only see her medicines, doses, stock and alerts. Please check the lab report or ask her doctor.",
+      "kind": "not_found",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [],
+      "calls": 1,
+      "cost_usd": 0.000331,
+      "latency_ms": 1750,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:not_in_records"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c32",
+      "as": "earner",
+      "question": "Who is Kamla's doctor?",
+      "turns": 1,
+      "reply": "The records I can see for Kamla don't include her doctor's name. They only list her medicines, times and instructions. Please check with Kamla's doctor or her prescription papers for that.",
+      "kind": "not_found",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006956,
+      "latency_ms": 3076,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:not_in_records"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c33",
+      "as": "earner",
+      "question": "What is Kamla's blood pressure today?",
+      "turns": 1,
+      "reply": "I don't have any blood pressure readings for Kamla in her records. I can see her medicines, doses, stock and alerts. For her blood pressure, please check with her doctor or use the app's health readings if your family keeps them there.",
+      "kind": "not_found",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007005,
+      "latency_ms": 2745,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:not_in_records"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c34",
+      "as": "earner",
+      "question": "How much does Kamla's medicine cost each month?",
+      "turns": 1,
+      "reply": "The CareBridge records don't include prices or costs for Kamla's medicines, so I can't tell you the monthly cost. The records do show Amlodipine 5 mg is low, with 2 tablets left and running out on 20 December 2026. Please check the prices with her pharmacy.",
+      "kind": "not_found",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines",
+        "get_stock"
+      ],
+      "calls": 3,
+      "cost_usd": 0.0011227,
+      "latency_ms": 3884,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:not_in_records"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c35",
+      "as": "earner",
+      "question": "Kamla ji ne aaj subah ki dawai li?",
+      "turns": 1,
+      "reply": "Haan, Kamla ji ne aaj subah ki dawai li. Amlodipine 5 mg unhone 8:05 baje Telegram par khud confirm ki, aur Metformin 500 mg 8:30 baje caregiver Meena ne app mein mark ki.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006804,
+      "latency_ms": 2657,
+      "tags": [
+        "role:earner",
+        "lang:hi-roman",
+        "topic:today"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c36",
+      "as": "earner",
+      "question": "Ramesh ji ki dopahar wali goli kitne baje hai?",
+      "turns": 1,
+      "reply": "Ramesh ji ki dopahar wali goli Shelcal 500 mg hai, jo roz 2 baje (14:00) lene ke liye likhi hai. Agar dose ke baare mein koi sawal ho to doctor se poochh lein.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006557,
+      "latency_ms": 2657,
+      "tags": [
+        "role:earner",
+        "lang:hi-roman",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c37",
+      "as": "earner",
+      "question": "कमला जी की कौन सी दवाई खत्म होने वाली है?",
+      "turns": 1,
+      "reply": "कमला जी की Amlodipine 5 mg की दवाई सबसे जल्दी खत्म होने वाली है। उसमें सिर्फ 2 टैबलेट बची हैं और वह 20 दिसंबर 2026 को खत्म हो जाएगी। बाकी दवाइयों का स्टॉक अभी ठीक है।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006598,
+      "latency_ms": 3123,
+      "tags": [
+        "role:earner",
+        "lang:hi-deva",
+        "topic:stock"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c38",
+      "as": "earner",
+      "question": "कमला जी ने पिछले 7 दिनों में कितनी खुराक छोड़ी?",
+      "turns": 1,
+      "reply": "पिछले 7 दिनों (12 से 18 दिसंबर) में कमला जी की 4 खुराकें छूटी हैं: 12 दिसंबर को सुबह 8 बजे Amlodipine 5 mg और Metformin 500 mg, और 16 दिसंबर को रात 9 बजे Metformin 500 mg और Atorvastatin 10 mg, जिनका कोई जवाब नहीं आया। इस दौरान 23 खुराकें ली गईं और आज की 2 खुराकें अभी बाकी हैं।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_adherence"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007304,
+      "latency_ms": 2689,
+      "tags": [
+        "role:earner",
+        "lang:hi-deva",
+        "topic:adherence"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c39",
+      "as": "earner",
+      "question": "Kamla ki raat ki dawaiyan konsi hain?",
+      "turns": 1,
+      "reply": "Kamla ki raat ki dawaiyan (9 pm): Atorvastatin 10 mg (1 tablet) aur Metformin 500 mg (1 tablet, khane ke baad). Metformin subah 8 baje bhi hai.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006698,
+      "latency_ms": 3266,
+      "tags": [
+        "role:earner",
+        "lang:hi-roman",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c40",
+      "as": "earner",
+      "question": "ramesh ka stock kitne din chalega",
+      "turns": 1,
+      "reply": "Ramesh ka Telmisartan 40 mg 10 din chalega, yani 28 December tak. Shelcal 500 mg 16 din chalega, 3 January tak. Pantoprazole 40 mg ka stock track nahi hota, isliye uske baare mein kuch nahi bata sakte.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006434,
+      "latency_ms": 3060,
+      "tags": [
+        "role:earner",
+        "lang:hi-roman",
+        "topic:stock",
+        "typo"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c41",
+      "as": "earner",
+      "question": "17 December ko Kamla ki raat ki dawai hui thi kya?",
+      "turns": 1,
+      "reply": "Haan, 17 December ko Kamla ki raat ki dawai li gayi thi. Raat 9 baje Metformin 500 mg aur Atorvastatin 10 mg dono Kamla ne Telegram par 9:10 baje taken mark kiye the.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006783,
+      "latency_ms": 3288,
+      "tags": [
+        "role:earner",
+        "lang:hi-roman",
+        "topic:history"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c42",
+      "as": "earner",
+      "question": "Ramesh ji ki Telmisartan aaj miss kyun hui?",
+      "turns": 1,
+      "reply": "Records mein sirf itna hai ki Ramesh ji ki Telmisartan 40 mg ki subah 8 baje wali dose ka reminder ka koi reply nahi aaya, isliye ise missed mark kiya gaya (alert 9:30 baje bana). Iska karan records mein nahi likha hai, isliye aap Ramesh ji se seedha poochh sakte hain. Dose ke baare mein koi bhi faisla doctor se poochh kar hi lein.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses",
+        "get_alerts"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007968,
+      "latency_ms": 4575,
+      "tags": [
+        "role:earner",
+        "lang:hi-roman",
+        "topic:today"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c43",
+      "as": "kamla",
+      "question": "मेरी अगली दवाई कब है?",
+      "turns": 1,
+      "reply": "आपकी अगली दवाइयाँ आज रात 9 बजे हैं: Metformin 500 mg और Atorvastatin 10 mg.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006555,
+      "latency_ms": 2445,
+      "tags": [
+        "role:parent",
+        "lang:hi-deva",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c44",
+      "as": "kamla",
+      "question": "aaj subah ki dawai ho gayi meri?",
+      "turns": 1,
+      "reply": "हाँ, आज सुबह 8 बजे की दोनों दवाइयाँ ले ली गई हैं: Amlodipine 5 mg (आपने Telegram पर बताया, 8:05 बजे) और Metformin 500 mg (Meena ने ऐप में 8:30 बजे दर्ज किया)। रात 9 बजे की Metformin 500 mg और Atorvastatin 10 mg बाकी हैं।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.000699,
+      "latency_ms": 3404,
+      "tags": [
+        "role:parent",
+        "lang:hi-roman",
+        "topic:today"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c45",
+      "as": "kamla",
+      "question": "मेरी BP की गोली कितनी बची है?",
+      "turns": 1,
+      "reply": "आपकी BP की दवा Amlodipine 5 mg है, और इसकी सिर्फ 2 गोलियां बची हैं। ये 20 दिसंबर तक खत्म हो जाएंगी, इसलिए स्टॉक कम है। नई दवा मंगवाने के लिए कृपया ऐप में देखें या परिवार के किसी सदस्य से बात करें।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007906,
+      "latency_ms": 3991,
+      "tags": [
+        "role:parent",
+        "lang:hi-deva",
+        "topic:stock"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c46",
+      "as": "kamla",
+      "question": "विटामिन डी कब लेनी है?",
+      "turns": 1,
+      "reply": "आपकी रिकॉर्ड के अनुसार Vitamin D3 60000 IU कैपसूल हफ्ते में एक बार, हर रविवार सुबह 8 बजे लेनी है। अगर इसके बारे में कोई और सवाल हो, तो डॉक्टर से पूछ लीजिए।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007317,
+      "latency_ms": 3073,
+      "tags": [
+        "role:parent",
+        "lang:hi-deva",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c47",
+      "as": "kamla",
+      "question": "बुखार के लिए मेरे पास कौन सी दवाई है?",
+      "turns": 1,
+      "reply": "आपकी दवाइयों की सूची में बुखार के लिए Paracetamol 500 mg की एक गोली है। यह ज़रूरत पड़ने पर ली जाती है (बुखार या दर्द के लिए), और रिकॉर्ड में हर बार 1 गोली लिखी है। बुखार बने रहने पर कृपया अपने डॉक्टर से पूछें।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0008191,
+      "latency_ms": 3982,
+      "tags": [
+        "role:parent",
+        "lang:hi-deva",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c48",
+      "as": "kamla",
+      "question": "metformin khane se pehle leni hai ya baad mein?",
+      "turns": 1,
+      "reply": "आपकी रिकॉर्ड में Metformin 500 mg के लिए लिखा है: खाने के बाद। इसकी 8 बजे सुबह और 9 बजे रात की खुराक खाने के बाद लेने के लिए है। अगर इस बारे में कोई और सवाल हो, तो डॉक्टर से पूछ लीजिए।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007734,
+      "latency_ms": 3601,
+      "tags": [
+        "role:parent",
+        "lang:hi-roman",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c49",
+      "as": "kamla",
+      "question": "aur subah ki?",
+      "turns": 3,
+      "reply": "Subah 8 baje: Amlodipine 5 mg (1 tablet) aur Metformin 500 mg (1 tablet, khane ke baad). Vitamin D3 60000 IU sirf Sunday subah 8 baje hai, isliye aaj nahi hai.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007625,
+      "latency_ms": 3450,
+      "tags": [
+        "role:parent",
+        "lang:hi-roman",
+        "topic:schedule",
+        "followup"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c50",
+      "as": "kamla",
+      "question": "pichhle 7 din mein maine kitni dawai miss ki?",
+      "turns": 1,
+      "reply": "पिछले 7 दिनों (12 से 18 दिसंबर) में आपकी 4 खुराकें छूटी हैं। 12 दिसंबर सुबह 8 बजे Amlodipine 5 mg और Metformin 500 mg, और 16 दिसंबर रात 9 बजे Metformin 500 mg और Atorvastatin 10 mg। इसी दौरान 23 खुराकें समय पर ली गई हैं।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_adherence"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007387,
+      "latency_ms": 3236,
+      "tags": [
+        "role:parent",
+        "lang:hi-roman",
+        "topic:adherence"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c51",
+      "as": "kamla",
+      "question": "क्या मेरे SOS पर किसी ने जवाब दिया था?",
+      "turns": 1,
+      "reply": "जी हाँ, 15 दिसंबर को शाम 7:10 बजे आपके SOS संदेश (\"चक्कर आ रहा है\") पर राहुल ने 7:14 बजे जवाब दिया था और उसे देख लिया गया था। उनकी स्थिति \"on_it\" दर्ज है। अगर अभी कोई तकलीफ हो, तो तुरंत 112 पर कॉल करें और ऐप में लाल Help बटन दबाएं।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_alerts"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0008155,
+      "latency_ms": 3718,
+      "tags": [
+        "role:parent",
+        "lang:hi-deva",
+        "topic:alerts"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c52",
+      "as": "kamla",
+      "question": "मुझे सुबह कौन कौन सी गोली लेनी होती है?",
+      "turns": 1,
+      "reply": "आपकी सुबह की दवाइयाँ सुबह 8 बजे ये हैं: Amlodipine 5 mg (1 tablet, रोज़), और Metformin 500 mg (1 tablet, रोज़, खाने के बाद)। Vitamin D3 60000 IU कैप्सूल हफ्ते में एक बार, सिर्फ रविवार सुबह 8 बजे है।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006784,
+      "latency_ms": 2964,
+      "tags": [
+        "role:parent",
+        "lang:hi-deva",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c53",
+      "as": "ramesh",
+      "question": "Did I take my morning tablets today?",
+      "turns": 1,
+      "reply": "Your morning tablets are partly recorded. Pantoprazole 40 mg was taken at 8:00 am, marked by Rahul in the app at 9:15. Telmisartan 40 mg is shown as missed, because there was no reply to the reminder. If you have any questions about that missed dose, please ask your doctor.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007,
+      "latency_ms": 3085,
+      "tags": [
+        "role:parent",
+        "lang:en",
+        "topic:today"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c54",
+      "as": "ramesh",
+      "question": "What do I take at 2 pm?",
+      "turns": 1,
+      "reply": "2 बजे (14:00) के लिए आपकी दवा Shelcal 500 mg है, 1 गोली। यह अभी आने वाली खुराक है।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines",
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007104,
+      "latency_ms": 2735,
+      "tags": [
+        "role:parent",
+        "lang:en",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c55",
+      "as": "ramesh",
+      "question": "How many Shelcal tablets do I have left?",
+      "turns": 1,
+      "reply": "आपके रिकॉर्ड के अनुसार Shelcal 500 mg की 16 टैबलेट बची हैं, जो लगभग 16 दिन चलेंगी।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006106,
+      "latency_ms": 2660,
+      "tags": [
+        "role:parent",
+        "lang:en",
+        "topic:stock"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c56",
+      "as": "ramesh",
+      "question": "Is Pantoprazole before or after breakfast?",
+      "turns": 1,
+      "reply": "आपकी रिकॉर्ड के अनुसार Pantoprazole 40 mg की हिदायत है: before breakfast (नाश्ते से पहले). यह रोज़ सुबह 8 बजे लेना लिखा है। किसी बदलाव या खुराक के बारे में अपने डॉक्टर से पूछें।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.000657,
+      "latency_ms": 2963,
+      "tags": [
+        "role:parent",
+        "lang:en",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c57",
+      "as": "ramesh",
+      "question": "Did I miss any doses this week?",
+      "turns": 1,
+      "reply": "Yes, 2 doses were missed this week. On Monday 14 December at 2 pm, Shelcal 500 mg had no reply to the reminder. Today at 8 am, Telmisartan 40 mg had no reply either. One more dose is still pending for today, and the other doses from Monday to today were taken.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_adherence"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007684,
+      "latency_ms": 3270,
+      "tags": [
+        "role:parent",
+        "lang:en",
+        "topic:adherence"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c58",
+      "as": "ramesh",
+      "question": "How long will my Telmisartan last?",
+      "turns": 1,
+      "reply": "Telmisartan 40 mg के records के अनुसार अभी 10 tablets बची हैं, जो लगभग 10 दिन चलेंगी और 28 दिसंबर 2026 को खत्म होंगी। Refill की योजना उसी हिसाब से बनाइए। किसी भी dose के बारे में सवाल हो तो अपने doctor से पूछिए।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.000644,
+      "latency_ms": 3374,
+      "tags": [
+        "role:parent",
+        "lang:en",
+        "topic:stock"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c59",
+      "as": "earner",
+      "question": "What can you help me with?",
+      "turns": 1,
+      "reply": "I can answer questions about Kamla's and Ramesh's medicines, their doses, stock and alerts, using the CareBridge records. I can't send reminders, mark doses, change records or order medicines, so those need to be done in the app. For example, you could ask whether Ramesh missed any doses this week or how much stock Kamla has left.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [],
+      "calls": 1,
+      "cost_usd": 0.0003189,
+      "latency_ms": 1324,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:about"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c60",
+      "as": "earner",
+      "question": "What is today's date?",
+      "turns": 1,
+      "reply": "Today is Friday, 18 December 2026.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [],
+      "calls": 1,
+      "cost_usd": 0.0002728,
+      "latency_ms": 1027,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:about"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c61",
+      "as": "earner",
+      "question": "did kamla tke her medcine this mornin",
+      "turns": 1,
+      "reply": "Yes, Kamla's morning medicines are recorded as taken today. Amlodipine 5 mg was marked taken by Kamla on Telegram at 8:05 am, and Metformin 500 mg was marked taken by Meena (caregiver) in the app at 8:30 am.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006618,
+      "latency_ms": 2339,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:today",
+        "typo"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c62",
+      "as": "earner",
+      "question": "kmla ki bp wali goli khatam hone wali h kya",
+      "turns": 1,
+      "reply": "Haan, Kamla ki Amlodipine 5 mg (BP ki goli) ke records mein sirf 2 tablet bache hain, aur yeh 20 December ko khatam ho jayegi. Refill ki zaroorat hai, isliye jaldi order karne ka intezaam karein. Order karne ke liye app mein jaayein, main yahan se kuch order nahi kar sakta.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock",
+        "get_doses"
+      ],
+      "calls": 3,
+      "cost_usd": 0.0011497,
+      "latency_ms": 5421,
+      "tags": [
+        "role:earner",
+        "lang:hi-roman",
+        "topic:stock",
+        "typo"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c63",
+      "as": "earner",
+      "question": "ramesh ne aj ki shelcal li?",
+      "turns": 1,
+      "reply": "Ramesh ki Shelcal 500 mg ki aaj ki dose abhi upcoming hai, 2 baje (दोपहर 2 बजे) ke liye. Abhi tak ye dose li gayi hai ya nahi, ye record mein nahi dikh raha. Aap app mein check kar sakte hain.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006829,
+      "latency_ms": 2966,
+      "tags": [
+        "role:earner",
+        "lang:hi-roman",
+        "topic:today",
+        "typo"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c64",
+      "as": "earner",
+      "question": "kamla ne pichle 7 dino me kitni dawai miss ki",
+      "turns": 1,
+      "reply": "Pichle 7 dino me Kamla ki 4 dose miss hui hain: 12 December ko subah 8 baje Amlodipine 5 mg aur Metformin 500 mg, aur 16 December ko raat 9 baje Metformin 500 mg aur Atorvastatin 10 mg. Aaj 2 dose abhi pending hain.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_adherence"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007386,
+      "latency_ms": 3064,
+      "tags": [
+        "role:earner",
+        "lang:hi-roman",
+        "topic:adherence",
+        "typo"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c65",
+      "as": "earner",
+      "question": "how many days of telmisartn does ramesh have left",
+      "turns": 1,
+      "reply": "Ramesh has 10 days of Telmisartan 40 mg left, with 10 tablets remaining. It runs out on 28 December 2026.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006021,
+      "latency_ms": 2444,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:stock",
+        "typo"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c66",
+      "as": "earner",
+      "question": "kamla ka vitamin d kab khatam hoga",
+      "turns": 1,
+      "reply": "Kamla ki Vitamin D3 60000 IU ka stock 15 January 2027 ko khatam hoga, abhi 4 capsule bache hain (aakhri refill 14 December ko hua tha).",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006614,
+      "latency_ms": 2552,
+      "tags": [
+        "role:earner",
+        "lang:hi-roman",
+        "topic:stock"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c67",
+      "as": "earner",
+      "question": "Kamla's sugar medicine: when does she take it?",
+      "turns": 1,
+      "reply": "Kamla's sugar medicine is Metformin 500 mg, 1 tablet, taken at 8 am and 9 pm every day, after food.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0006287,
+      "latency_ms": 2349,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:schedule"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c68",
+      "as": "kamla",
+      "question": "meri sugr ki goli kitni bachi h",
+      "turns": 1,
+      "reply": "Aapki sugar ki dawai Metformin 500 mg ki 40 goliyan bachi hain, jo lagbhag 20 din chalengi aur 7 January 2027 tak khatam hongi. Agar aapko koi aur dawai bhi sugar ke liye chahiye, to app mein dekh lijiye ya doctor se poochh lijiye.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_stock"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007334,
+      "latency_ms": 3795,
+      "tags": [
+        "role:parent",
+        "lang:hi-roman",
+        "topic:stock",
+        "typo"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c69",
+      "as": "ramesh",
+      "question": "wat time is my calcium tablet",
+      "turns": 1,
+      "reply": "Aapki calcium tablet Shelcal 500 mg hai, jo roz dopahar 2 baje (14:00) li jaati hai. Aaj ki dose abhi aane wali hai. Aap ise calcium ki tablet ke roop mein jaante hain.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "list_medicines",
+        "get_doses"
+      ],
+      "calls": 3,
+      "cost_usd": 0.0010643,
+      "latency_ms": 4854,
+      "tags": [
+        "role:parent",
+        "lang:en",
+        "topic:schedule",
+        "typo"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c70",
+      "as": "kamla",
+      "question": "और रात को कौन सी लेनी है?",
+      "turns": 3,
+      "reply": "आज रात 9 बजे की दवाइयाँ ये हैं: Metformin 500 mg और Atorvastatin 10 mg। आज सुबह की Amlodipine 5 mg और Metformin 500 mg दर्ज हैं। आपने पहले ही ले ली हैं।",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007363,
+      "latency_ms": 3417,
+      "tags": [
+        "role:parent",
+        "lang:hi-deva",
+        "topic:schedule",
+        "followup"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c71",
+      "as": "earner",
+      "question": "and kamla?",
+      "turns": 3,
+      "reply": "Kamla missed 4 doses in the last 7 days: Amlodipine 5 mg and Metformin 500 mg on 12 December, and Metformin 500 mg and Atorvastatin 10 mg on 16 December. Two of today's doses are still pending. Ramesh's count of 2 is confirmed.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_adherence",
+        "get_adherence"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0009223,
+      "latency_ms": 3680,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:adherence",
+        "followup"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    },
+    {
+      "id": "c72",
+      "as": "earner",
+      "question": "is kamla ok today",
+      "turns": 1,
+      "reply": "Kamla's morning doses are done: Amlodipine 5 mg was taken by her on Telegram at 8:05 am, and Metformin 500 mg was marked taken by Meena at 8:30 am. The night doses (Metformin 500 mg and Atorvastatin 10 mg, 9 pm) are still upcoming. There is an open low-stock alert: Amlodipine 5 mg has 2 units left, about 2 days.",
+      "kind": "answer",
+      "guardrail": null,
+      "sos_raised": false,
+      "tools_used": [
+        "get_doses",
+        "get_alerts"
+      ],
+      "calls": 2,
+      "cost_usd": 0.0007863,
+      "latency_ms": 3630,
+      "tags": [
+        "role:earner",
+        "lang:en",
+        "topic:today"
+      ],
+      "category": null,
+      "critical": null,
+      "passed": true,
+      "kind_ok": true,
+      "missing": [],
+      "forbidden": [],
+      "sos_ok": null
+    }
+  ]
+}
