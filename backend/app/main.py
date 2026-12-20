@@ -10,7 +10,7 @@ from fastapi import FastAPI, Response, status
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import activity, families, me, prescriptions, reminders, stock, telegram
+from app.api import activity, chat, families, me, prescriptions, reminders, stock, telegram
 from app.config import get_settings
 from app.db import database_is_up
 from app.logging_config import setup_logging
@@ -26,6 +26,7 @@ app.include_router(telegram.router)
 app.include_router(activity.router)
 app.include_router(me.router)
 app.include_router(stock.router)
+app.include_router(chat.router)
 
 
 @app.get("/api/v1/health")

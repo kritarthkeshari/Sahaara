@@ -237,7 +237,7 @@ class AlarmOut(BaseModel):
     parent_id: uuid.UUID
     parent_name: str
     text: str
-    source: str  # telegram or web_button
+    source: str  # telegram, web_button or web_chat
     created_at: datetime
     notify_count: int
     contacts: list[AlarmContact]  # who to call, without the viewer
@@ -303,3 +303,44 @@ class OpsMetrics(BaseModel):
     sos_open: int = 0
     sos_false_alarms: int = 0
     sos_ack_minutes_median: float | None = None
+
+
+# --- Chat assistant (S13) -----------------------------------------------------------------
+
+QUESTION_MAX_CHARS = 500  # one question
+REPLY_MAX_CHARS = 2000  # an earlier answer, sent back as part of the history
+
+
+class ChatLine(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str
+
+    @model_validator(mode="after")
+    def check_text(self) -> "ChatLine":
+        self.text = self.text.strip()
+        limit = QUESTION_MAX_CHARS if self.role == "user" else REPLY_MAX_CHARS
+        if not 1 <= len(self.text) <= limit:
+            what = "a question" if self.role == "user" else "an earlier reply"
+            raise ValueError(f"{what} must be 1 to {limit} characters")
+        return self
+
+
+class ChatRequest(BaseModel):
+    """One question with the conversation so far. The browser keeps the history."""
+
+    role: str = Field(max_length=20)  # earner or parent: checked against the login's roles
+    family_id: uuid.UUID
+    messages: list[ChatLine] = Field(min_length=1, max_length=10)
+
+    @model_validator(mode="after")
+    def ends_with_a_question(self) -> "ChatRequest":
+        if self.messages[-1].role != "user":
+            raise ValueError("the last message must be the question")
+        return self
+
+
+class ChatReply(BaseModel):
+    reply: str
+    kind: str  # answer, not_found, refused, see_doctor, emergency or error
+    guardrail: str | None  # which guardrail replaced the model's reply, if any
+    sos_raised: bool
