@@ -1,7 +1,6 @@
 """Doses, adherence and the family's alerts, for the dashboards (S7, S8, S10, S12)."""
 
 import uuid
-from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
@@ -23,9 +22,6 @@ router = APIRouter(prefix="/api/v1", tags=["reminders"])
 
 # Who marked a dose taken, by role (stored in dose_events.confirmed_via).
 VIA_FOR_ROLE = {"parent": "web_parent", "caregiver": "web_caregiver", "earner": "web_earner"}
-DAY_BUCKET = {DoseStatus.taken: "taken", DoseStatus.unconfirmed: "missed",
-              DoseStatus.not_taken: "missed", DoseStatus.skipped: "not_sent",
-              DoseStatus.scheduled: "pending", DoseStatus.reminded: "pending"}
 
 
 def dose_out(e: DoseEvent) -> DoseEventOut:
@@ -78,23 +74,10 @@ def adherence(parent_id: uuid.UUID, days: int = 14, user: User = Depends(get_cur
     """Dose outcomes per day for the last `days` days (today included), oldest first."""
     parent = require_parent(db, user, parent_id, allow_self=True)
     days = max(1, min(days, 90))
-    zone = ZoneInfo(parent.timezone)
-    today = datetime.now(zone).date()
-    first = today - timedelta(days=days - 1)
-    start = datetime.combine(first, time(0, 0), tzinfo=zone).astimezone(UTC)
-    end = datetime.combine(today + timedelta(days=1), time(0, 0), tzinfo=zone).astimezone(UTC)
-    rows = db.execute(select(DoseEvent.scheduled_at, DoseEvent.status)
-                      .where(DoseEvent.parent_id == parent.id,
-                             DoseEvent.scheduled_at >= start, DoseEvent.scheduled_at < end)).all()
-    counts = Counter((at.astimezone(zone).date(), DAY_BUCKET[s]) for at, s in rows)
-    result = []
-    for offset in range(days):
-        day = first + timedelta(days=offset)
-        result.append(AdherenceDay(day=day, taken=counts[(day, "taken")],
-                                   missed=counts[(day, "missed")],
-                                   not_sent=counts[(day, "not_sent")],
-                                   pending=counts[(day, "pending")]))
-    return result
+    today = datetime.now(ZoneInfo(parent.timezone)).date()
+    return [AdherenceDay(day=d.day, taken=d.taken, missed=d.missed, not_sent=d.not_sent,
+                         pending=d.pending)
+            for d in dose_rules.adherence_days(db, parent, today, days)]
 
 
 @router.get("/families/{family_id}/alerts")

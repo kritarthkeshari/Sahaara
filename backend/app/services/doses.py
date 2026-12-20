@@ -10,16 +10,58 @@ are the same everywhere:
 - each newly taken dose subtracts its tablets from the stock, once
 """
 
-from datetime import datetime, timedelta
+from collections import Counter
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import DoseEvent, DoseStatus
+from app.models import DoseEvent, DoseStatus, Parent
 from app.services import stock
 
 # A dose can be marked taken up to this long before its time (given a bit early).
 EARLY_LIMIT = timedelta(hours=1)
 VIA = {"telegram", "web_parent", "web_caregiver", "web_earner"}
+
+# How each dose status counts in the adherence chart and the chat's answers.
+DAY_BUCKET = {DoseStatus.taken: "taken", DoseStatus.unconfirmed: "missed",
+              DoseStatus.not_taken: "missed", DoseStatus.skipped: "not_sent",
+              DoseStatus.scheduled: "pending", DoseStatus.reminded: "pending"}
+
+
+@dataclass
+class DayCounts:
+    day: date
+    taken: int
+    missed: int
+    not_sent: int
+    pending: int
+
+
+def adherence_days(db: Session, parent: Parent, today: date, days: int) -> list[DayCounts]:
+    """Dose outcomes per day for the `days` days up to `today` (included), oldest first.
+
+    Days are the parent's own days (their time zone). Used by the dashboard's
+    chart (api/reminders.py) and by the chat assistant's get_adherence tool.
+    """
+    zone = ZoneInfo(parent.timezone)
+    first = today - timedelta(days=days - 1)
+    start = datetime.combine(first, time(0, 0), tzinfo=zone).astimezone(UTC)
+    end = datetime.combine(today + timedelta(days=1), time(0, 0), tzinfo=zone).astimezone(UTC)
+    rows = db.execute(select(DoseEvent.scheduled_at, DoseEvent.status)
+                      .where(DoseEvent.parent_id == parent.id,
+                             DoseEvent.scheduled_at >= start, DoseEvent.scheduled_at < end)).all()
+    counts = Counter((at.astimezone(zone).date(), DAY_BUCKET[s]) for at, s in rows)
+    result = []
+    for offset in range(days):
+        day = first + timedelta(days=offset)
+        result.append(DayCounts(day=day, taken=counts[(day, "taken")],
+                                missed=counts[(day, "missed")],
+                                not_sent=counts[(day, "not_sent")],
+                                pending=counts[(day, "pending")]))
+    return result
 
 
 def can_confirm(dose: DoseEvent, now: datetime) -> bool:
