@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.access import require_family
+from app.api.access import require_family, require_parent
 from app.auth import get_current_user
 from app.db import get_db
 from app.models import Family, FamilyMember, MemberRole, Parent, User
@@ -61,6 +61,14 @@ def add_parent(family_id: uuid.UUID, body: ParentCreate,
     db.add(parent)
     db.commit()
     return ParentOut.model_validate(parent)
+
+
+@router.get("/parents/{parent_id}")
+def get_parent(parent_id: uuid.UUID, user: User = Depends(get_current_user),
+               db: Session = Depends(get_db)) -> ParentOut:
+    """One parent's profile: for family members, and for the parent themselves
+    (their home screen needs their language, consent and dose times)."""
+    return ParentOut.model_validate(require_parent(db, user, parent_id, allow_self=True))
 
 
 def member_out(member: FamilyMember) -> MemberOut:

@@ -120,6 +120,21 @@ def test_a_parent_sees_their_own_doses_but_nothing_else_of_the_family(client, db
     assert client.get("/api/v1/families", headers=PARENT).json() == []
 
 
+def test_a_parent_reads_their_own_profile_and_members_read_it_too(client, db_session):
+    w = make_world(db_session, consent=ConsentStatus.pending)
+    client.get("/api/v1/me", headers=PARENT)  # links the parent's login
+    path = f"/api/v1/parents/{w.parent.id}"
+
+    own = client.get(path, headers=PARENT)
+    assert own.status_code == 200
+    assert own.json()["consent_status"] == "pending"
+    assert own.json()["language"] == "hi"
+    assert client.get(path, headers=OWNER).status_code == 200
+    client.get("/api/v1/me", headers=CAREGIVER)
+    assert client.get(path, headers=CAREGIVER).status_code == 200
+    assert client.get(path, headers=STRANGER).status_code == 404
+
+
 def test_a_parent_cannot_reach_another_parent(client, db_session):
     w = make_world(db_session)
     other = Parent(family_id=w.family.id, name="Other parent", phone="+919800000006")
@@ -129,6 +144,7 @@ def test_a_parent_cannot_reach_another_parent(client, db_session):
 
     assert client.get(f"/api/v1/parents/{other.id}/dose-events",
                       headers=PARENT).status_code == 404
+    assert client.get(f"/api/v1/parents/{other.id}", headers=PARENT).status_code == 404
 
 
 def test_only_the_parent_gives_or_withdraws_consent_in_the_app(client, db_session):
