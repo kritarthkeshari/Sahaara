@@ -1,6 +1,6 @@
 # Sahaara (CareBridge): FDE-style medicine care for parents who live far away
 
-> **Status: discovery (week 1).** No product code yet. Code starts once the problem passes the discovery scorecard.
+> **Status: building (20 Dec 2026).** Runs locally: three logins (earner, caregiver, parent), Telegram reminders, prescription reading with the earner's approval, medicine stock, the SOS alarm, and a chat assistant for the earner and the parent that answers from the family's own records. Not deployed yet.
 
 An earning child who lives in another city can't easily tell whether their ageing parents took their medicines. CareBridge sends parents Telegram reminders they answer with one tap (or a short Hindi or English reply), reads prescription photos into a schedule **that the child approves**, and alerts the child, and a relative only in a real emergency, when something needs attention.
 
@@ -22,20 +22,42 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and g
 ```bash
 git clone https://github.com/kritarthkeshari/Sahaara.git
 cd Sahaara
-docker compose up --build
+docker compose run --rm api alembic upgrade head          # builds the image and creates the tables
+docker compose up --build -d                              # database, API, worker and dashboard
+docker compose exec api python -m app.services.demo_seed  # the synthetic demo family (safe to re-run)
 ```
 
 - Dashboard: http://localhost:5173
 - API docs: http://localhost:8000/docs
 - Health check: http://localhost:8000/api/v1/health
 
+### Demo logins (synthetic)
+Open the dashboard and pick one:
+
+| Login | Phone (made up) | What it shows |
+|---|---|---|
+| Demo earner (family owner) | +919800000001 | Everything: alerts, doses, charts, stock, members, and the Chat and Ops tabs. Only this login approves what the AI read. |
+| Demo caregiver | +919800000003 | The same family without approving, settings or the chat. Records refills and "I gave it". |
+| Demo parent | +919800000002 | Today's medicines, "I took it", the help button and the chat |
+
+Sign-in is a local development stand-in with no OTP; phone login comes with the deploy. Without a `.env`, nothing goes to Telegram: the sender only pretends (`MESSAGING_BACKEND=dry_run`). The AI parts need `ANTHROPIC_API_KEY` in `.env`; without it the chat replies "can't answer right now", and a parent's emergency words still raise the SOS, which uses no AI.
+
 Tests and lint:
 ```bash
 docker compose run --rm api pytest
 docker compose run --rm --no-deps api ruff check .
+docker compose run --rm --no-deps frontend sh -c "npm ci && npm test"
 ```
 
 Stop with `docker compose down` (add `-v` to delete the local database). To change settings, copy `.env.example` to `.env`.
+
+### Evals
+Four labelled suites, all synthetic: `intent` (parents' replies), `rx` (prescription photos), `chat` (chat answers) and `redteam` (chat guardrails). Results go to `evals/results/` and the summary to [evals/REPORT.md](evals/REPORT.md), which is rebuilt from the results and never edited by hand. What each run got wrong, read by hand, is in [evals/FINDINGS.md](evals/FINDINGS.md). A full `chat` or `redteam` run cost between $0.03 and $0.05 on 20 Dec 2026.
+```bash
+docker compose run --rm api python -m evals.run --suite intent --version v1    # keyword rules: free
+docker compose run --rm api python -m evals.run --suite chat --version v2      # calls Claude: costs credits
+docker compose run --rm api python -m evals.run --suite redteam --version v2 --ids r39,r42  # smoke test, saves nothing
+```
 
 ## Data and privacy
 This repo contains **no real personal or health data**. Evals, seeds and the demo use synthetic data only.
