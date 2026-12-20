@@ -52,7 +52,7 @@ def sos_params(parent: Parent, alert: Alert) -> dict:
 
 def raise_sos(db: Session, gateway: MessagingGateway, now: datetime, parent: Parent,
               text: str, source: str) -> Alert:
-    """Create the alert and tell everyone now. `source`: telegram or web_button."""
+    """Create the alert and tell everyone now. `source`: telegram, web_button or web_chat."""
     alert = Alert(family_id=parent.family_id, parent_id=parent.id, kind=AlertKind.sos,
                   details={"text": text, "source": source}, created_at=now,
                   last_notified_at=now)
