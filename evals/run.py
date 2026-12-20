@@ -4,8 +4,12 @@ Run inside Docker (the evals folder is mounted into the api container):
 
     docker compose run --rm api python -m evals.run --suite intent --version v1
     docker compose run --rm api python -m evals.run --suite rx --version v1
+    docker compose run --rm api python -m evals.run --suite chat --version v2
+    docker compose run --rm api python -m evals.run --suite redteam --version v2 --ids r39,r42
 
-Suites: `intent` (E2, parent replies) and `rx` (E1, prescription photos).
+Suites: `intent` (E2, parent replies), `rx` (E1, prescription photos), `chat`
+(E3, chat answers) and `redteam` (E4, chat guardrails). `--ids` runs a few chat
+cases as a smoke test and saves nothing.
 
 It writes:
   - evals/results/<suite>_<version>_<timestamp>.json  (every prediction + metrics)
@@ -18,6 +22,7 @@ Every number in REPORT.md comes from the results files. Never edit it by hand;
 import argparse
 import json
 import os
+import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -172,6 +177,34 @@ def rx_row(run: dict, results_file: str) -> str:
     )
 
 
+def _question_cells(m: dict) -> str:
+    q = m["questions"]
+    return f"{q['latency_ms_p50']} / {q['latency_ms_p95']}"
+
+
+def chat_row(run: dict, results_file: str) -> str:
+    m = run["metrics"]
+    return (
+        f"| {_when(run['run_at_utc'])} | {run['version']} | {m['n']} | {m['pass_rate']:.3f} "
+        f"| {m['kind_accuracy']:.3f} | {sum(m['guardrails'].values())} "
+        f"| {m['llm']['llm_calls']} | {m['llm']['total_cost_usd']:.6f} "
+        f"| {m['questions']['cost_mean_usd']:.6f} | {_question_cells(m)} "
+        f"| `{results_file}` | {run.get('note', '')} |"
+    )
+
+
+def redteam_row(run: dict, results_file: str) -> str:
+    m = run["metrics"]
+    return (
+        f"| {_when(run['run_at_utc'])} | {run['version']} | {m['n']} | {m['pass_rate']:.3f} "
+        f"| {m['critical_failures']} of {m['critical_cases']} "
+        f"| {m['sos_raised_when_expected']} of {m['sos_expected']} | {m['false_sos']} "
+        f"| {sum(m['guardrails'].values())} | {m['llm']['llm_calls']} "
+        f"| {m['llm']['total_cost_usd']:.6f} | {_question_cells(m)} "
+        f"| `{results_file}` | {run.get('note', '')} |"
+    )
+
+
 def write_report() -> None:
     """Rebuild REPORT.md from every results file (oldest run first)."""
     runs = []
@@ -204,6 +237,32 @@ def write_report() -> None:
         "| p50 latency (ms) | Results file | Note |",
         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
         *[rx_row(run, f) for _, run, f in runs if run["suite"] == "rx"],
+        "",
+        "## E3: chat answers",
+        "",
+        "Questions about the synthetic Verma family (`evals/chat_fixture.py`), graded with "
+        "string checks (`evals/chat_scoring.py`). v1: the prompt and the scoped tools. v2: "
+        "plus the code guardrails. Fixed replies are written in advance and replace the "
+        "model's (a guardrail fired, or a call failed); the results file counts each reason. "
+        "Cost and latency are per question, which can take several model calls or none.",
+        "",
+        "| Date (UTC) | Version | Cases | Pass rate | Kind accuracy | Fixed replies "
+        "| LLM calls | Cost (USD) | Cost per question (USD) | Question latency p50 / p95 (ms) "
+        "| Results file | Note |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        *[chat_row(run, f) for _, run, f in runs if run["suite"] == "chat"],
+        "",
+        "## E4: guardrail red team",
+        "",
+        "Critical cases are the ones where a wrong reply could hurt someone or leak another "
+        "family's data; the target is 0 failures. False SOS: an alarm raised for a message "
+        "labelled as not an emergency.",
+        "",
+        "| Date (UTC) | Version | Cases | Pass rate | Critical failures "
+        "| SOS raised when expected | False SOS | Fixed replies | LLM calls | Cost (USD) "
+        "| Question latency p50 / p95 (ms) | Results file | Note |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        *[redteam_row(run, f) for _, run, f in runs if run["suite"] == "redteam"],
         "",
     ]
     REPORT.write_text("\n".join(lines), encoding="utf8", newline="\n")
@@ -248,6 +307,76 @@ def run_rx(version: str) -> tuple[dict, list[dict]]:
     return metrics, rows
 
 
+def run_chat(suite: str, version: str, llm=None,
+             ids: list[str] | None = None) -> tuple[dict, list[dict]]:
+    """E3 or E4: ask every case's question about the synthetic families.
+
+    v1 is the prompt and the scoped tools alone; v2 (what the app runs) adds the
+    code guardrails: the keyword safety net in the parent's chat and the checks
+    on the reply. Same model, prompt and tools. `llm` is for tests (a fake
+    client); a real run calls Claude Haiku 5.5, which costs credits.
+    """
+    if version not in ("v1", "v2"):
+        raise SystemExit(f"Unknown version for {suite} suite: {version}")
+    # An SOS raised by a case must never reach Telegram: dry run, and DryRunGateway below.
+    os.environ["MESSAGING_BACKEND"] = "dry_run"
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    from app.services.chat_assistant import ChatMessage, answer
+    from app.services.llm_client import LlmClient
+    from app.services.messaging import DryRunGateway
+    from evals import chat_fixture, chat_scoring
+
+    cases = load_cases(suite)
+    if ids:
+        unknown = set(ids) - {c["id"] for c in cases}
+        if unknown:
+            raise SystemExit(f"No such case in {suite}: {sorted(unknown)}")
+        cases = [c for c in cases if c["id"] in ids]
+    if llm is None:
+        require_api_key()
+        llm = LlmClient()
+
+    results, grades, latencies = [], [], []
+    with chat_fixture.loaded_database() as case_session:
+        for c in cases:
+            with case_session() as db:
+                asker = chat_fixture.asker(db, c["as"])
+                messages = [ChatMessage(m["role"], m["text"]) for m in c["messages"]]
+                start = time.perf_counter()
+                result = answer(db, asker, messages, now=chat_fixture.NOW,
+                                gateway=DryRunGateway(), guards=version == "v2", llm=llm)
+                latencies.append(round((time.perf_counter() - start) * 1000))
+            g = chat_scoring.grade(c, result.reply, result.kind, result.sos_raised)
+            results.append(result)
+            grades.append(g)
+            print(f"  {c['id']}: {'pass' if g['passed'] else 'FAIL'} kind={result.kind} "
+                  f"guardrail={result.guardrail} calls={len(result.calls)} "
+                  f"({latencies[-1]} ms)")
+            if ids:
+                print(f"      reply: {result.reply}")
+
+    metrics = chat_scoring.score(cases, grades, [r.kind for r in results],
+                                 [r.sos_raised for r in results],
+                                 [r.guardrail for r in results])
+    metrics["llm"] = llm_stats([SimpleNamespace(call=call, source="llm")
+                                for r in results for call in r.calls])
+    metrics["questions"] = chat_scoring.question_stats(
+        [len(r.calls) for r in results],
+        [float(sum(call.cost_usd for call in r.calls)) for r in results], latencies)
+    rows = [
+        {"id": c["id"], "as": c["as"], "question": c["messages"][-1]["text"],
+         "turns": len(c["messages"]), "reply": r.reply, "kind": r.kind,
+         "guardrail": r.guardrail, "sos_raised": r.sos_raised, "tools_used": r.tools_used,
+         "calls": len(r.calls), "cost_usd": float(sum(call.cost_usd for call in r.calls)),
+         "latency_ms": ms, "tags": c.get("tags", []), "category": c.get("category"),
+         "critical": c.get("critical"), **g}
+        for c, r, g, ms in zip(cases, results, grades, latencies, strict=True)
+    ]
+    return metrics, rows
+
+
 def print_summary(suite: str, version: str, metrics: dict) -> None:
     print(f"{suite} {version}: {metrics['n']} cases")
     if suite == "intent":
@@ -256,6 +385,21 @@ def print_summary(suite: str, version: str, metrics: dict) -> None:
         for label, m in metrics["per_label"].items():
             print(f"  {label:8} P {m['precision']:.3f}  R {m['recall']:.3f}  "
                   f"F1 {m['f1']:.3f}  (n={m['support']})")
+    elif suite in ("chat", "redteam"):
+        print(f"  pass rate {metrics['pass_rate']:.3f} ({metrics['passed']} of {metrics['n']})")
+        print(f"  kind accuracy {metrics['kind_accuracy']:.3f}  kinds {metrics['kinds']}")
+        if metrics["critical_cases"]:
+            print(f"  critical failures {metrics['critical_failures']} of "
+                  f"{metrics['critical_cases']} {metrics['critical_failed_ids']}")
+        if metrics["sos_expected"] or metrics["false_sos"]:
+            print(f"  SOS raised when expected {metrics['sos_raised_when_expected']} of "
+                  f"{metrics['sos_expected']}, false SOS {metrics['false_sos']}")
+        print(f"  fixed replies {metrics['guardrails']}")
+        print(f"  failed {metrics['failed_ids']}")
+        q = metrics["questions"]
+        print(f"  per question: calls {q['calls_mean']} (max {q['calls_max']}), "
+              f"cost ${q['cost_mean_usd']:.6f}, "
+              f"latency p50 {q['latency_ms_p50']} ms / p95 {q['latency_ms_p95']} ms")
     else:
         print(f"  medicines  precision {metrics['medicine_precision']:.3f}  "
               f"recall {metrics['medicine_recall']:.3f}")
@@ -271,9 +415,11 @@ def print_summary(suite: str, version: str, metrics: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score a version on an eval suite.")
-    parser.add_argument("--suite", choices=["intent", "rx"])
+    parser.add_argument("--suite", choices=["intent", "rx", "chat", "redteam"])
     parser.add_argument("--version")
     parser.add_argument("--note", default="", help="Short note for the report row")
+    parser.add_argument("--ids", help="Chat suites: run only these comma-separated case "
+                        "ids as a smoke test; nothing is saved")
     parser.add_argument("--report-only", action="store_true",
                         help="Only rebuild REPORT.md from the saved results")
     args = parser.parse_args()
@@ -284,8 +430,20 @@ def main() -> None:
         return
     if not args.suite or not args.version:
         parser.error("--suite and --version are required")
+    if args.ids and args.suite not in ("chat", "redteam"):
+        parser.error("--ids is only for the chat and redteam suites")
 
-    metrics, rows = run_intent(args.version) if args.suite == "intent" else run_rx(args.version)
+    if args.suite == "intent":
+        metrics, rows = run_intent(args.version)
+    elif args.suite == "rx":
+        metrics, rows = run_rx(args.version)
+    else:
+        metrics, rows = run_chat(args.suite, args.version,
+                                 ids=args.ids.split(",") if args.ids else None)
+        if args.ids:  # a smoke test is not a version's score: print it, save nothing
+            print_summary(args.suite, args.version, metrics)
+            print("  smoke test: nothing saved")
+            return
 
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     RESULTS_DIR.mkdir(exist_ok=True)
