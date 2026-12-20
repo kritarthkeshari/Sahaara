@@ -20,7 +20,7 @@ const family = (role: string): Family => ({
 test("first visit asks to create a family", async () => {
   const calls = fakeFetch({ "POST /families": { status: 201, body: {} } });
   const onChanged = vi.fn();
-  render(<FamilyPage families={[]} onChanged={onChanged} onOpen={() => {}} />);
+  render(<FamilyPage family={null} isOwner onChanged={onChanged} onOpen={() => {}} />);
 
   fireEvent.change(screen.getByLabelText("Family name"), { target: { value: "Test family" } });
   fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Rahul" } });
@@ -30,34 +30,40 @@ test("first visit asks to create a family", async () => {
   expect(JSON.parse(calls[0].init.body as string)).toEqual({ name: "Test family", owner_name: "Rahul" });
 });
 
-const NO_ALERTS = {
+// What the family page's parts load: alerts, your Telegram link, the members.
+const PARTS = {
   "GET /families/f1/alerts?only_open=true": { body: [] },
   "GET /families/f1/telegram-link": { body: { url: "https://t.me/b?start=m_x", connected: true } },
+  "GET /families/f1/members": { body: [] },
 };
 
 test("clicking a parent opens them", () => {
-  fakeFetch(NO_ALERTS);
+  fakeFetch(PARTS);
   const onOpen = vi.fn();
-  render(<FamilyPage families={[family("owner")]} onChanged={() => {}} onOpen={onOpen} />);
+  render(<FamilyPage family={family("owner")} isOwner onChanged={() => {}} onOpen={onOpen} />);
 
   fireEvent.click(screen.getByText("Sunita"));
 
   expect(onOpen).toHaveBeenCalledWith(family("owner").parents[0]);
 });
 
-test("only the owner sees the add-parent form", () => {
-  fakeFetch(NO_ALERTS);
-  render(<FamilyPage families={[family("helper")]} onChanged={() => {}} onOpen={() => {}} />);
+test("a caregiver sees the family and its members, but no add-parent form", async () => {
+  const calls = fakeFetch(PARTS);
+  render(<FamilyPage family={family("caregiver")} isOwner={false} onChanged={() => {}}
+                     onOpen={() => {}} />);
 
   expect(screen.queryByText("Add a parent")).toBeNull();
+  expect(screen.getByText("Sunita")).toBeTruthy();
+  expect(screen.getByText("Family members")).toBeTruthy();
+  await vi.waitFor(() => expect(calls.some((c) => c.path === "/families/f1/members")).toBe(true));
 });
 
 test("server errors are shown", async () => {
-  fakeFetch({ ...NO_ALERTS, "POST /families/f1/parents": { status: 422, body: { detail: [{ msg: "Value error, phone must look like +919800000001" }] } } });
-  render(<FamilyPage families={[family("owner")]} onChanged={() => {}} onOpen={() => {}} />);
+  fakeFetch({ ...PARTS, "POST /families/f1/parents": { status: 422, body: { detail: [{ msg: "Value error, phone must look like +919800000001" }] } } });
+  render(<FamilyPage family={family("owner")} isOwner onChanged={() => {}} onOpen={() => {}} />);
 
-  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ramesh" } });
-  fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "123" } });
+  fireEvent.change(screen.getAllByLabelText("Name")[0], { target: { value: "Ramesh" } });
+  fireEvent.change(screen.getAllByLabelText("Phone number")[0], { target: { value: "123" } });
   fireEvent.click(screen.getByText("Add"));
 
   expect(await screen.findByText("phone must look like +919800000001")).toBeTruthy();

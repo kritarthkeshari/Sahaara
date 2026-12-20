@@ -1,79 +1,88 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, getDevPhone, setDevPhone } from "./api";
-import FamilyPage from "./components/FamilyPage";
+import FamilyHome from "./components/FamilyHome";
 import HealthStatus from "./components/HealthStatus";
-import OpsPage from "./components/OpsPage";
-import ParentPage from "./components/ParentPage";
-import ReviewScreen from "./components/ReviewScreen";
-import type { Family, Parent } from "./types";
+import ParentHome from "./components/ParentHome";
+import SosAlarm from "./components/SosAlarm";
+import type { Me, Role, RoleName } from "./types";
 
-// The earner's dashboard. Screens: login -> family -> parent -> review, plus Ops.
+// The web app for all three logins. After sign-in, GET /me says which roles
+// this login has: one role opens straight away, several show a picker.
+//   earner     the family dashboard: approves, invites, sees everything, Ops
+//   caregiver  the same dashboard without the earner-only actions
+//   parent     their own screen: today's medicines, "I took it", help button
 // Plain state instead of a router: there are only a few screens.
 
-// The synthetic demo account (seed data, tests and the reviewer demo use it).
-export const DEMO_PHONE = "+919800000001";
+// Synthetic demo logins, created by backend/app/services/demo_seed.py.
+// No real person has these numbers; tests and the reviewer demo use them.
+export const DEMO_LOGINS: { phone: string; role: RoleName }[] = [
+  { phone: "+919800000001", role: "earner" },
+  { phone: "+919800000003", role: "caregiver" },
+  { phone: "+919800000002", role: "parent" },
+];
+
+export const ROLE_TEXT: Record<RoleName, string> = {
+  earner: "Earner (family owner)",
+  caregiver: "Caregiver",
+  parent: "Parent",
+};
 
 export default function App() {
   const [phone, setPhone] = useState(getDevPhone());
-  const [families, setFamilies] = useState<Family[] | null>(null);
-  const [parent, setParent] = useState<Parent | null>(null);
-  const [reviewId, setReviewId] = useState<string | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
+  const [role, setRole] = useState<Role | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"family" | "ops">("family");
 
-  const loadFamilies = useCallback(() => {
-    api<Family[]>("/families")
-      .then(setFamilies)
+  const loadMe = useCallback(() => {
+    api<Me>("/me")
+      .then((found) => {
+        setMe(found);
+        // Keep the role that's open; with exactly one role, open it.
+        setRole((open) => open ?? (found.roles.length === 1 ? found.roles[0] : null));
+      })
       .catch((e: ApiError) => setError(e.detail));
   }, []);
 
   useEffect(() => {
-    if (phone) loadFamilies();
-  }, [phone, loadFamilies]);
-
-  function logout() {
-    setDevPhone(null);
-    setPhone(null);
-    setFamilies(null);
-    setParent(null);
-    setReviewId(null);
-    setTab("family");
-  }
+    if (phone) loadMe();
+  }, [phone, loadMe]);
 
   function signIn(value: string) {
     setDevPhone(value);
+    setError(null);
     setPhone(value);
+  }
+
+  function signOut() {
+    setDevPhone(null);
+    setPhone(null);
+    setMe(null);
+    setRole(null);
+    setError(null);
   }
 
   let screen;
   if (!phone) {
-    screen = (
-      <section className="card signin">
-        <h2>Sign in</h2>
-        <p className="muted small">Local development login. Phone OTP (Firebase) comes with the deploy.</p>
-        <form onSubmit={(e) => {
-          e.preventDefault();
-          const value = String(new FormData(e.currentTarget).get("phone") ?? "").trim();
-          if (value) signIn(value);
-        }}>
-          <label>Your phone <input name="phone" placeholder="+91…" required /></label>
-          <button className="primary">Continue</button>
-        </form>
-        <p className="or">or</p>
-        <button onClick={() => signIn(DEMO_PHONE)}>Use the demo account ({DEMO_PHONE})</button>
-      </section>
-    );
-  } else if (tab === "ops") {
-    screen = <OpsPage />;
-  } else if (reviewId) {
-    screen = <ReviewScreen prescriptionId={reviewId} onDone={() => setReviewId(null)} />;
-  } else if (parent) {
-    screen = <ParentPage parent={parent} onReview={setReviewId} onBack={() => setParent(null)} />;
-  } else if (families) {
-    screen = <FamilyPage families={families} onChanged={loadFamilies} onOpen={setParent} />;
-  } else {
+    screen = <SignIn onSignIn={signIn} />;
+  } else if (!me) {
     screen = <p>{error ?? "Loading…"}</p>;
+  } else if (me.roles.length === 0) {
+    // A new login with no family yet: creating one makes them its earner.
+    screen = <FamilyHome familyId={null} isOwner onChanged={loadMe} />;
+  } else if (!role) {
+    screen = <RolePicker roles={me.roles} onPick={setRole} />;
+  } else if (role.role === "parent" && role.parent_id) {
+    screen = <ParentHome parentId={role.parent_id} familyId={role.family_id} />;
+  } else {
+    screen = (
+      <FamilyHome key={`${role.role}-${role.family_id}`} familyId={role.family_id}
+                  isOwner={role.role === "earner"} onChanged={loadMe} />
+    );
   }
+
+  // The SOS alarm rings for anyone who is a member of a family (earner or
+  // caregiver), whichever role is open.
+  const isMember = me?.roles.some((r) => r.role !== "parent") ?? false;
 
   return (
     <main className="app">
@@ -81,12 +90,16 @@ export default function App() {
         <h1 className="brand">CareBridge <small>medicine reminders and alerts for your family</small></h1>
         {phone && (
           <nav className="nav">
-            <button className={tab === "family" ? "active" : ""}
-                    onClick={() => { setTab("family"); setParent(null); setReviewId(null); }}>
-              Family
-            </button>
-            <button className={tab === "ops" ? "active" : ""} onClick={() => setTab("ops")}>Ops</button>
-            <button onClick={logout}>Sign out</button>
+            {isMember && <SosAlarm />}
+            {role && (
+              <span className="muted small">
+                {ROLE_TEXT[role.role]} · {role.parent_name ?? role.family_name}
+              </span>
+            )}
+            {role && me && me.roles.length > 1 && (
+              <button onClick={() => setRole(null)}>Switch role</button>
+            )}
+            <button onClick={signOut}>Sign out</button>
           </nav>
         )}
       </header>
@@ -95,5 +108,45 @@ export default function App() {
         <HealthStatus />
       </footer>
     </main>
+  );
+}
+
+function SignIn({ onSignIn }: { onSignIn: (phone: string) => void }) {
+  return (
+    <section className="card signin">
+      <h2>Sign in</h2>
+      <p className="muted small">Local development login. Phone OTP (Firebase) comes with the deploy.</p>
+      <form onSubmit={(e) => {
+        e.preventDefault();
+        const value = String(new FormData(e.currentTarget).get("phone") ?? "").trim();
+        if (value) onSignIn(value);
+      }}>
+        <label>Your phone <input name="phone" placeholder="+91…" required /></label>
+        <button className="primary">Continue</button>
+      </form>
+      <p className="or">or try the synthetic demo family</p>
+      <div className="choices">
+        {DEMO_LOGINS.map((d) => (
+          <button key={d.phone} onClick={() => onSignIn(d.phone)}>
+            Demo {ROLE_TEXT[d.role].toLowerCase()} <span className="muted small">{d.phone}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function RolePicker({ roles, onPick }: { roles: Role[]; onPick: (role: Role) => void }) {
+  return (
+    <section className="card signin">
+      <h2>Continue as</h2>
+      <div className="choices">
+        {roles.map((r) => (
+          <button key={`${r.role}-${r.family_id}-${r.parent_id}`} onClick={() => onPick(r)}>
+            {ROLE_TEXT[r.role]} <span className="muted small">{r.parent_name ?? r.family_name}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

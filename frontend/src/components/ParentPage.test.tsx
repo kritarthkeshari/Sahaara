@@ -19,16 +19,21 @@ const rx = (id: string, status: string) => ({
   id, parent_id: "p1", status, created_at: "2026-12-16T10:00:00Z", extracted: null,
 });
 
+// What the page and its parts load (the parent hasn't given consent, so no doses).
+const PAGE = {
+  "GET /parents/p1/medicines": { body: [] },
+  "GET /parents/p1/messages?limit=30": { body: [] },
+  "GET /parents/p1/adherence?days=14": { body: [] },
+  "GET /parents/p1/stock": { body: [] },
+  "GET /parents/p1/telegram-link": { body: { url: "https://t.me/b?start=p_x", connected: false } },
+};
+
 test("prescriptions waiting for review get a Review button", async () => {
-  fakeFetch({
-    "GET /parents/p1/prescriptions": { body: [rx("a", "needs_review"), rx("b", "approved")] },
-    "GET /parents/p1/medicines": { body: [] },
-    "GET /parents/p1/messages?limit=30": { body: [] },
-    "GET /parents/p1/telegram-link": { body: { url: "https://t.me/b?start=p_x", connected: false } },
-  });
+  fakeFetch({ ...PAGE,
+              "GET /parents/p1/prescriptions": { body: [rx("a", "needs_review"), rx("b", "approved")] } });
   const onReview = vi.fn();
 
-  render(<ParentPage parent={parent} onReview={onReview} onBack={() => {}} />);
+  render(<ParentPage parent={parent} isOwner onReview={onReview} onBack={() => {}} />);
 
   expect(await screen.findByText(/Waiting for your review/)).toBeTruthy();
   expect(screen.getAllByText("Review")).toHaveLength(1); // not for the approved one
@@ -36,15 +41,24 @@ test("prescriptions waiting for review get a Review button", async () => {
   expect(onReview).toHaveBeenCalledWith("a");
 });
 
-test("choosing a photo uploads it as a form", async () => {
-  const calls = fakeFetch({
-    "GET /parents/p1/prescriptions": { body: [] },
-    "GET /parents/p1/medicines": { body: [] },
-    "GET /parents/p1/messages?limit=30": { body: [] },
-    "GET /parents/p1/telegram-link": { body: { url: "https://t.me/b?start=p_x", connected: false } },
-    "POST /parents/p1/prescriptions": { status: 202, body: rx("c", "uploaded") },
+test("a caregiver can upload but the earner reviews, and the Start link is the earner's",
+  async () => {
+    const calls = fakeFetch({ ...PAGE,
+                              "GET /parents/p1/prescriptions": { body: [rx("a", "needs_review")] } });
+
+    render(<ParentPage parent={parent} isOwner={false} onReview={() => {}} onBack={() => {}} />);
+
+    expect(await screen.findByText(/Waiting for the earner to check it/)).toBeTruthy();
+    expect(screen.queryByText("Review")).toBeNull();
+    expect(screen.getByLabelText(/Upload a prescription photo/)).toBeTruthy();
+    expect(calls.some((c) => c.path.endsWith("/telegram-link"))).toBe(false);
   });
-  render(<ParentPage parent={parent} onReview={() => {}} onBack={() => {}} />);
+
+test("choosing a photo uploads it as a form", async () => {
+  const calls = fakeFetch({ ...PAGE,
+                            "GET /parents/p1/prescriptions": { body: [] },
+                            "POST /parents/p1/prescriptions": { status: 202, body: rx("c", "uploaded") } });
+  render(<ParentPage parent={parent} isOwner onReview={() => {}} onBack={() => {}} />);
   await screen.findByText("No medicines yet.");
 
   const file = new File(["img"], "rx.jpg", { type: "image/jpeg" });
@@ -58,14 +72,10 @@ test("choosing a photo uploads it as a form", async () => {
 });
 
 test("upload errors are shown", async () => {
-  fakeFetch({
-    "GET /parents/p1/prescriptions": { body: [] },
-    "GET /parents/p1/medicines": { body: [] },
-    "GET /parents/p1/messages?limit=30": { body: [] },
-    "GET /parents/p1/telegram-link": { body: { url: "https://t.me/b?start=p_x", connected: false } },
-    "POST /parents/p1/prescriptions": { status: 415, body: { detail: "Upload a JPEG, PNG or WebP photo" } },
-  });
-  render(<ParentPage parent={parent} onReview={() => {}} onBack={() => {}} />);
+  fakeFetch({ ...PAGE,
+              "GET /parents/p1/prescriptions": { body: [] },
+              "POST /parents/p1/prescriptions": { status: 415, body: { detail: "Upload a JPEG, PNG or WebP photo" } } });
+  render(<ParentPage parent={parent} isOwner onReview={() => {}} onBack={() => {}} />);
   await screen.findByText("No medicines yet.");
 
   fireEvent.change(screen.getByLabelText(/Upload a prescription photo/), {

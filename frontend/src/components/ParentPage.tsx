@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { Medicine, Parent, Prescription } from "../types";
+import AdherenceChart from "./AdherenceChart";
 import MedicineList from "./MedicineList";
 import MessageLog from "./MessageLog";
+import StockPanel from "./StockPanel";
 import TelegramConnect from "./TelegramConnect";
 import TodayDoses from "./TodayDoses";
 
-// One parent: upload a prescription, see its status, open it for review,
-// and see the approved medicines.
+// One parent, for the earner and caregivers: today's doses (mark them taken),
+// the last 14 days, medicine stock, the Telegram conversation, prescriptions
+// and medicines. Both can upload a prescription; only the earner reviews and
+// approves what the AI read, and only the earner gets the parent's Start link.
 
 const STATUS_TEXT: Record<Prescription["status"], string> = {
   uploaded: "Uploaded",
@@ -18,9 +22,20 @@ const STATUS_TEXT: Record<Prescription["status"], string> = {
   failed: "Couldn't read: type it in",
 };
 
-type Props = { parent: Parent; onReview: (id: string) => void; onBack: () => void };
+// What a caregiver sees instead: the earner does these steps.
+const CAREGIVER_STATUS_TEXT: Partial<Record<Prescription["status"], string>> = {
+  needs_review: "Waiting for the earner to check it",
+  failed: "Couldn't read it: the earner will type it in",
+};
 
-export default function ParentPage({ parent, onReview, onBack }: Props) {
+type Props = {
+  parent: Parent;
+  isOwner: boolean;
+  onReview: (id: string) => void;
+  onBack: () => void;
+};
+
+export default function ParentPage({ parent, isOwner, onReview, onBack }: Props) {
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [medicines, setMedicines] = useState<Medicine[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -54,21 +69,26 @@ export default function ParentPage({ parent, onReview, onBack }: Props) {
     }
   }
 
+  const statusText = (status: Prescription["status"]) =>
+    (!isOwner && CAREGIVER_STATUS_TEXT[status]) || STATUS_TEXT[status];
+
   return (
     <section>
       <button className="link" onClick={onBack}>← Family</button>
       <h2>{parent.name}</h2>
 
-      <TelegramConnect
-        path={`/parents/${parent.id}/telegram-link`}
-        who={parent.name}
-        instructions="Send them this link; they open it in Telegram and tap Start."
-      />
+      {isOwner && (
+        <TelegramConnect
+          path={`/parents/${parent.id}/telegram-link`}
+          who={parent.name}
+          instructions="Send them this link; they open it in Telegram and tap Start."
+        />
+      )}
 
       <div className="split">
         <div className="card">
           <h3>Today</h3>
-          <TodayDoses parent={parent} />
+          <TodayDoses parent={parent} confirmLabel={isOwner ? "Mark taken" : "I gave it"} />
         </div>
         <div className="card">
           <h3>Messages on Telegram</h3>
@@ -76,25 +96,35 @@ export default function ParentPage({ parent, onReview, onBack }: Props) {
         </div>
       </div>
 
-      <div className="card">
-      <h3>Prescriptions</h3>
-      <label>
-        Upload a prescription photo{" "}
-        <input type="file" accept="image/jpeg,image/png,image/webp"
-               onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <ul>
-        {prescriptions.map((p) => (
-          <li key={p.id}>
-            {new Date(p.created_at).toLocaleString()} · {STATUS_TEXT[p.status]}{" "}
-            {(p.status === "needs_review" || p.status === "failed") && (
-              <button onClick={() => onReview(p.id)}>Review</button>
-            )}
-          </li>
-        ))}
-      </ul>
+      <div className="split even">
+        <div className="card">
+          <h3>Last 14 days</h3>
+          <AdherenceChart parentId={parent.id} />
+        </div>
+        <StockPanel parentId={parent.id} canEdit />
+      </div>
 
+      <div className="card">
+        <h3>Prescriptions</h3>
+        <label>
+          Upload a prescription photo{" "}
+          <input type="file" accept="image/jpeg,image/png,image/webp"
+                 onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+        </label>
+        {!isOwner && (
+          <p className="muted small">The earner checks and approves what the AI reads before any reminder changes.</p>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <ul>
+          {prescriptions.map((p) => (
+            <li key={p.id}>
+              {new Date(p.created_at).toLocaleString("en-GB")} · {statusText(p.status)}{" "}
+              {isOwner && (p.status === "needs_review" || p.status === "failed") && (
+                <button onClick={() => onReview(p.id)}>Review</button>
+              )}
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div className="card">

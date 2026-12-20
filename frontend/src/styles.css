@@ -16,6 +16,17 @@
   --bad-soft: #fdecec;
   --info: #1d4ed8;
   --info-soft: #e8efff;
+  /* Charts: the first four categorical slots, in this fixed order (validated
+     together for colour-blind readers), plus axis inks and the warning status. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --chart-grid: #e7e7e7;
+  --chart-baseline: #c2c2c2;
+  --chart-ink: #666666;
+  --meter-track: #cce3fd;
+  --status-warning: #fbb315;
 }
 
 * { box-sizing: border-box; }
@@ -47,6 +58,8 @@ button:hover { border-color: var(--brand); }
 button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
 button.link { border: none; background: none; color: var(--brand); padding: 4px 0; }
 button.active { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+button.big { font-size: 18px; padding: 12px 20px; border-radius: 12px; }
 
 input, select {
   font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
@@ -54,6 +67,7 @@ input, select {
 
 h2 { font-size: 20px; margin: 18px 0 10px; }
 h3 { font-size: 16px; margin: 0 0 10px; }
+h4 { font-size: 15px; margin: 0 0 6px; }
 
 .card {
   background: var(--card); border: 1px solid var(--line); border-radius: 12px;
@@ -65,14 +79,15 @@ h3 { font-size: 16px; margin: 0 0 10px; }
 
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
-@media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+.split.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 760px) { .split, .split.even { grid-template-columns: 1fr; } }
 .split .chat { max-height: 520px; overflow-y: auto; }
 
 .stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
 .stat {
   flex: 1 1 110px; border-radius: 10px; padding: 10px 12px; background: var(--bg);
 }
-.stat b { display: block; font-size: 22px; }
+.stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
 .stat span { font-size: 12px; color: var(--muted); }
 
 .badge {
@@ -120,5 +135,115 @@ tr:last-child td { border-bottom: none; }
 .signin { max-width: 420px; margin: 40px auto; }
 .signin form { display: flex; flex-direction: column; gap: 10px; }
 .or { text-align: center; color: var(--muted); font-size: 13px; }
+.choices { display: flex; flex-direction: column; gap: 8px; }
+.choices button { display: flex; justify-content: space-between; gap: 12px; text-align: left; }
+
+.tabs { display: flex; gap: 8px; margin: 12px 0 4px; }
+.inline-form { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+details summary { cursor: pointer; color: var(--brand); font-size: 13px; margin-top: 10px; }
+
+/* --- SOS alarm (SosAlarm.tsx) --- */
+.sound-off { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
+.sos-overlay {
+  position: fixed; inset: 0; z-index: 100; padding: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(127, 29, 29, 0.5); animation: sos-pulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes sos-pulse { to { background: rgba(185, 28, 28, 0.72); } }
+@media (prefers-reduced-motion: reduce) { .sos-overlay { animation: none; } }
+.sos-box {
+  width: 100%; max-width: 540px; max-height: calc(100vh - 32px); overflow-y: auto;
+  background: var(--card); border-radius: 16px; border-top: 8px solid var(--bad);
+  padding: 20px 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+.sos-box h2 { margin-top: 0; color: var(--bad); font-size: 24px; }
+.sos-what { font-size: 17px; }
+.call-list, .delivery-list { list-style: none; padding: 0; margin: 0 0 12px; }
+.call-list { display: flex; flex-direction: column; gap: 8px; }
+a.call {
+  display: block; padding: 12px 14px; border-radius: 10px; text-decoration: none;
+  background: var(--ok-soft); color: var(--ok); font-weight: 600; font-size: 17px;
+}
+a.call span { font-weight: 400; color: var(--muted); }
+.sos-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 8px; }
+
+/* --- The parent's own screen (ParentHome.tsx): big text, big buttons --- */
+.parent-home { max-width: 640px; margin: 0 auto; font-size: 18px; }
+.parent-home h2 { font-size: 26px; }
+.big-text { font-size: 19px; }
+.help-box { margin: 10px 0 22px; }
+.help-box.counting { padding: 14px; border-radius: 12px; background: var(--bad-soft); text-align: center; }
+button.help, button.take { width: 100%; color: #fff; font-weight: 700; }
+button.help { background: var(--bad); border-color: var(--bad); font-size: 24px; padding: 18px; }
+button.take { background: var(--ok); border-color: var(--ok); font-size: 22px; padding: 14px; }
+button.help small, button.take small { display: block; font-size: 14px; font-weight: 400; }
+.slots { display: grid; gap: 14px; }
+.slot-card h4 { font-size: 19px; }
+.slot-medicines { margin: 0 0 12px; padding-left: 22px; }
+.slot-done { margin: 0; color: var(--ok); font-weight: 700; }
+.choices-row { display: flex; gap: 10px; }
+.choices-row button { flex: 1; }
+
+/* --- Adherence chart (AdherenceChart.tsx): stacked columns, max 18px wide,
+   a 2px surface gap between segments, a 4px rounded top, square at the baseline --- */
+.chart { margin: 0; }
+.legend {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; padding: 0;
+  margin: 4px 0 12px; font-size: 12px; color: var(--chart-ink);
+}
+.legend li { display: flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.seg-taken { background: var(--series-1); }
+.seg-missed { background: var(--series-2); }
+.seg-not_sent { background: var(--series-3); }
+.seg-pending { background: var(--series-4); }
+.plot { display: flex; gap: 6px; height: 150px; margin: 10px 0 26px; }
+.y-axis { position: relative; width: 16px; font-size: 11px; color: var(--chart-ink); font-variant-numeric: tabular-nums; }
+.y-axis span { position: absolute; right: 0; transform: translateY(50%); }
+.plot-area { position: relative; flex: 1; border-bottom: 1px solid var(--chart-baseline); }
+.gridline { position: absolute; left: 0; right: 0; border-top: 1px solid var(--chart-grid); }
+.bars { position: absolute; inset: 0; display: flex; }
+.col { position: relative; flex: 1; display: flex; justify-content: center; outline: none; }
+.col:hover, .col:focus-visible { background: rgba(31, 41, 51, 0.04); }
+.col:focus-visible { box-shadow: inset 0 0 0 2px var(--brand); }
+.stack { width: min(18px, 70%); height: 100%; display: flex; flex-direction: column-reverse; }
+.seg { flex: none; }
+.seg + .seg { border-bottom: 2px solid var(--card); }
+.stack > .seg:last-child { border-radius: 4px 4px 0 0; }
+.tick { position: absolute; top: calc(100% + 4px); font-size: 11px; color: var(--chart-ink); white-space: nowrap; }
+.tip {
+  display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  z-index: 5; flex-direction: column; gap: 1px; white-space: nowrap; font-size: 12px;
+  background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 9px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+.col:hover .tip, .col:focus .tip { display: flex; }
+.col:nth-child(-n+3) .tip { left: 0; transform: none; }
+.col:nth-last-child(-n+3) .tip { left: auto; right: 0; transform: none; }
+
+/* --- Medicine stock (StockPanel.tsx): a thin meter, warning colour when low --- */
+.stock-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 16px; }
+.stock-row p { margin: 4px 0; }
+.meter { height: 8px; margin-top: 6px; border-radius: 999px; background: var(--meter-track); overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 999px; background: var(--series-1); }
+.meter-fill.low { background: var(--status-warning); }
+.stock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.stock-actions input { width: 90px; }
 
 footer { margin-top: 30px; color: var(--muted); font-size: 13px; }
+
+/* Chat assistant (S13) */
+.chat-panel h3 { margin-top: 0; }
+.chat-log { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; margin: 10px 0; }
+.chat-line { margin: 0; padding: 8px 12px; border-radius: 12px; max-width: 85%; white-space: pre-wrap; }
+.chat-line.user { align-self: flex-end; background: var(--brand); color: #fff; }
+.chat-line.assistant { align-self: flex-start; background: var(--bg); }
+.chat-line.emergency { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+.chat-line.see_doctor, .chat-line.refused, .chat-line.error { background: var(--warn-soft); }
+.chat-examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.chat-form { display: flex; gap: 8px; align-items: flex-end; }
+.chat-form textarea { flex: 1; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; resize: vertical; }
+.chat-panel.parent .chat-line, .chat-panel.parent textarea, .chat-panel.parent button { font-size: 18px; }
+.chat-sos { list-style: none; padding: 0; margin: 8px 0; }
+.chat-sos li { padding: 8px 12px; margin-bottom: 6px; border-radius: 10px; background: var(--bg); }
+.chat-sos li.open { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
