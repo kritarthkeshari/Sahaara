@@ -65,7 +65,10 @@ def balance(db: Session, medicine_id) -> Decimal | None:
 def days_left(left: Decimal, per_day: Decimal | None) -> int | None:
     if per_day is None or per_day <= 0:
         return None
-    return max(0, math.floor(left / per_day))
+    # Round to 6 places before flooring. A weekly dose is 1/7 of a unit a day,
+    # which a Decimal can't hold exactly, so 4 weekly capsules came out as
+    # 27.999... days and floored to 27 instead of 28.
+    return max(0, math.floor(round(left / per_day, 6)))
 
 
 def label(medicine: Medicine) -> str:

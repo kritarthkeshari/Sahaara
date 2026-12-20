@@ -59,6 +59,14 @@ def test_daily_use_comes_from_the_schedule(db_session):
     assert stock.daily_use(as_needed) is None
 
 
+def test_a_weekly_medicine_does_not_lose_a_day_to_rounding():
+    # 1/7 a day can't be stored exactly, so 4 / (1/7) is 27.999...; it must count as 28.
+    per_day = Decimal(1) * (Decimal(1) / 7)
+    assert stock.days_left(Decimal(4), per_day) == 28
+    assert stock.days_left(Decimal(1), per_day) == 7
+    assert stock.days_left(Decimal("3.5"), Decimal(1)) == 3  # a real half day still rounds down
+
+
 def test_an_untracked_medicine_is_left_alone(db_session):
     w = make_world(db_session)
     medicine = twice_daily(db_session, w)
