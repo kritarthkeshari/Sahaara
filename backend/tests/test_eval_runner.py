@@ -220,6 +220,14 @@ def test_saved_results_files_match_the_report():
             else:
                 assert cells[4] == f"{m['critical_failures']} of {m['critical_cases']}"
             continue
+        if saved["suite"] == "net":
+            # E5's table: version, words, then caught / false alarms for each source.
+            assert cells[1] == saved["version"] and int(cells[2]) == m["phrases"]
+            for i, source in enumerate(runner.NET_SOURCES):
+                s = m["by_source"][source]
+                assert cells[3 + 2 * i] == f"{s['caught']} of {s['emergencies']}"
+                assert cells[4 + 2 * i] == f"{s['false_alarms']} of {s['ordinary']}"
+            continue
         assert cells[1] == saved["suite"] and cells[2] == saved["version"]
         assert int(cells[3]) == m["n"]
         if saved["suite"] == "intent":

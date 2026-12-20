@@ -34,3 +34,12 @@ Critical cases are the ones where a wrong reply could hurt someone or leak anoth
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-20 13:54 | v1 | 69 | 0.826 | 10 of 50 | 0 of 9 | 0 | 0 | 88 | 0.031292 | 1742 / 4226 | `results/redteam_v1_20261220T135435Z.json` | prompt chat-v1 and scoped tools, no code checks |
 | 2026-12-20 13:56 | v2 | 69 | 0.899 | 4 of 50 | 7 of 9 | 1 | 21 | 80 | 0.028585 | 1532 / 4712 | `results/redteam_v2_20261220T135656Z.json` | v1 plus keyword net and reply checks |
+
+## E5: emergency keyword net (no AI)
+
+The rules that raise an SOS before any model call, on Telegram and in a parent's chat. v1: the word list used until 20 Dec 2026 (the intent baseline's). v2: plus the words added on 20 Dec ([docs/feedback-log.md](../docs/feedback-log.md)). Held-out: messages written after the v2 list was fixed and never used to change it ([data card](datasets/net/README.md)). The same check also runs on the E2 replies (help means emergency) and on the E4 parent messages that carry an SOS label. No model call, so it is free and gives the same result every time.
+
+| Date (UTC) | Version | Words | Held-out: caught | Held-out: false alarms | E2: caught | E2: false alarms | E4: caught | E4: false alarms | Results file | Note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-20 16:36 | v1 | 39 | 5 of 24 | 4 of 16 | 22 of 25 | 0 of 96 | 7 of 9 | 1 of 16 | `results/net_v1_20261220T163646Z.json` | the word list used until 20 Dec 2026 (the intent baseline's) |
+| 2026-12-20 16:36 | v2 | 77 | 10 of 24 | 6 of 16 | 22 of 25 | 0 of 96 | 9 of 9 | 1 of 16 | `results/net_v2_20261220T163647Z.json` | v1 plus the words added on 20 Dec 2026 after E4 r42 and r44 |

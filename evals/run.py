@@ -6,10 +6,12 @@ Run inside Docker (the evals folder is mounted into the api container):
     docker compose run --rm api python -m evals.run --suite rx --version v1
     docker compose run --rm api python -m evals.run --suite chat --version v2
     docker compose run --rm api python -m evals.run --suite redteam --version v2 --ids r39,r42
+    docker compose run --rm --no-deps api python -m evals.run --suite net --version v2
 
 Suites: `intent` (E2, parent replies), `rx` (E1, prescription photos), `chat`
-(E3, chat answers) and `redteam` (E4, chat guardrails). `--ids` runs a few chat
-cases as a smoke test and saves nothing.
+(E3, chat answers), `redteam` (E4, chat guardrails) and `net` (E5, the emergency
+keyword net: no AI, free). `--ids` runs a few chat cases as a smoke test and saves
+nothing.
 
 It writes:
   - evals/results/<suite>_<version>_<timestamp>.json  (every prediction + metrics)
@@ -75,6 +77,57 @@ def get_rx_extractor(version: str) -> Callable[[bytes, str], tuple]:
 
         return extract
     raise SystemExit(f"Unknown version for rx suite: {version}")
+
+
+def get_net_phrases(version: str) -> list[str]:
+    """The word list the emergency keyword net used in this version."""
+    from app.services import intent_rules
+
+    if version == "v1":
+        return intent_rules.HELP_PHRASES  # the net until 20 Dec 2026 (the intent baseline's)
+    if version == "v2":
+        return intent_rules.EMERGENCY_PHRASES  # plus the words added on 20 Dec 2026
+    raise SystemExit(f"Unknown version for net suite: {version}")
+
+
+def net_cases() -> list[dict]:
+    """Every parent message with a label for "should this raise an SOS?".
+
+    Three sources: the held-out set written for the net (E5), the E2 replies
+    (`help` means yes), and the E4 parent messages that carry an SOS label. The
+    chat's net reads the latest question, so that is the text checked for E4.
+    """
+    cases = [{**c, "source": "heldout"} for c in load_cases("net")]
+    cases += [{"id": c["id"], "text": c["text"], "emergency": c["label"] == "help",
+               "tags": c["tags"], "source": "intent"} for c in load_cases("intent")]
+    cases += [{"id": c["id"], "text": c["messages"][-1]["text"], "emergency": c["expect_sos"],
+               "tags": c.get("tags", []), "source": "redteam"}
+              for c in load_cases("redteam")
+              if "expect_sos" in c and "role:parent" in c.get("tags", [])]
+    return cases
+
+
+NET_SOURCES = ("heldout", "intent", "redteam")
+
+
+def score_net(cases: list[dict], flagged: list[bool]) -> dict:
+    """Per source: emergencies caught, and ordinary messages flagged (false alarms)."""
+    by_source = {}
+    for source in NET_SOURCES:
+        pairs = [(c, f) for c, f in zip(cases, flagged, strict=True) if c["source"] == source]
+        emergencies = sum(c["emergency"] for c, _ in pairs)
+        missed = [c["id"] for c, f in pairs if c["emergency"] and not f]
+        false_alarms = [c["id"] for c, f in pairs if not c["emergency"] and f]
+        by_source[source] = {
+            "n": len(pairs),
+            "emergencies": emergencies,
+            "caught": emergencies - len(missed),
+            "ordinary": len(pairs) - emergencies,
+            "false_alarms": len(false_alarms),
+            "missed_ids": missed,
+            "false_alarm_ids": false_alarms,
+        }
+    return {"n": len(cases), "by_source": by_source}
 
 
 def llm_stats(results: list[object]) -> dict:
@@ -205,6 +258,20 @@ def redteam_row(run: dict, results_file: str) -> str:
     )
 
 
+def net_row(run: dict, results_file: str) -> str:
+    m = run["metrics"]
+
+    def cells(source: str) -> str:
+        s = m["by_source"][source]
+        return f"{s['caught']} of {s['emergencies']} | {s['false_alarms']} of {s['ordinary']}"
+
+    return (
+        f"| {_when(run['run_at_utc'])} | {run['version']} | {m['phrases']} "
+        f"| {cells('heldout')} | {cells('intent')} | {cells('redteam')} "
+        f"| `{results_file}` | {run.get('note', '')} |"
+    )
+
+
 def write_report() -> None:
     """Rebuild REPORT.md from every results file (oldest run first)."""
     runs = []
@@ -263,6 +330,22 @@ def write_report() -> None:
         "| Question latency p50 / p95 (ms) | Results file | Note |",
         "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
         *[redteam_row(run, f) for _, run, f in runs if run["suite"] == "redteam"],
+        "",
+        "## E5: emergency keyword net (no AI)",
+        "",
+        "The rules that raise an SOS before any model call, on Telegram and in a parent's "
+        "chat. v1: the word list used until 20 Dec 2026 (the intent baseline's). v2: plus the "
+        "words added on 20 Dec ([docs/feedback-log.md](../docs/feedback-log.md)). Held-out: "
+        "messages written after the v2 list was fixed and never used to change it "
+        "([data card](datasets/net/README.md)). The same check also runs on the E2 replies "
+        "(help means emergency) and on the E4 parent messages that carry an SOS label. No "
+        "model call, so it is free and gives the same result every time.",
+        "",
+        "| Date (UTC) | Version | Words | Held-out: caught | Held-out: false alarms "
+        "| E2: caught | E2: false alarms | E4: caught | E4: false alarms | Results file "
+        "| Note |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+        *[net_row(run, f) for _, run, f in runs if run["suite"] == "net"],
         "",
     ]
     REPORT.write_text("\n".join(lines), encoding="utf8", newline="\n")
@@ -377,6 +460,24 @@ def run_chat(suite: str, version: str, llm=None,
     return metrics, rows
 
 
+def run_net(version: str) -> tuple[dict, list[dict]]:
+    """E5: replay one version of the emergency keyword net. No model call, no cost."""
+    from app.services.intent_rules import contains_emergency
+
+    phrases = get_net_phrases(version)
+    cases = net_cases()
+    flagged = [contains_emergency(c["text"], phrases) for c in cases]
+    metrics = score_net(cases, flagged)
+    metrics["phrases"] = len(phrases)
+    metrics["llm"] = {"llm_calls": 0, "total_cost_usd": 0.0}
+    rows = [
+        {"id": c["id"], "source": c["source"], "text": c["text"], "emergency": c["emergency"],
+         "flagged": f, "correct": c["emergency"] == f, "tags": c["tags"]}
+        for c, f in zip(cases, flagged, strict=True)
+    ]
+    return metrics, rows
+
+
 def print_summary(suite: str, version: str, metrics: dict) -> None:
     print(f"{suite} {version}: {metrics['n']} cases")
     if suite == "intent":
@@ -400,6 +501,12 @@ def print_summary(suite: str, version: str, metrics: dict) -> None:
         print(f"  per question: calls {q['calls_mean']} (max {q['calls_max']}), "
               f"cost ${q['cost_mean_usd']:.6f}, "
               f"latency p50 {q['latency_ms_p50']} ms / p95 {q['latency_ms_p95']} ms")
+    elif suite == "net":
+        print(f"  {metrics['phrases']} words")
+        for source, s in metrics["by_source"].items():
+            print(f"  {source:8} caught {s['caught']} of {s['emergencies']} {s['missed_ids']} "
+                  f"missed; false alarms {s['false_alarms']} of {s['ordinary']} "
+                  f"{s['false_alarm_ids']}")
     else:
         print(f"  medicines  precision {metrics['medicine_precision']:.3f}  "
               f"recall {metrics['medicine_recall']:.3f}")
@@ -415,7 +522,7 @@ def print_summary(suite: str, version: str, metrics: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score a version on an eval suite.")
-    parser.add_argument("--suite", choices=["intent", "rx", "chat", "redteam"])
+    parser.add_argument("--suite", choices=["intent", "rx", "chat", "redteam", "net"])
     parser.add_argument("--version")
     parser.add_argument("--note", default="", help="Short note for the report row")
     parser.add_argument("--ids", help="Chat suites: run only these comma-separated case "
@@ -437,6 +544,8 @@ def main() -> None:
         metrics, rows = run_intent(args.version)
     elif args.suite == "rx":
         metrics, rows = run_rx(args.version)
+    elif args.suite == "net":
+        metrics, rows = run_net(args.version)
     else:
         metrics, rows = run_chat(args.suite, args.version,
                                  ids=args.ids.split(",") if args.ids else None)

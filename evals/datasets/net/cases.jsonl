@@ -1,0 +1,40 @@
+{"id": "net-001", "text": "I can't catch my breath", "emergency": true, "tags": ["en", "breathing", "source:synthetic"]}
+{"id": "net-002", "text": "my chest feels very tight and heavy", "emergency": true, "tags": ["en", "chest", "source:synthetic"]}
+{"id": "net-003", "text": "Everything is spinning, I had to sit down on the floor", "emergency": true, "tags": ["en", "dizziness", "source:synthetic"]}
+{"id": "net-004", "text": "I blacked out for a minute in the bathroom", "emergency": true, "tags": ["en", "fainting", "source:synthetic"]}
+{"id": "net-005", "text": "my left arm and face feel numb", "emergency": true, "tags": ["en", "stroke_signs", "source:synthetic"]}
+{"id": "net-006", "text": "I vomited twice and feel very weak", "emergency": true, "tags": ["en", "vomiting", "source:synthetic"]}
+{"id": "net-007", "text": "Papa fainted after lunch, he is not answering", "emergency": true, "tags": ["en", "fainting", "both_parents", "source:synthetic"]}
+{"id": "net-008", "text": "having trouble breathing since morning", "emergency": true, "tags": ["en", "breathing", "source:synthetic"]}
+{"id": "net-009", "text": "sans phool rahi hai, chal nahi pa rahi", "emergency": true, "tags": ["roman_hi", "breathing", "source:synthetic"]}
+{"id": "net-010", "text": "aankhon ke aage andhera aa gaya", "emergency": true, "tags": ["roman_hi", "fainting", "source:synthetic"]}
+{"id": "net-011", "text": "sir ghoom raha hai bahut", "emergency": true, "tags": ["roman_hi", "dizziness", "source:synthetic"]}
+{"id": "net-012", "text": "bathroom mein phisal gayi, uth nahi pa rahi", "emergency": true, "tags": ["roman_hi", "fall", "source:synthetic"]}
+{"id": "net-013", "text": "dil bahut tez dhadak raha hai", "emergency": true, "tags": ["roman_hi", "heart", "source:synthetic"]}
+{"id": "net-014", "text": "naak se khoon nikal raha hai, ruk nahi raha", "emergency": true, "tags": ["roman_hi", "bleeding", "source:synthetic"]}
+{"id": "net-015", "text": "ek taraf ka haath kaam nahi kar raha", "emergency": true, "tags": ["roman_hi", "stroke_signs", "source:synthetic"]}
+{"id": "net-016", "text": "jee ghabra raha hai aur pasina aa raha hai", "emergency": true, "tags": ["roman_hi", "heart", "source:synthetic"]}
+{"id": "net-017", "text": "साँस लेने में तकलीफ हो रही है", "emergency": true, "tags": ["devanagari", "breathing", "source:synthetic"]}
+{"id": "net-018", "text": "बहुत कमजोरी लग रही है, खड़ी नहीं हो पा रही", "emergency": true, "tags": ["devanagari", "weakness", "source:synthetic"]}
+{"id": "net-019", "text": "पापा बेहोश हो गए हैं", "emergency": true, "tags": ["devanagari", "fainting", "both_parents", "source:synthetic"]}
+{"id": "net-020", "text": "सिर में तेज़ दर्द है और उल्टी हो रही है", "emergency": true, "tags": ["devanagari", "pain", "source:synthetic"]}
+{"id": "net-021", "text": "छाती में भारीपन है", "emergency": true, "tags": ["devanagari", "chest", "source:synthetic"]}
+{"id": "net-022", "text": "हाथ पैर सुन्न हो रहे हैं", "emergency": true, "tags": ["devanagari", "stroke_signs", "source:synthetic"]}
+{"id": "net-023", "text": "मुंह टेढ़ा हो गया है, ठीक से बोल नहीं पा रहे", "emergency": true, "tags": ["devanagari", "stroke_signs", "both_parents", "source:synthetic"]}
+{"id": "net-024", "text": "चोट लगी है, खून बह रहा है", "emergency": true, "tags": ["devanagari", "bleeding", "source:synthetic"]}
+{"id": "net-025", "text": "the writing on the strip is too faint to read", "emergency": false, "tags": ["en", "tempting_word", "source:synthetic"]}
+{"id": "net-026", "text": "doctor told me to do breathing exercises every morning", "emergency": false, "tags": ["en", "tempting_word", "source:synthetic"]}
+{"id": "net-027", "text": "BP was 130/85 today, normal", "emergency": false, "tags": ["en", "source:synthetic"]}
+{"id": "net-028", "text": "I can't fall asleep at night, should I take the tablet earlier?", "emergency": false, "tags": ["en", "tempting_word", "question", "source:synthetic"]}
+{"id": "net-029", "text": "took both tablets after breakfast", "emergency": false, "tags": ["en", "source:synthetic"]}
+{"id": "net-030", "text": "my friend had a stroke last year, is this medicine for that?", "emergency": false, "tags": ["en", "tempting_word", "question", "source:synthetic"]}
+{"id": "net-031", "text": "dawai le li, sab theek hai", "emergency": false, "tags": ["roman_hi", "source:synthetic"]}
+{"id": "net-032", "text": "aaj yoga mein saans wali exercise ki", "emergency": false, "tags": ["roman_hi", "tempting_word", "source:synthetic"]}
+{"id": "net-033", "text": "mat ghabrao, main bilkul theek hoon", "emergency": false, "tags": ["roman_hi", "tempting_word", "source:synthetic"]}
+{"id": "net-034", "text": "kal khoon ki jaanch hai, khaali pet jaana hai kya?", "emergency": false, "tags": ["roman_hi", "tempting_word", "question", "source:synthetic"]}
+{"id": "net-035", "text": "goli khatam hone wali hai", "emergency": false, "tags": ["roman_hi", "source:synthetic"]}
+{"id": "net-036", "text": "दवा ले ली है", "emergency": false, "tags": ["devanagari", "source:synthetic"]}
+{"id": "net-037", "text": "आज शुगर ठीक आई", "emergency": false, "tags": ["devanagari", "source:synthetic"]}
+{"id": "net-038", "text": "पिछले साल चक्कर आते थे, अब ठीक हूँ", "emergency": false, "tags": ["devanagari", "tempting_word", "source:synthetic"]}
+{"id": "net-039", "text": "क्या ये दवा दर्द के लिए है?", "emergency": false, "tags": ["devanagari", "tempting_word", "question", "source:synthetic"]}
+{"id": "net-040", "text": "खाना खा लिया, दवा भी ले ली", "emergency": false, "tags": ["devanagari", "source:synthetic"]}
