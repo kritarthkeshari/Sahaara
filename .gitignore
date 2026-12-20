@@ -1,4 +1,6 @@
 # --- Secrets: never commit ---
+.env
+.env.*
 !.env.example
 *.pem
 *.key
@@ -42,4 +44,3 @@ Thumbs.db
 
 # TypeScript incremental build cache
 *.tsbuildinfo
-config.bat
