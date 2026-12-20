@@ -20,6 +20,7 @@ from app.db import Base
 class LlmPurpose(enum.StrEnum):
     intent_classify = "intent_classify"
     rx_extract = "rx_extract"
+    chat_answer = "chat_answer"  # one step of the chat assistant's tool loop (S13)
 
 
 class LlmCallStatus(enum.StrEnum):

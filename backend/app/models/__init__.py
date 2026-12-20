@@ -5,6 +5,7 @@ a migration.
 """
 
 from app.db import Base
+from app.models.chat import ChatTurn
 from app.models.family import ConsentStatus, Family, FamilyMember, MemberRole, Parent, User
 from app.models.llm_call import LlmCall, LlmCallStatus, LlmPurpose
 from app.models.medicine import (
@@ -31,8 +32,8 @@ from app.models.reminder import (
 )
 
 __all__ = [
-    "Alert", "AlertKind", "AlertStatus", "Base", "ConsentStatus", "DoseEvent", "DoseStatus",
-    "Family", "FamilyMember", "Frequency", "InboundKind", "InboundMessage", "LlmCall",
+    "Alert", "AlertKind", "AlertStatus", "Base", "ChatTurn", "ConsentStatus", "DoseEvent",
+    "DoseStatus", "Family", "FamilyMember", "Frequency", "InboundKind", "InboundMessage", "LlmCall",
     "LlmCallStatus", "LlmPurpose", "Medicine", "MedicineSchedule", "MedicineSource", "MemberRole",
     "MessageKind", "MessageStatus", "OutboundMessage", "Parent", "Prescription",
     "PrescriptionStatus", "StockEntry", "StockReason", "User",

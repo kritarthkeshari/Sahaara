@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     sos_max_repeats: int = 15
     # Medicine stock (S11): a low-stock alert when this many days or fewer are left.
     low_stock_days: int = 3
+    # Chat assistant (S13): questions per login per day (India time), then 429.
+    chat_daily_limit: int = 30
     # How messages are sent: "telegram" (the Telegram Bot API) or "dry_run"
     # (records the send without contacting anyone; tests and no-token setups).
     messaging_backend: str = "dry_run"
