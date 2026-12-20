@@ -1,16 +1,19 @@
 """The one place the app talks to Claude.
 
-Every call goes through `LlmClient.parse()`, which:
-  1. asks Claude for a reply that matches a Pydantic schema (structured output),
-  2. measures latency, reads token usage and works out the cost,
-  3. writes one row to `llm_calls` (observability, requirement 8),
-  4. never raises for API problems: it returns `None` plus a record whose
+Every call goes through `LlmClient.parse()` (one question, one structured
+answer) or `LlmClient.create()` (one step of a tool-use loop, for the chat
+assistant). Both:
+  1. ask Claude for a reply that matches a schema (structured output),
+  2. measure latency, read token usage and work out the cost,
+  3. write one row to `llm_calls` (observability, requirement 8),
+  4. never raise for API problems: they return `None` plus a record whose
      `status` says what went wrong, so callers can fall back safely.
 
 Model: Claude Haiku 5.5 only (project decision; $5 total budget).
 """
 
 import base64
+import json
 import logging
 import time
 from collections.abc import Callable
@@ -171,6 +174,80 @@ class LlmClient:
             # still fail safe instead of crashing the caller.
             status, error = LlmCallStatus.api_error, type(exc).__name__
 
+        record = self._record(purpose, prompt_version, start, status, input_tokens,
+                              output_tokens, error, request_id, related_id)
+        return parsed, record
+
+    def create(
+        self,
+        *,
+        purpose: LlmPurpose,
+        prompt_version: str,
+        system: str,
+        messages: list[dict],
+        tools: list[dict],
+        output_schema: dict,
+        max_tokens: int,
+        effort: str = "low",
+        related_id=None,
+    ) -> tuple[object | None, CallRecord]:
+        """One request of a tool-use conversation; the caller runs the loop.
+
+        Claude either asks for tools (stop_reason "tool_use") or gives its final
+        answer as JSON matching `output_schema` (stop_reason "end_turn").
+        Thinking is left at the model's default (adaptive), which the docs advise
+        when tools and a JSON output format are used together.
+
+        Returns (response, record). `response` is the SDK's Message, or None when
+        anything went wrong (API error, refusal, cut off, not valid JSON);
+        `record.status` says what.
+        """
+        start = time.perf_counter()
+        response = None
+        status = LlmCallStatus.ok
+        error = None
+        request_id = None
+        input_tokens = output_tokens = 0
+
+        try:
+            response = self._get_client().messages.create(
+                model=MODEL,
+                max_tokens=max_tokens,
+                system=system,
+                messages=messages,
+                tools=tools,
+                output_config={"effort": effort,
+                               "format": {"type": "json_schema", "schema": output_schema}},
+            )
+            request_id = getattr(response, "_request_id", None)
+            input_tokens = response.usage.input_tokens
+            output_tokens = response.usage.output_tokens
+
+            if response.stop_reason == "refusal":
+                status, error = LlmCallStatus.refusal, "refusal"
+            elif response.stop_reason == "end_turn":
+                text = next((b.text for b in response.content if b.type == "text"), "")
+                json.loads(text)  # the format should guarantee it; check anyway
+            elif response.stop_reason != "tool_use":
+                status, error = LlmCallStatus.invalid_output, f"stop_reason={response.stop_reason}"
+        except anthropic.APITimeoutError:
+            status, error = LlmCallStatus.timeout, "APITimeoutError"
+        except anthropic.APIStatusError as exc:
+            status, error = LlmCallStatus.api_error, f"{type(exc).__name__} {exc.status_code}"
+        except anthropic.APIConnectionError:
+            status, error = LlmCallStatus.api_error, "APIConnectionError"
+        except ValueError as exc:  # json.JSONDecodeError is a ValueError
+            status, error = LlmCallStatus.invalid_output, type(exc).__name__
+        except anthropic.AnthropicError as exc:
+            status, error = LlmCallStatus.api_error, type(exc).__name__
+
+        record = self._record(purpose, prompt_version, start, status, input_tokens,
+                              output_tokens, error, request_id, related_id)
+        return (response if status is LlmCallStatus.ok else None), record
+
+    def _record(self, purpose, prompt_version, start, status, input_tokens, output_tokens,
+                error, request_id, related_id) -> CallRecord:
+        """Build the call's record, log a failure, and save it (llm_calls)."""
         record = CallRecord(
             purpose=purpose,
             model=MODEL,
@@ -187,4 +264,4 @@ class LlmClient:
             logger.warning("llm call failed: purpose=%s status=%s error=%s",
                            purpose, status, error)
         self._recorder(record, related_id)
-        return parsed, record
+        return record

@@ -33,6 +33,8 @@ class FakeMessages:
             raise self.error
         return self.result
 
+    create = parse  # the tool-loop call records its arguments the same way
+
 
 def response(parsed=True, stop_reason="end_turn"):
     return SimpleNamespace(
@@ -172,3 +174,77 @@ def test_save_to_db_never_breaks_the_caller(monkeypatch, caplog):
         save_to_db(record)  # must not raise
 
     assert "could not save llm_call record" in caplog.text
+
+
+# --- create(): one step of the chat assistant's tool loop ---------------------------------
+
+SCHEMA = {"type": "object", "properties": {"reply": {"type": "string"}},
+          "required": ["reply"], "additionalProperties": False}
+TOOLS = [{"name": "get_stock", "description": "d", "input_schema": {"type": "object"}}]
+
+
+def message(stop_reason, text='{"reply": "ok"}'):
+    content = [SimpleNamespace(type="thinking", thinking="", signature="sig")]
+    if stop_reason == "tool_use":
+        content.append(SimpleNamespace(type="tool_use", id="tu_1", name="get_stock", input={}))
+    else:
+        content.append(SimpleNamespace(type="text", text=text))
+    return SimpleNamespace(content=content, stop_reason=stop_reason,
+                           usage=SimpleNamespace(input_tokens=1500, output_tokens=120),
+                           _request_id="req_9")
+
+
+def step(result=None, error=None):
+    messages = FakeMessages(result, error)
+    records = []
+    client = LlmClient(client=SimpleNamespace(messages=messages),
+                       recorder=lambda record, related_id=None: records.append(record))
+    returned, record = client.create(
+        purpose=LlmPurpose.chat_answer, prompt_version="chat_test", system="rules",
+        messages=[{"role": "user", "content": "secret question"}], tools=TOOLS,
+        output_schema=SCHEMA, max_tokens=2048, effort="low")
+    return returned, record, messages, records
+
+
+def test_create_sends_tools_and_the_json_format_without_sampling_settings():
+    _, _, messages, _ = step(message("tool_use"))
+
+    assert messages.kwargs["model"] == MODEL
+    assert messages.kwargs["tools"] == TOOLS
+    assert messages.kwargs["output_config"] == {
+        "effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}}
+    # Haiku 5.5 rejects these, and adaptive thinking is its default.
+    assert not {"temperature", "top_p", "top_k", "thinking"} & messages.kwargs.keys()
+
+
+@pytest.mark.parametrize("stop_reason", ["tool_use", "end_turn"])
+def test_create_returns_the_message_for_a_tool_request_or_a_json_answer(stop_reason):
+    reply = message(stop_reason)
+    returned, record, _, records = step(reply)
+
+    assert returned is reply
+    assert record.status == LlmCallStatus.ok
+    assert (record.input_tokens, record.output_tokens) == (1500, 120)
+    assert records == [record]
+
+
+@pytest.mark.parametrize("reply, status, error_text", [
+    (message("end_turn", text="not json"), LlmCallStatus.invalid_output, "JSONDecodeError"),
+    (message("max_tokens"), LlmCallStatus.invalid_output, "stop_reason=max_tokens"),
+    (message("refusal"), LlmCallStatus.refusal, "refusal"),
+])
+def test_create_unusable_replies_return_none_but_keep_their_tokens(reply, status, error_text):
+    returned, record, _, records = step(reply)
+
+    assert returned is None
+    assert (record.status, record.error) == (status, error_text)
+    assert record.input_tokens == 1500  # tokens were spent, so the cost is still logged
+    assert len(records) == 1
+
+
+def test_create_api_failure_returns_none_and_is_recorded():
+    returned, record, _, records = step(error=anthropic.APITimeoutError(request=REQUEST))
+
+    assert returned is None
+    assert record.status == LlmCallStatus.timeout
+    assert len(records) == 1
