@@ -17,11 +17,17 @@ Telegram allows 64 bytes of callback_data; a UUID message id is 36.
 Button = tuple[str, str]
 
 TEXTS: dict[str, dict[str, str]] = {
+    # The consent request names where the data is kept (the production database
+    # is in Railway's Singapore region, SCOPE section 5), so the parent knows it
+    # leaves India before saying yes. Change it here if the hosting region changes.
+    # The parent's screen asks the same thing (frontend ParentHome.tsx, ConsentCard).
     "consent_request": {
         "hi": "नमस्ते! आपके परिवार ने आपके लिए दवाई की याद दिलाने वाले संदेश चालू किए हैं। "
+              "आपकी जानकारी सिंगापुर के एक सर्वर पर रखी जाती है। "
               "क्या आप ये संदेश पाना चाहते हैं? आप कभी भी STOP लिखकर इन्हें बंद कर सकते हैं।",
-        "en": "Hello! Your family has set up medicine reminders for you. Would you like to "
-              "receive them? You can type STOP at any time to turn them off.",
+        "en": "Hello! Your family has set up medicine reminders for you. Your information is "
+              "kept on a server in Singapore. Would you like to receive these reminders? "
+              "You can type STOP at any time to turn them off.",
     },
     "dose_reminder": {
         "hi": "दवाई का समय हो गया है।\n{medicines}\nदवाई लेने के बाद नीचे बटन दबाएँ।",

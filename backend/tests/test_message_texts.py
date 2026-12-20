@@ -29,6 +29,17 @@ def test_english_parent_gets_english():
     assert buttons == [("Yes", "c:y"), ("No", "c:n")]
 
 
+def test_consent_request_says_where_the_data_is_kept_before_asking():
+    # DPDP: the parent should know their data is stored outside India before saying yes.
+    hindi, _ = render("consent_request", "hi", {})
+    english, _ = render("consent_request", "en", {})
+
+    assert "सिंगापुर" in hindi
+    assert "Singapore" in english
+    assert english.index("Singapore") < english.index("Would you like")
+    assert "STOP" in hindi and "STOP" in english
+
+
 def test_english_only_messages_fall_back_to_english():
     text, _ = render("member_linked", "hi", {})
 
