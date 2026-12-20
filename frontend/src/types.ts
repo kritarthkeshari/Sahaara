@@ -16,6 +16,28 @@ export type Parent = {
 
 export type Family = { id: string; name: string; role: string; parents: Parent[] };
 
+// Logins (v2): one login can be an earner, a caregiver and a parent at once.
+export type RoleName = "earner" | "caregiver" | "parent";
+
+export type Role = {
+  role: RoleName;
+  family_id: string;
+  family_name: string;
+  parent_id: string | null; // only for the parent role
+  parent_name: string | null;
+};
+
+export type Me = { user_id: string; phone: string; roles: Role[] };
+
+export type Member = {
+  id: string;
+  name: string;
+  role: "owner" | "caregiver"; // owner = the earner
+  phone: string;
+  telegram_connected: boolean;
+  has_login: boolean; // false until that phone signs in for the first time
+};
+
 export type ExtractedMedicine = {
   name: string;
   strength: string | null;
@@ -56,6 +78,8 @@ export type Medicine = {
 export type DoseStatus =
   | "scheduled" | "reminded" | "taken" | "not_taken" | "unconfirmed" | "skipped";
 
+export type ConfirmedVia = "telegram" | "web_parent" | "web_caregiver" | "web_earner";
+
 export type DoseEvent = {
   id: string;
   medicine_name: string;
@@ -65,15 +89,65 @@ export type DoseEvent = {
   status: DoseStatus;
   reminded_at: string | null;
   followed_up_at: string | null;
+  resolved_at: string | null;
+  confirmed_via: ConfirmedVia | null; // how it was marked taken (null until then)
+};
+
+// One day of the adherence chart, in the parent's time zone.
+export type AdherenceDay = {
+  day: string; // YYYY-MM-DD
+  taken: number;
+  missed: number; // no reply after the follow-up, or not taken
+  not_sent: number; // reminder skipped because it was too late
+  pending: number; // still to come, or waiting for a reply
 };
 
 export type Alert = {
   id: string;
   parent_id: string;
-  kind: "missed_dose" | "sos" | "unknown_reply";
+  kind: "missed_dose" | "sos" | "unknown_reply" | "low_stock";
   status: "open" | "acknowledged";
-  details: { medicines?: string[]; local_time?: string; text?: string };
+  details: {
+    medicines?: string[];
+    local_time?: string;
+    text?: string; // sos and unknown_reply: the parent's own words
+    source?: "telegram" | "web_button" | "web_chat"; // sos only
+    medicine?: string; // low_stock
+    days_left?: number | null;
+  };
   created_at: string;
+  acknowledged_at: string | null;
+  resolution: "on_it" | "false_alarm" | null; // SOS only
+};
+
+// An open SOS, for the full-screen alarm.
+export type Alarm = {
+  id: string;
+  family_id: string;
+  parent_id: string;
+  parent_name: string;
+  text: string;
+  source: "telegram" | "web_button" | "web_chat"; // where the parent asked for help
+  created_at: string;
+  notify_count: number; // how many times the Telegram alert was repeated (every 2 minutes)
+  contacts: { name: string; role: "parent" | "owner" | "caregiver"; phone: string }[];
+  deliveries: { member_name: string; status: string; error: string | null }[];
+};
+
+// Medicine stock for one medicine (tablets, or whatever unit the dose uses).
+export type Stock = {
+  medicine_id: string;
+  name: string;
+  strength: string | null;
+  tracked: boolean; // false until a refill or count is recorded
+  units_left: number | null;
+  units_used: number | null; // since the last refill or count
+  units_per_dose: number;
+  units_per_dose_assumed: boolean; // the prescription didn't say, so 1 is used
+  daily_use: number | null;
+  days_left: number | null;
+  runs_out_on: string | null;
+  last_refill_at: string | null;
 };
 
 export type TelegramLink = { url: string; connected: boolean };
@@ -103,4 +177,14 @@ export type OpsMetrics = {
   inbound_messages: number;
   llm_errors: number;
   failed_sends: number;
+};
+
+// The chat assistant (S13). The browser keeps the conversation; the server stores none of it.
+export type ChatKind = "answer" | "not_found" | "refused" | "see_doctor" | "emergency" | "error";
+export type ChatLine = { role: "user" | "assistant"; text: string; kind?: ChatKind };
+export type ChatReply = {
+  reply: string;
+  kind: ChatKind;
+  guardrail: string | null; // which guardrail replaced the model's reply, if any
+  sos_raised: boolean; // the parent's message had emergency words: the family was alerted
 };

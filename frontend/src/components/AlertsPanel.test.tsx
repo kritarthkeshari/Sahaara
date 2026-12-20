@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeFetch } from "../test/fakeFetch";
 import type { Alert, Parent } from "../types";
-import AlertsPanel, { alertText } from "./AlertsPanel";
+import AlertsPanel, { ALERTS_CHANGED, alertText } from "./AlertsPanel";
 
 afterEach(() => {
   cleanup();
@@ -17,13 +17,21 @@ const parents: Parent[] = [{
 const missed: Alert = {
   id: "a1", parent_id: "p1", kind: "missed_dose", status: "open",
   details: { medicines: ["Amlodipine 5 mg", "Metformin 500 mg"], local_time: "08:00" },
-  created_at: "2026-12-17T04:00:00Z",
+  created_at: "2026-12-17T04:00:00Z", acknowledged_at: null, resolution: null,
 };
 
 test("describes the alert in one line", () => {
   expect(alertText(missed, parents)).toBe(
     "Missed dose: Sunita at 08:00 (Amlodipine 5 mg, Metformin 500 mg)",
   );
+});
+
+test("a low-stock alert says which medicine and how long it lasts", () => {
+  const low: Alert = { ...missed, kind: "low_stock",
+                       details: { medicine: "Amlodipine 5 mg", days_left: 2 } };
+  expect(alertText(low, parents)).toBe("Running low: Sunita's Amlodipine 5 mg (about 2 days left)");
+  expect(alertText({ ...low, details: { medicine: "Amlodipine 5 mg", days_left: 0 } }, parents))
+    .toBe("Running low: Sunita's Amlodipine 5 mg (runs out today)");
 });
 
 test("acknowledging calls the API and reloads the list", async () => {
@@ -41,6 +49,16 @@ test("acknowledging calls the API and reloads the list", async () => {
 
   await vi.waitFor(() => expect(screen.queryByText(/Missed dose/)).toBeNull());
   expect(calls.some((c) => c.method === "POST" && c.path === "/alerts/a1/acknowledge")).toBe(true);
+});
+
+test("reloads at once when the SOS alarm says an alert changed", async () => {
+  const calls = fakeFetch({ "GET /families/f1/alerts?only_open=true": { body: [] } });
+  render(<AlertsPanel familyId="f1" parents={parents} />);
+  await vi.waitFor(() => expect(calls).toHaveLength(1));
+
+  window.dispatchEvent(new Event(ALERTS_CHANGED));
+
+  await vi.waitFor(() => expect(calls).toHaveLength(2));
 });
 
 test("shows nothing when there are no open alerts", async () => {

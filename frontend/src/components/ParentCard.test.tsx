@@ -16,7 +16,8 @@ const parent = (consent: string): Parent => ({
 
 const dose = (status: DoseEvent["status"]): DoseEvent => ({
   id: status, medicine_name: "Amlodipine", strength: "5 mg", slot: "morning",
-  scheduled_at: "2026-12-17T02:30:00Z", status, reminded_at: null, followed_up_at: null,
+  scheduled_at: "2026-12-17T02:30:00Z", status, reminded_at: null, followed_up_at: null, resolved_at: null,
+  confirmed_via: null,
 });
 
 test("summary counts each kind of dose", () => {

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api";
-import type { DoseEvent, DoseStatus, Parent } from "../types";
+import type { ConfirmedVia, DoseEvent, DoseStatus, Parent } from "../types";
 
-// Today's doses for one parent, with what happened to each.
+// Today's doses for one parent, with what happened to each. Given a
+// `confirmLabel`, doses that can be marked taken get a button ("I gave it" for
+// a caregiver, "Mark taken" for the earner).
 
 export const STATUS_TEXT: Record<DoseStatus, string> = {
   scheduled: "Upcoming",
@@ -22,13 +24,34 @@ const STATUS_TONE: Record<DoseStatus, string> = {
   skipped: "warn",
 };
 
+export const VIA_TEXT: Record<ConfirmedVia, string> = {
+  telegram: "on Telegram",
+  web_parent: "by the parent in the app",
+  web_caregiver: "by the caregiver",
+  web_earner: "by the earner",
+};
+
 export function doseTime(iso: string, timeZone = "Asia/Kolkata"): string {
   return new Date(iso).toLocaleTimeString("en-GB", {
     hour: "2-digit", minute: "2-digit", timeZone,
   });
 }
 
-export default function TodayDoses({ parent }: { parent: Parent }) {
+// The same rule as can_confirm in backend/app/services/doses.py: a dose can be
+// marked taken from 1 hour before its time, and once its reminder went out, got
+// no reply or was skipped. The API checks it again (409 if not due yet).
+export const EARLY_LIMIT_MS = 60 * 60 * 1000;
+
+export function canConfirm(dose: DoseEvent, now: Date = new Date()): boolean {
+  if (dose.status === "scheduled") {
+    return new Date(dose.scheduled_at).getTime() <= now.getTime() + EARLY_LIMIT_MS;
+  }
+  return dose.status === "reminded" || dose.status === "unconfirmed" || dose.status === "skipped";
+}
+
+type Props = { parent: Parent; confirmLabel?: string };
+
+export default function TodayDoses({ parent, confirmLabel }: Props) {
   const [doses, setDoses] = useState<DoseEvent[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,31 +68,56 @@ export default function TodayDoses({ parent }: { parent: Parent }) {
     return () => clearInterval(timer);
   }, [parent.id, consented]);
 
+  async function confirm(id: string) {
+    setError(null);
+    try {
+      const updated = await api<DoseEvent>(`/dose-events/${id}/confirm`, { method: "POST" });
+      setDoses((list) => list && list.map((d) => (d.id === id ? updated : d)));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.detail : "Couldn't save");
+    }
+  }
+
   if (!consented) {
     return (
       <p role="status" className="notice">
-        Reminders start once {parent.name} taps &quot;हाँ&quot; (Yes) on the consent message in
-        Telegram. Nothing is sent before that.
+        Reminders start once {parent.name} says yes: &quot;हाँ&quot; on the consent message in
+        Telegram, or Yes in the app. Nothing is sent before that.
       </p>
     );
   }
-  if (error) return <p role="alert">{error}</p>;
-  if (!doses) return <p>Loading…</p>;
-  if (doses.length === 0) return <p>No doses today.</p>;
+  if (!doses) return error ? <p role="alert">{error}</p> : <p>Loading…</p>;
   return (
-    <table>
-      <thead>
-        <tr><th>Time</th><th>Medicine</th><th>Status</th></tr>
-      </thead>
-      <tbody>
-        {doses.map((d) => (
-          <tr key={d.id} data-status={d.status}>
-            <td>{doseTime(d.scheduled_at)}</td>
-            <td>{d.medicine_name} {d.strength}</td>
-            <td><span className={`badge ${STATUS_TONE[d.status]}`}>{STATUS_TEXT[d.status]}</span></td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <>
+      {error && <p role="alert">{error}</p>}
+      {doses.length === 0 ? <p>No doses today.</p> : (
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Medicine</th><th>Status</th>{confirmLabel && <th />}</tr>
+          </thead>
+          <tbody>
+            {doses.map((d) => (
+              <tr key={d.id} data-status={d.status}>
+                <td>{doseTime(d.scheduled_at)}</td>
+                <td>{d.medicine_name} {d.strength}</td>
+                <td>
+                  <span className={`badge ${STATUS_TONE[d.status]}`}>{STATUS_TEXT[d.status]}</span>
+                  {d.status === "taken" && d.confirmed_via && (
+                    <span className="muted small"> {VIA_TEXT[d.confirmed_via]}</span>
+                  )}
+                </td>
+                {confirmLabel && (
+                  <td>
+                    {d.status !== "taken" && canConfirm(d) && (
+                      <button onClick={() => confirm(d.id)}>{confirmLabel}</button>
+                    )}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
   );
 }
