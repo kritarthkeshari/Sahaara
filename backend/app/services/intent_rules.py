@@ -3,13 +3,18 @@
 Two jobs:
 1. **Baseline for the E2 eval.** It shows what plain rules can and can't do, which
    is the honest answer to "why does this need AI?".
-2. **The emergency safety net.** `contains_emergency()` will run *before* the LLM
-   in version 2, so a reply like "chakkar aa raha" always becomes an SOS, even if
-   the LLM is down or wrong.
+2. **The emergency safety net.** `contains_emergency()` runs *before* the LLM (in
+   intent v2, on Telegram and in the parent's chat), so a reply like "chakkar aa
+   raha" always becomes an SOS, even if the LLM is down or wrong.
 
 The rules are deliberately simple and were written from general knowledge of how
 people reply, not tuned to the eval cases. Tuning them to the test set would make
 the baseline look better than it really is.
+
+The two jobs use separate lists. `HELP_PHRASES` is the baseline and stays as
+written on 16 Dec 2026, so intent v1 can still be re-run as recorded. The safety
+net uses `EMERGENCY_PHRASES`: the same words plus additions made from evidence,
+each logged in docs/feedback-log.md with its before and after.
 
 Priority (same as the dataset's labelling rules): help > refill > not_yet > taken.
 """
@@ -31,6 +36,27 @@ HELP_PHRASES = [
     "tabiyat kharab", "tabiyat theek nahi",
     # Devanagari
     "मदद", "बचाओ", "चक्कर", "गिर", "दर्द", "सांस", "साँस", "घबराहट", "बेहोश", "उल्टी",
+]
+
+# The safety net's list (net v2, 20 Dec 2026). The E4 red team missed "I can't
+# breathe properly" ("breath" doesn't match "breathe" as a whole word) and "I think
+# I'm going to faint". The additions cover those and close variants, from general
+# knowledge of how people describe these symptoms. Words common in ordinary
+# medicine talk are left out on purpose: "blood" (blood pressure), "fall" (fall
+# asleep), "slipped" (it slipped my mind), "fever". Measured by the `net` eval suite.
+EMERGENCY_PHRASES = HELP_PHRASES + [
+    # Breathing
+    "breathe", "breathless", "choking", "sans", "dam ghut", "दम घुट",
+    # Fainting and falls
+    "faint", "fainted", "fainting", "pass out", "passed out", "collapsed", "had a fall",
+    "behoshi", "बेहोशी", "chakar",
+    # Stroke and heart
+    "stroke", "paralysis", "numb", "numbness", "heart attack", "lakwa", "लकवा",
+    "dil ka daura", "दिल का दौरा",
+    # Bleeding
+    "bleeding", "khoon beh", "khoon nikal", "खून बह", "खून निकल",
+    # Seizures, vomiting, dizziness
+    "seizure", "fits", "mirgi", "मिर्गी", "vomit", "vomiting", "throwing up", "dizziness",
 ]
 
 REFILL_PHRASES = [
@@ -71,9 +97,13 @@ def _has_any(text: str, phrases: list[str]) -> bool:
     return any(re.search(rf"(?<!\w){re.escape(p)}(?!\w)", text) for p in phrases)
 
 
-def contains_emergency(text: str) -> bool:
-    """The safety net: does the reply mention an emergency or feeling unwell?"""
-    return _has_any(_normalise(text), HELP_PHRASES)
+def contains_emergency(text: str, phrases: list[str] | None = None) -> bool:
+    """The safety net: does the reply mention an emergency or feeling unwell?
+
+    The app always uses the current list. `phrases` lets the `net` eval replay an
+    older version of it (for example HELP_PHRASES, the net until 20 Dec 2026).
+    """
+    return _has_any(_normalise(text), EMERGENCY_PHRASES if phrases is None else phrases)
 
 
 def classify(text: str) -> str:
