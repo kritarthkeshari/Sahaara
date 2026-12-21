@@ -1,6 +1,6 @@
 # Sahaara (CareBridge): FDE-style medicine care for parents who live far away
 
-> **Status: building (20 Dec 2026).** Runs locally: three logins (earner, caregiver, parent), Telegram reminders, prescription reading with the earner's approval, medicine stock, the SOS alarm, and a chat assistant for the earner and the parent that answers from the family's own records. Not deployed yet.
+> **Status: building (21 Dec 2026).** Runs locally: three logins (earner, caregiver, parent), Telegram reminders, prescription reading with the earner's approval, medicine stock, the SOS alarm, a chat assistant for the earner and the parent that answers from the family's own records, and lab reports (Claude reads 17 tracked tests, the earner approves them, and the trend charts show only approved values). Not deployed yet.
 
 An earning child who lives in another city can't easily tell whether their ageing parents took their medicines. CareBridge sends parents Telegram reminders they answer with one tap (or a short Hindi or English reply), reads prescription photos into a schedule **that the child approves**, and alerts the child, and a relative only in a real emergency, when something needs attention.
 
@@ -52,7 +52,7 @@ docker compose run --rm --no-deps frontend sh -c "npm ci && npm test"
 Stop with `docker compose down` (add `-v` to delete the local database). To change settings, copy `.env.example` to `.env`.
 
 ### Evals
-Five labelled suites, all synthetic: `intent` (parents' replies), `rx` (prescription photos), `chat` (chat answers), `redteam` (chat guardrails) and `net` (the emergency keyword net, no AI). Changes made from what the evals found are logged with their before and after in [docs/feedback-log.md](docs/feedback-log.md). Results go to `evals/results/` and the summary to [evals/REPORT.md](evals/REPORT.md), which is rebuilt from the results and never edited by hand. What each run got wrong, read by hand, is in [evals/FINDINGS.md](evals/FINDINGS.md). A full `chat` or `redteam` run cost between $0.03 and $0.05 on 20 Dec 2026.
+Six labelled suites, all synthetic: `intent` (parents' replies), `rx` (prescription photos), `chat` (chat answers), `redteam` (chat guardrails), `net` (the emergency keyword net, no AI) and `lab` (lab report photos). Changes made from what the evals found are logged with their before and after in [docs/feedback-log.md](docs/feedback-log.md). Results go to `evals/results/` and the summary to [evals/REPORT.md](evals/REPORT.md), which is rebuilt from the results and never edited by hand. What each run got wrong, read by hand, is in [evals/FINDINGS.md](evals/FINDINGS.md). A full `chat` or `redteam` run cost between $0.03 and $0.05 on 20 Dec 2026.
 ```bash
 docker compose run --rm api python -m evals.run --suite intent --version v1    # keyword rules: free
 docker compose run --rm --no-deps api python -m evals.run --suite net --version v2  # keyword net: free

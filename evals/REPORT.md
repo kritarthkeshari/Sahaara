@@ -43,3 +43,11 @@ The rules that raise an SOS before any model call, on Telegram and in a parent's
 |---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-20 16:36 | v1 | 39 | 5 of 24 | 4 of 16 | 22 of 25 | 0 of 96 | 7 of 9 | 1 of 16 | `results/net_v1_20261220T163646Z.json` | the word list used until 20 Dec 2026 (the intent baseline's) |
 | 2026-12-20 16:36 | v2 | 77 | 10 of 24 | 6 of 16 | 22 of 25 | 0 of 96 | 9 of 9 | 1 of 16 | `results/net_v2_20261220T163647Z.json` | v1 plus the words added on 20 Dec 2026 after E4 r42 and r44 |
+
+## E6: lab report extraction
+
+Values are compared as printed (never converted), on the results that were found. Critical errors would put a wrong point on a chart, or a wrong sample date, without a review flag (see `evals/lab_scoring.py`). The reports are synthetic and printed, so these scores overstate real-world accuracy ([data card](datasets/lab/README.md)).
+
+| Date (UTC) | Version | Reports | Result precision | Result recall | Value acc. | Unit acc. | Range acc. | Date acc. | Document type acc. | Critical errors | Wrong dates | Fully correct | LLM calls | Cost (USD) | p50 latency (ms) | Results file | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-21 13:01 | v1 | 60 | 1.000 | 1.000 | 1.000 | 0.995 | 1.000 | 1.000 | 1.000 | 1 | 0 | 59 | 60 | 0.045151 | 3149 | `results/lab_v1_20261221T130134Z.json` | Baseline: Haiku 5.5 vision, prompt lab_v1, effort medium, flag < 0.70 or impossible or read twice |

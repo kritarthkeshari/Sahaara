@@ -255,3 +255,35 @@ Held-out results by language, from the rows of the same files: emergencies caugh
 ### Next (to measure, not claim)
 - Run the held-out messages through intent v2 (the net, then Haiku, as on Telegram) to see how many would get an SOS with the model behind the net. It calls the model, so it costs credits.
 - Net v3 with the word-form gaps above, measured on new held-out messages written before the change.
+
+## E6 lab reports, v1: Haiku 5.5 vision, prompt lab_v1 (21 Dec 2026)
+
+**Run:** 60 synthetic reports (55 lab reports with 196 tracked values, 5 other documents), one call each, effort medium. Review flags: confidence below 0.70, a value impossible for the test, or a test read twice.
+
+| Metric | v1 |
+|---|---|
+| Result precision / recall | 1.000 / 1.000 |
+| Value / unit / range accuracy (on the results found) | 1.000 / 0.995 / 1.000 |
+| Sample date accuracy (lab reports) | 1.000 |
+| Document type accuracy | 1.000 (all 5 other documents recognised; no values taken from them) |
+| Critical errors | 1 (a wrong unit, not flagged) |
+| Fully correct reports | 59 of 60 |
+| Values flagged for review | 0 |
+
+**Cost and speed** (from the run): 60 calls, 0 failed, **$0.045151** in total (224,040 input and 45,493 output tokens), about **$0.00075 per report**. Latency **p50 3,149 ms, p95 10,787 ms**.
+
+### The one failure
+- **lab-006 (hospital layout, phone photo):** TSH 9.86 was read with its unit as `ulU/mL`, a lowercase L where the report prints a capital I (`uIU/mL`). The value and range were right, and the model's confidence was 0.80, so nothing flagged it. The scorer counts it as critical because the unit is wrong and unflagged. In the app the effect is milder than a wrong point: `ulU/mL` is not one of TSH's chart-unit spellings, so the approved value would be listed as "another unit" and left off the chart, unless the earner corrects the unit on the review screen.
+
+### What the run does and doesn't show
+- Every trap the dataset was built with was handled: estimated average glucose, HbA1c in mmol/mol, BUN, urine sugar, T3/T4 and VLDL were never mapped to a tracked test; values printed as "< 8.0" came back as null; mmol/L sugars were copied as printed, not converted; a report date alone gave no sample date; day-first dates with a day of 12 or less were read the Indian way.
+- The review flags never fired (0 of 196 values flagged). With no wrong values, this run says nothing about whether the flags would catch them.
+
+### Honest caveats
+- **The prompt and the dataset come from the same rule list.** The same author wrote the labelling rules, the generator that applies them, and the prompt that tells the model about each trap. A near-perfect score here mostly shows the model follows instructions on clean printed pages; it is not evidence about real reports.
+- The reports are synthetic, typed text in three layouts. Real lab reports have far more layouts, real photo damage and handwriting. The data card says the same: these scores overstate real-world accuracy.
+- 60 reports and one run: enough to find gross failures, not to give a precise rate.
+
+### What a v2 could change (to measure, not claim)
+- The one failure is a look-alike character in a unit. A code fix (treating `l` and `I` as the same in the unit check) would be cheaper than a prompt change, but it also needs a test case, and it would change what the scorer counts, so it would be logged as its own feedback loop.
+- A harder set matters more than a v2 prompt: real anonymised reports from the pilot (kept outside the repo), or synthetic ones with handwritten values and more layouts, so that the review flags are actually tested.

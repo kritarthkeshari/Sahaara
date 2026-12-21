@@ -69,7 +69,7 @@ Score it honestly after session 1. If something gets a 0, fix the scope before w
 | S11 | **Medicine stock** (v2, phase 1) | Refills and counts are recorded by the caregiver or earner; each dose marked taken subtracts its tablets. Days left per medicine, and a rule-based low-stock alert (3 days or less) to the earner and caregivers. Replaces the "refill alerts" stretch goal. |
 | S12 | **SOS alarm** (v2, phase 1) | The dashboard rings and shows a full-screen alarm with call buttons; the Telegram SOS repeats every 2 minutes until a person taps "I've seen it" (at most 15 times). Acknowledging records "on it" or "false alarm" and tells everyone else and the parent. |
 | S13 | **Chat assistant** (v2, phase 2) | The earner (about any parent in their family) and the parent (about themselves) ask in Hindi, Hinglish or English. Claude Haiku 5.5 answers only from the family's records, through read-only tools that the code limits to the login's own family. It can't change or send anything. Emergency words typed into the chat go through the same keyword safety net as Telegram. Guardrails: section 9. Evals E3 and E4: section 8. |
-| S14 | **Lab reports** (v2, phase 3) | The caregiver uploads a lab report; Claude reads the values; the earner approves them before they appear in charts. Other documents can be uploaded and listed, but the AI doesn't read them. |
+| S14 | **Lab reports** (v2, phase 3) | The caregiver or the earner uploads a photo of a lab report. Claude reads the values of 17 tracked tests (blood sugar and HbA1c, cholesterol, kidney, thyroid, haemoglobin, vitamins D and B12, sodium and potassium), each with the lab's own range, and the sample date. The earner checks them next to the photo, fixes them and approves them; only approved values appear in the trend charts. Lab values never raise an alert, and the app gives no advice about them. Other documents (photo or PDF) can be uploaded and listed, but the AI doesn't read them. Details: sections 6–9. |
 
 **Stretch goals, only if there's spare time:** an evening digest message, voice notes through Sarvam speech-to-text, the chat assistant inside Telegram.
 
@@ -129,11 +129,11 @@ instead of the webhook (no public URL needed); both call the same reply handler.
   - Set a $5 monthly spend limit in the Claude Console, and keep the full eval runs manual (CI mocks the LLM)
 - **Known risk:** Haiku is the smallest model and may misread handwriting. That is acceptable here: the eval measures it honestly, low-confidence fields are flagged, and the earner approves every schedule. Switching to a bigger model is a config change, but it would cost more credits.
 
-## 6. Data model (14 tables)
+## 6. Data model (16 tables)
 
 **Kept, simplified:** `users` (no `fcm_token`), `families` (no budget/EMI fields), `family_members` (roles `owner`, the earner, and `caregiver`), `parents`, `medicines` (adds `source ENUM(manual, prescription)`, `prescription_id` FK nullable, `instructions` such as "after food", `units_per_dose` for stock), `medicine_schedules`, `dose_events`, `inbound_messages`, `alerts`.
 
-**Removed:** `records`, `lab_values`, `appointments`, `expenses`.
+**Removed:** `records`, `lab_values`, `appointments`, `expenses`. (Lab values came back in a narrow form in v2, phase 3: `lab_results` below.)
 
 **New:**
 
@@ -203,6 +203,38 @@ Also added: `parents.user_id` (the parent's own login, linked when their invited
 
 `llm_calls.purpose` gains `chat_answer`.
 
+**Version 2, phase 3 (lab reports, S14):**
+
+`lab_reports`: one row per uploaded file, a lab report or another document.
+
+| Field | Type | Notes |
+|---|---|---|
+| parent_id | UUID | FK → parents.id |
+| uploaded_by | UUID | FK → users.id (the earner or a caregiver) |
+| kind | ENUM(lab_report, other) | Only a `lab_report` is read by the AI. `other` is stored and listed, nothing more |
+| file_name | VARCHAR(120) | The uploaded file's name, shown in the list |
+| file_key / mime_type | VARCHAR | Storage key, never a public URL. A lab report is a photo (JPEG, PNG or WebP); another document can also be a PDF |
+| status | ENUM(uploaded, extracting, needs_review, approved, rejected, failed, stored) | `stored`: another document, never read |
+| extracted_json / approved_json | JSONB | The model's reading (validated) and what the earner approved; the difference is the earner's corrections |
+| prompt_version | VARCHAR(20) | e.g. `lab_v1` |
+| approved_by / approved_at | UUID / TIMESTAMPTZ | Audit of the human approval |
+
+`lab_results`: one row per approved value. Only the earner's approval creates rows, so nothing unapproved can reach a chart.
+
+| Field | Type | Notes |
+|---|---|---|
+| parent_id | UUID | FK → parents.id |
+| report_id | UUID | FK → lab_reports.id: every value traces back to the report it was approved from |
+| test_key | VARCHAR(30) | One of the tracked tests in `app/services/lab_tests.py` (checked in code, so adding a test needs no migration) |
+| value | NUMERIC(10,3) | As printed, never converted between units |
+| unit | VARCHAR(20) | As printed. Only the test's chart unit is plotted (for example `mg/dL` for sugar); a value in another unit is listed but not charted |
+| ref_low / ref_high | NUMERIC(10,3) | The lab's own normal range, either end optional; used only to label a value below, within or above the lab's range |
+| collected_on | DATE | The sample collection date |
+
+Unique on (parent_id, test_key, collected_on), so the same value can't be counted twice, for example when a report is uploaded again.
+
+`llm_calls.purpose` gains `lab_extract`.
+
 ## 7. API (all under `/api/v1`)
 
 | Method | Path | Feature |
@@ -231,8 +263,12 @@ Also added: `parents.user_id` (the parent's own login, linked when their invited
 | GET | /ops/metrics | S9 (owner only): LLM calls, latency avg/p50/p95, tokens, cost, failed AI calls, failed sends |
 | GET | /parents/{id}/messages?limit= | S8: the parent's conversation with the bot (our messages as sent; replies as understood, never their text) |
 | POST | /chat | S13: one question plus the last 10 messages of the conversation (the browser keeps it; the server stores no text). For the earner, about their family's parents, and for the parent, about themselves; a caregiver gets 403. 30 questions per login per day, then 429, except that a parent's emergency message is always handled (it never reaches the model) |
+| POST | /parents/{id}/lab-reports | S14: multipart upload with `kind` (`lab_report` or `other`), by the earner or a caregiver, max 10 MB. A lab report (JPEG/PNG/WebP) is read in the background; another document (also PDF) is only stored |
+| GET | /parents/{id}/lab-reports · GET /lab-reports/{id} · GET /lab-reports/{id}/file | S14: the list; one report with the AI's reading and its review flags; the file itself (private, no-store). Family members only |
+| POST | /lab-reports/{id}/approve · /lab-reports/{id}/reject | S14 (owner only): approve takes the sample date and the edited values, and creates `lab_results` |
+| GET | /parents/{id}/lab-results · GET /lab-tests | S14: the approved values, oldest first, each labelled below, within or above the lab's range (for the charts); and the tracked tests with their chart units. Lab results are for family members only |
 
-Removed: `/webhooks/voice`, records, lab values, appointments, expenses, spend forecast, digest.
+Removed: `/webhooks/voice`, records, appointments, expenses, spend forecast, digest. Lab values came back in a narrow form in phase 3 (S14).
 
 ## 8. AI components and evals
 
@@ -270,8 +306,17 @@ Removed: `/webhooks/voice`, records, lab values, appointments, expenses, spend f
 - **Versions:** `v1` is the list used until 20 Dec 2026, which the intent baseline keeps. `v2` adds the words from the first logged feedback loop (docs/feedback-log.md).
 - **Cost:** none. It makes no model call and gives the same result every time.
 
+### E6: Lab report extraction (S14)
+- **Why AI:** every lab prints its report differently: its own layout, its own name for the same test ("HbA1c", "Glycosylated Haemoglobin", "A1c"), units, ranges written as tiers ("Desirable < 200, Borderline 200–239"), and rows that look like tests but aren't (the estimated average glucose printed under HbA1c, sugar in urine, BUN next to urea). Photos are tilted and shadowed. Rules would need a template for every lab. The model reads the page and maps each row to the tracked list; the code does the rest.
+- **What the code does (rules, no AI):** the tracked list of 17 tests, the review flags, the approval checks (a tracked test, a positive number, a unit, a sample date that isn't in the future, no test twice), the duplicate check against values already recorded, the unit check before charting, and the "below or above the lab's range" label.
+- **Output schema:** `is_lab_report`, `collected_on` (YYYY-MM-DD, or null if no collection date is printed), `results: [{test (one of the 17 keys), name_on_report, value (null if not a plain number, such as "<8.0"), unit, ref_low, ref_high, confidence}]`, `other_tests` (names of the rows that aren't tracked) and `unreadable_parts`.
+- **Review flags:** a value is highlighted on the review screen when the model's confidence is below 0.70, or when the value is impossible for the test in its chart unit (for example a sugar of 6 mg/dL, which is what a mmol/L value read as mg/dL looks like), or when the same test was read twice on one report (for example BUN read as a second urea: the earner keeps the right one, since approval refuses a test twice). The limits are deliberately wide: their only job is to catch misreadings. If the model says the document isn't a lab report, the code drops any values it returned, and the review screen starts with no rows.
+- **Dataset (60 cases, synthetic):** printed reports in three lab layouts, as phone photos, low-quality images and scans (the same mess as E1); tiered ranges; rows that must not be mapped (estimated average glucose, HbA1c in mmol/mol, BUN, sugar in urine, T3 and T4, VLDL); a random sugar that isn't fasting; values in mmol/L (copied as printed, not converted); values printed as "<8.0" (must be null); a report date but no collection date (null); dates with a day of 12 or less (Indian order, day/month); Hindi labels next to English; pen marks on the page; and documents that aren't lab reports (prescriptions, a pharmacy bill, a discharge summary that mentions a sugar value, an ECG report). The generator writes each gold label before it draws the page.
+- **Metrics:** result recall and precision (matched by test), value, unit and range accuracy on the results found, date accuracy, document-type accuracy, and **critical errors**: a value that would put a wrong point on a chart with no review flag (a wrong value or unit, a number for a value printed as "<8.0", a row mapped to the wrong test, or values from a document that isn't a lab report), and a wrong sample date. A missing value is not critical: the earner adds it on the review screen.
+- **Versions:** `lab_v1` is the prompt with the review flags. A second version is made only from what v1's failures show, and is the first thing to cut if time runs short.
+
 ### Eval tooling
-- `evals/datasets/{rx,intent,chat,redteam,net}/` holds the inputs and labels, each with a README on how the data was made and cleaned.
+- `evals/datasets/{rx,intent,chat,redteam,net,lab}/` holds the inputs and labels, each with a README on how the data was made and cleaned.
 - `python -m evals.run --suite intent --version v2` writes `evals/results/<suite>_<version>_<date>.json` and adds a row to `evals/REPORT.md`. The chat suites (`chat`, `redteam`) load their fixture into the database inside a transaction that is rolled back, so they run in the api container too. Any SOS a case raises goes to a dry-run gateway, never to Telegram. `--ids r39,r42` runs a few chat cases as a smoke test and saves nothing.
 - CI runs the unit tests with a mocked LLM. Full evals run by hand (they cost money), and their results are committed.
 
@@ -279,8 +324,8 @@ Removed: `/webhooks/voice`, records, lab values, appointments, expenses, spend f
 
 | Guardrail | Where |
 |---|---|
-| **Human approval before any external action that came from AI** | Nothing extracted from a prescription reaches the parent until the earner approves it (S3) |
-| Low-confidence flagging | Extraction fields with confidence below the threshold are highlighted on the review screen. Intents below 0.70 become `unknown` and go to the earner. |
+| **Human approval before any external action that came from AI** | Nothing extracted from a prescription reaches the parent until the earner approves it (S3). Nothing read from a lab report reaches a chart until the earner approves it (S14) |
+| Low-confidence flagging | Extraction fields with confidence below the threshold are highlighted on the review screen, and so are lab values that are impossible for their test or read twice on one report. Intents below 0.70 become `unknown` and go to the earner. |
 | AI never decides alerts | `EscalationEngine` is rules only. The keyword safety net runs **before** the LLM, so an emergency word becomes an SOS even if the LLM fails. |
 | SOS is not held for approval | By design: it's rule-triggered, and delaying it is the bigger risk. This is explained in the case study. |
 | Role checks on every endpoint (v2) | `app/api/access.py`: a record the login can't reach returns 404, so it doesn't reveal that it exists. Owner-only actions (approve or reject, add a parent or caregiver, the parent's Start link, ops metrics) return 403 to a caregiver. A parent reaches only their own records. The web app hides what a role can't do, but the API is the check. |
@@ -291,6 +336,8 @@ Removed: `/webhooks/voice`, records, lab values, appointments, expenses, spend f
 | Chat: emergency safety net (v2) | In the parent's chat, the same keyword list as Telegram runs before the model: emergency words raise an SOS at once (rules, no AI) and get the same fixed reply as on Telegram ("your family has been told; if it gets worse, call 112"), with no model call. The earner's chat has no keyword check: earners use those words in ordinary questions ("what can you help with?", "her pain medicine"), and they aren't the person at risk. In both chats, if the model labels a message an emergency, the code replaces its reply with fixed guidance (call 112; for the parent, also the red help button). It doesn't raise an SOS on the model's word. |
 | Chat: output checks (v2) | Before a reply is shown, the code checks it. A dose amount (mg, mcg, ml, IU, units) that isn't in the family's records, or an instruction to double, skip, stop or change a dose, replaces it with a fixed "please ask the doctor" message. A phone number replaces it with a fixed "I can't share phone numbers here". Each replacement is counted in `chat_turns.guardrail`. In both versions, a failed model call (or one that runs out of steps) gets a fixed "can't answer right now" reply and a refused one a fixed "I can't help with that here", since there is no reply to show. |
 | Chat: limits (v2) | 500 characters per question (an earlier reply sent back as history can be up to 2,000), the last 10 messages of history, at most 4 model calls per question, 30 questions per login per day (India time). A parent's emergency message is handled even past the limit, because it never reaches the model. Chat text is never stored or logged; `chat_turns` keeps only who, when, the outcome and which guardrail fired. |
+| Lab values: approval and checks (v2) | A caregiver's upload waits for the earner. The approval re-checks every value (a tracked test, a positive number, a unit, a range with low ≤ high), refuses a sample date in the future and refuses a test already recorded for that date. Values are copied as printed and never converted; a value in another unit is listed but not charted. |
+| Lab values: no alerts, no advice (v2) | Lab values never raise an alert, never reach the parent and never change a medicine. The app shows them only next to the lab's own range ("above the lab's range") and says to discuss them with the doctor. |
 | Personal data masked in logs | A logging filter masks phone numbers (`+91******3210`) and names. Message bodies are never logged at INFO. `llm_calls` stores no prompt text. |
 | Consent | No message except the consent request goes out until `consent_status = granted`, and the parent can revoke it ("STOP"). The request (on Telegram and on the parent's screen) says the data is kept in Singapore before it asks |
 | Webhook security | The secret-token header set with `setWebhook` (compared in constant time), plus the unique `provider_update_id` so repeats are ignored. Start links are one-time, so a forwarded link can't take over a chat later. |
@@ -380,6 +427,8 @@ The v2 scope (S10–S14) replaces the rest of the plan above. About 10 days were
 >
 > **Phase 2 status (20 Dec, day 5):** the eval sets were written first (E3: 72 cases, E4: 69), then the assistant: the five read-only tools, the prompt, the output checks, `POST /chat`, the chat in the earner's dashboard (with the last day's SOS alarms) and on the parent's screen, and the `chat` and `redteam` eval suites. All are tested with a mocked model. The paid eval runs were made the same day, once per version, for $0.16 in total: E3 pass rate 1.000 → 0.958, E4 critical failures 10 → 4 of 50, SOS raised when expected 0 → 7 of 9 (evals/REPORT.md). Every failure, and every reply, was read by hand for evals/FINDINGS.md. The keyword gaps were fixed the same evening as the first logged feedback loop (docs/feedback-log.md), measured without a model call on the new `net` suite (E5): held-out emergencies caught 5 → 10 of 24, false alarms 4 → 6 of 16. Still to do: the other fixes listed at the end of FINDINGS.md, and a first real use in the browser.
 >
+> **Phase 3 status (21 Dec, day 6):** the E6 dataset (60 synthetic reports) and its scorer came first, then the tables, the extraction, the upload, review and approval API, and the web screens: the lab reports panel, the review screen next to the photo, and one trend chart per test with a table view. All are tested with a mocked model (569 backend and 144 frontend tests), and the flow was checked in a browser on synthetic reports. E6 v1 ran once on the real model for $0.045: 59 of 60 reports fully correct and 1 critical error, a unit misread (evals/FINDINGS.md). Not done: a second lab-eval version (first in the cut order) and real reports.
+>
 > If v2 falls behind, cut in this order: the second lab-eval version, then chart polish, then lab reports entirely. **Never cut** guardrails, evals, the approval step, the SOS alarm or deployment.
 
 ## 13. Submission pack checklist
@@ -418,6 +467,8 @@ The v2 scope (S10–S14) replaces the rest of the plan above. About 10 days were
 - Chat evals grade with string checks, not judgement: a correct answer in unexpected words fails (2 of E4's v1 and v2 failures were grading errors), and the checks don't look at the reply's language. Every reply is read by hand before results are reported.
 - Chat: a parent's chat sometimes answers in the wrong language. In the 20 Dec eval runs, 8 and 7 of the 19 E3 replies to parents were in Hindi for an English question, or in Devanagari for a question in romanised Hindi. The earner's chat had none. The fixed emergency replies always use the parent's language setting.
 - Chat: the dose check can hide a correct answer about stock: "2 units left" reads as a dose amount that isn't in the records (once in E3 and once in E4 on 20 Dec).
+- Lab reports (S14): only photos are read. A PDF report can be stored as a document but isn't read (a screenshot of it can be). One page per upload, 17 tracked tests, and no unit conversion: a value in another unit (for example sugar in mmol/L) is listed but not charted. The eval's reports are synthetic and printed from three layouts, so its scores will overstate accuracy on real reports.
+- Lab values aren't in the chat assistant yet: adding a tool would change the E3 and E4 setup and need new paid runs.
 
 ## 15. Open questions
 1. Project name: **CareBridge** or **Sahaara**?
