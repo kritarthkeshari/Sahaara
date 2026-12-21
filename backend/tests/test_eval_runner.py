@@ -170,6 +170,73 @@ def test_run_rx_scores_every_case_with_a_fake_extractor(monkeypatch):
     assert {LlmCallStatus.ok, LlmPurpose.rx_extract}  # enums importable for the record
 
 
+def test_lab_runs_get_their_own_table(tmp_path, monkeypatch):
+    from evals import lab_scoring
+
+    monkeypatch.setattr(runner, "REPORT", tmp_path / "REPORT.md")
+    monkeypatch.setattr(runner, "RESULTS_DIR", tmp_path)
+    gold = {"is_lab_report": False, "collected_on": None, "results": [], "untracked": []}
+    metrics, _ = lab_scoring.score([{"gold": gold, "tags": []}],
+                                   [{"is_lab_report": False, "collected_on": None,
+                                     "results": [], "other_tests": [],
+                                     "unreadable_parts": []}])
+    metrics["llm"] = runner.llm_stats([])
+    save_run(tmp_path, "lab", "v1", "20261220T090000Z", metrics, "baseline")
+
+    runner.write_report()
+
+    report = (tmp_path / "REPORT.md").read_text(encoding="utf8")
+    lab_section = report.split("## E6: lab report extraction")[1]
+    assert "| 2026-12-20 09:00 | v1 | 1 | 0.000 | 0.000 | 0.000 |" in lab_section
+    assert lab_section.rstrip().endswith(
+        "| 1 | 0 | 0.000000 | n/a | `results/lab_v1_20261220T090000Z.json` | baseline |")
+    assert "lab_v1_" not in report.split("## E6: lab report extraction")[0]
+
+
+def test_lab_v1_refuses_to_run_without_an_api_key(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    with pytest.raises(SystemExit, match="ANTHROPIC_API_KEY"):
+        runner.get_lab_extractor("v1")
+
+
+def test_unknown_lab_version_is_rejected(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+    with pytest.raises(SystemExit):
+        runner.get_lab_extractor("v99")
+
+
+def test_run_lab_scores_every_case_with_a_fake_extractor(monkeypatch):
+    # The whole lab pipeline (load images, extract, score) without calling Claude:
+    # the fake "reads" each report perfectly by returning its gold label.
+    from app.services.lab_extraction import LabExtraction
+
+    gold_by_image = {}
+    for c in runner.load_cases("lab"):
+        image = (runner.EVALS_DIR / "datasets" / "lab" / c["image"]).read_bytes()
+        gold_by_image[image] = c["gold"]
+
+    def perfect_reader(image, media_type):
+        gold = gold_by_image[image]
+        parsed = LabExtraction(
+            is_lab_report=gold["is_lab_report"], collected_on=gold["collected_on"],
+            results=[{**r, "name_on_report": r["test"], "confidence": 0.95}
+                     for r in gold["results"]],
+            other_tests=gold["untracked"], unreadable_parts=[])
+        return parsed, record(500, "0.001")
+
+    monkeypatch.setattr(runner, "get_lab_extractor", lambda version: perfect_reader)
+
+    metrics, rows = runner.run_lab("v1")
+
+    assert metrics["n"] == len(rows) >= 50
+    assert metrics["result_precision"] == metrics["result_recall"] == 1.0
+    assert metrics["value_accuracy"] == metrics["date_accuracy"] == 1.0
+    assert metrics["critical_errors"] == 0
+    assert metrics["fully_correct_reports"] == metrics["n"]
+    assert metrics["llm"]["llm_calls"] == metrics["n"]
+
+
 def test_v2_refuses_to_run_without_an_api_key(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
 
@@ -227,6 +294,12 @@ def test_saved_results_files_match_the_report():
                 s = m["by_source"][source]
                 assert cells[3 + 2 * i] == f"{s['caught']} of {s['emergencies']}"
                 assert cells[4 + 2 * i] == f"{s['false_alarms']} of {s['ordinary']}"
+            continue
+        if saved["suite"] == "lab":
+            # E6's table: version, reports, precision, recall, ..., critical errors.
+            assert cells[1] == saved["version"] and int(cells[2]) == m["n"]
+            assert f"{m['result_recall']:.3f}" == cells[4]
+            assert int(cells[10]) == m["critical_errors"]
             continue
         assert cells[1] == saved["suite"] and cells[2] == saved["version"]
         assert int(cells[3]) == m["n"]

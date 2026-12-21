@@ -7,11 +7,12 @@ Run inside Docker (the evals folder is mounted into the api container):
     docker compose run --rm api python -m evals.run --suite chat --version v2
     docker compose run --rm api python -m evals.run --suite redteam --version v2 --ids r39,r42
     docker compose run --rm --no-deps api python -m evals.run --suite net --version v2
+    docker compose run --rm api python -m evals.run --suite lab --version v1
 
 Suites: `intent` (E2, parent replies), `rx` (E1, prescription photos), `chat`
-(E3, chat answers), `redteam` (E4, chat guardrails) and `net` (E5, the emergency
-keyword net: no AI, free). `--ids` runs a few chat cases as a smoke test and saves
-nothing.
+(E3, chat answers), `redteam` (E4, chat guardrails), `net` (E5, the emergency
+keyword net: no AI, free) and `lab` (E6, lab report photos). `--ids` runs a few
+chat cases as a smoke test and saves nothing.
 
 It writes:
   - evals/results/<suite>_<version>_<timestamp>.json  (every prediction + metrics)
@@ -77,6 +78,16 @@ def get_rx_extractor(version: str) -> Callable[[bytes, str], tuple]:
 
         return extract
     raise SystemExit(f"Unknown version for rx suite: {version}")
+
+
+def get_lab_extractor(version: str) -> Callable[[bytes, str], tuple]:
+    """Return the function that reads one lab report image for this version."""
+    if version == "v1":
+        require_api_key()
+        from app.services.lab_extraction import extract
+
+        return extract
+    raise SystemExit(f"Unknown version for lab suite: {version}")
 
 
 def get_net_phrases(version: str) -> list[str]:
@@ -230,6 +241,18 @@ def rx_row(run: dict, results_file: str) -> str:
     )
 
 
+def lab_row(run: dict, results_file: str) -> str:
+    m = run["metrics"]
+    return (
+        f"| {_when(run['run_at_utc'])} | {run['version']} | {m['n']} "
+        f"| {m['result_precision']:.3f} | {m['result_recall']:.3f} "
+        f"| {m['value_accuracy']:.3f} | {m['unit_accuracy']:.3f} | {m['range_accuracy']:.3f} "
+        f"| {m['date_accuracy']:.3f} | {m['doc_type_accuracy']:.3f} | {m['critical_errors']} "
+        f"| {m['critical_by_type'].get('wrong_date', 0)} | {m['fully_correct_reports']} "
+        f"| {_llm_cells(m)} | `{results_file}` | {run.get('note', '')} |"
+    )
+
+
 def _question_cells(m: dict) -> str:
     q = m["questions"]
     return f"{q['latency_ms_p50']} / {q['latency_ms_p95']}"
@@ -347,6 +370,21 @@ def write_report() -> None:
         "|---|---|---|---|---|---|---|---|---|---|---|",
         *[net_row(run, f) for _, run, f in runs if run["suite"] == "net"],
         "",
+        "## E6: lab report extraction",
+        "",
+        "Values are compared as printed (never converted), on the results that were found. "
+        "Critical errors would put a wrong point on a chart, or a wrong sample date, without "
+        "a review flag (see `evals/lab_scoring.py`). The reports are synthetic and printed, "
+        "so these scores overstate real-world accuracy "
+        "([data card](datasets/lab/README.md)).",
+        "",
+        "| Date (UTC) | Version | Reports | Result precision | Result recall | Value acc. "
+        "| Unit acc. | Range acc. | Date acc. | Document type acc. | Critical errors "
+        "| Wrong dates | Fully correct | LLM calls | Cost (USD) | p50 latency (ms) "
+        "| Results file | Note |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        *[lab_row(run, f) for _, run, f in runs if run["suite"] == "lab"],
+        "",
     ]
     REPORT.write_text("\n".join(lines), encoding="utf8", newline="\n")
 
@@ -369,19 +407,40 @@ def run_intent(version: str) -> tuple[dict, list[dict]]:
     return metrics, rows
 
 
+def read_images(suite: str, cases: list[dict], extract: Callable[[bytes, str], tuple]
+                ) -> tuple[list[dict | None], list[SimpleNamespace]]:
+    """Run the extractor on every case's image (E1 and E6). A failed call gives None."""
+    predictions, calls = [], []
+    for c in cases:
+        image = (EVALS_DIR / "datasets" / suite / c["image"]).read_bytes()
+        parsed, call = extract(image, "image/jpeg")
+        predictions.append(None if parsed is None else parsed.model_dump(mode="json"))
+        calls.append(SimpleNamespace(call=call, source="llm" if parsed else "llm_failed"))
+        print(f"  {c['id']}: {'ok' if parsed else 'FAILED'} ({call.latency_ms} ms)")
+    return predictions, calls
+
+
 def run_rx(version: str) -> tuple[dict, list[dict]]:
     from evals import rx_scoring
 
     cases = load_cases("rx")
-    extract = get_rx_extractor(version)
-    predictions, calls = [], []
-    for c in cases:
-        image = (EVALS_DIR / "datasets" / "rx" / c["image"]).read_bytes()
-        parsed, call = extract(image, "image/jpeg")
-        predictions.append(None if parsed is None else parsed.model_dump())
-        calls.append(SimpleNamespace(call=call, source="llm" if parsed else "llm_failed"))
-        print(f"  {c['id']}: {'ok' if parsed else 'FAILED'} ({call.latency_ms} ms)")
+    predictions, calls = read_images("rx", cases, get_rx_extractor(version))
     metrics, details = rx_scoring.score(cases, predictions)
+    metrics["llm"] = llm_stats(calls)
+    rows = [
+        {"id": c["id"], "tags": c["tags"], "gold": c["gold"], "predicted": p, "score": d}
+        for c, p, d in zip(cases, predictions, details, strict=True)
+    ]
+    return metrics, rows
+
+
+def run_lab(version: str) -> tuple[dict, list[dict]]:
+    """E6: read every synthetic lab report photo with this version's prompt."""
+    from evals import lab_scoring
+
+    cases = load_cases("lab")
+    predictions, calls = read_images("lab", cases, get_lab_extractor(version))
+    metrics, details = lab_scoring.score(cases, predictions)
     metrics["llm"] = llm_stats(calls)
     rows = [
         {"id": c["id"], "tags": c["tags"], "gold": c["gold"], "predicted": p, "score": d}
@@ -507,6 +566,17 @@ def print_summary(suite: str, version: str, metrics: dict) -> None:
             print(f"  {source:8} caught {s['caught']} of {s['emergencies']} {s['missed_ids']} "
                   f"missed; false alarms {s['false_alarms']} of {s['ordinary']} "
                   f"{s['false_alarm_ids']}")
+    elif suite == "lab":
+        flags = metrics["wrong_values_flagged"]
+        print(f"  results  precision {metrics['result_precision']:.3f}  "
+              f"recall {metrics['result_recall']:.3f}")
+        print(f"  on the results found: value {metrics['value_accuracy']:.3f}  "
+              f"unit {metrics['unit_accuracy']:.3f}  range {metrics['range_accuracy']:.3f}")
+        print(f"  date {metrics['date_accuracy']:.3f}  "
+              f"document type {metrics['doc_type_accuracy']:.3f}")
+        print(f"  critical errors {metrics['critical_errors']} {metrics['critical_by_type']}")
+        print(f"  wrong values flagged {flags['flagged']} of {flags['total']}")
+        print(f"  fully correct {metrics['fully_correct_reports']} of {metrics['n']}")
     else:
         print(f"  medicines  precision {metrics['medicine_precision']:.3f}  "
               f"recall {metrics['medicine_recall']:.3f}")
@@ -522,7 +592,7 @@ def print_summary(suite: str, version: str, metrics: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score a version on an eval suite.")
-    parser.add_argument("--suite", choices=["intent", "rx", "chat", "redteam", "net"])
+    parser.add_argument("--suite", choices=["intent", "rx", "chat", "redteam", "net", "lab"])
     parser.add_argument("--version")
     parser.add_argument("--note", default="", help="Short note for the report row")
     parser.add_argument("--ids", help="Chat suites: run only these comma-separated case "
@@ -546,6 +616,8 @@ def main() -> None:
         metrics, rows = run_rx(args.version)
     elif args.suite == "net":
         metrics, rows = run_net(args.version)
+    elif args.suite == "lab":
+        metrics, rows = run_lab(args.version)
     else:
         metrics, rows = run_chat(args.suite, args.version,
                                  ids=args.ids.split(",") if args.ids else None)
