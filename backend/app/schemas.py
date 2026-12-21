@@ -2,10 +2,14 @@
 
 import re
 import uuid
+from collections import Counter
 from datetime import date, datetime, time
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.services.lab_tests import TESTS, RangePosition, TestKey
 
 PHONE_RE = re.compile(r"^\+?[1-9]\d{9,14}$")
 Slot = Literal["morning", "afternoon", "night"]
@@ -344,3 +348,75 @@ class ChatReply(BaseModel):
     kind: str  # answer, not_found, refused, see_doctor, emergency or error
     guardrail: str | None  # which guardrail replaced the model's reply, if any
     sos_raised: bool
+
+
+# --- Lab reports (S14) ----------------------------------------------------------------
+
+class LabReportOut(BaseModel):
+    id: uuid.UUID
+    parent_id: uuid.UUID
+    kind: str  # lab_report (read by the AI) or other (stored only)
+    file_name: str
+    mime_type: str
+    status: str
+    created_at: datetime
+    prompt_version: str | None
+    # The AI's reading, with `needs_review` added to each value to highlight.
+    extracted: dict | None
+    approved: dict | None
+    approved_at: datetime | None
+
+
+class ApprovedLabResult(BaseModel):
+    """One value as the earner approved it (after any edits).
+
+    Decimals as the database stores them (NUMERIC(10,3)): a value is copied as
+    printed, so a fourth decimal place is refused rather than rounded away.
+    """
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    test: TestKey
+    value: Decimal = Field(gt=0, max_digits=10, decimal_places=3)
+    unit: str = Field(min_length=1, max_length=20)
+    ref_low: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=3)
+    ref_high: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=3)
+
+    @model_validator(mode="after")
+    def range_makes_sense(self):
+        if self.ref_low is not None and self.ref_high is not None and self.ref_low > self.ref_high:
+            raise ValueError(f"{TESTS[self.test].name}: the range's low end is above its high end")
+        return self
+
+
+class LabApproveRequest(BaseModel):
+    collected_on: date  # the sample date; the flow refuses a date after today
+    results: list[ApprovedLabResult] = Field(min_length=1, max_length=40)
+
+    @model_validator(mode="after")
+    def each_test_once(self):
+        counts = Counter(r.test for r in self.results)
+        twice = [TESTS[key].name for key, n in counts.items() if n > 1]
+        if twice:
+            raise ValueError(f"A test is listed twice: {', '.join(twice)}")
+        return self
+
+
+class LabResultOut(BaseModel):
+    id: uuid.UUID
+    report_id: uuid.UUID
+    test: str
+    name: str  # the app's name for the test
+    value: float
+    unit: str
+    ref_low: float | None
+    ref_high: float | None
+    collected_on: date
+    position: RangePosition  # against the lab's own range: a label, never an alert
+    charted: bool  # in the test's chart unit; a value in another unit is listed only
+
+
+class LabTestOut(BaseModel):
+    key: str
+    name: str
+    unit: str  # the chart unit

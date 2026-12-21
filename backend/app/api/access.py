@@ -7,8 +7,8 @@ Three levels, chosen per route (v2 scope, S10):
   allow_self=True  members, and also the parent themselves (their own doses,
                    medicines, stock and the help button), nothing of anyone else
 
-A parent (or prescription, dose, medicine) the login can't reach returns 404,
-not 403, so the API never confirms that someone else's record exists.
+A parent (or prescription, dose, medicine, lab report) the login can't reach
+returns 404, not 403, so the API never confirms that someone else's record exists.
 """
 
 import uuid
@@ -17,7 +17,16 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import DoseEvent, FamilyMember, Medicine, MemberRole, Parent, Prescription, User
+from app.models import (
+    DoseEvent,
+    FamilyMember,
+    LabReport,
+    Medicine,
+    MemberRole,
+    Parent,
+    Prescription,
+    User,
+)
 
 
 def membership(db: Session, user: User, family_id: uuid.UUID) -> FamilyMember | None:
@@ -99,3 +108,16 @@ def require_medicine(db: Session, user: User, medicine_id: uuid.UUID) -> tuple[M
     except HTTPException as exc:
         raise _renamed_404(exc, "Medicine") from exc
     return medicine, parent
+
+
+def require_lab_report(db: Session, user: User, report_id: uuid.UUID, owner: bool = False
+                       ) -> tuple[LabReport, Parent]:
+    """Members only (the parent's own login doesn't see lab reports); owner=True to approve."""
+    report = db.get(LabReport, report_id)
+    if report is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Lab report not found")
+    try:
+        parent = require_parent(db, user, report.parent_id, owner=owner)
+    except HTTPException as exc:
+        raise _renamed_404(exc, "Lab report") from exc
+    return report, parent
