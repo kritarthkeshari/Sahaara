@@ -21,6 +21,7 @@ class LlmPurpose(enum.StrEnum):
     intent_classify = "intent_classify"
     rx_extract = "rx_extract"
     chat_answer = "chat_answer"  # one step of the chat assistant's tool loop (S13)
+    lab_extract = "lab_extract"  # reading one lab report photo (S14)
 
 
 class LlmCallStatus(enum.StrEnum):
@@ -53,5 +54,5 @@ class LlmCall(Base):
     error: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # Anthropic's request id, useful when reporting a problem to them.
     request_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    # The inbound message or prescription this call was about (no FK yet).
+    # The inbound message, prescription or lab report this call was about (no FK).
     related_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
