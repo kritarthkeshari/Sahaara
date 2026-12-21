@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { Medicine, Parent, Prescription } from "../types";
 import AdherenceChart from "./AdherenceChart";
+import LabReportsPanel from "./LabReportsPanel";
+import LabResults from "./LabResults";
 import MedicineList from "./MedicineList";
 import MessageLog from "./MessageLog";
 import StockPanel from "./StockPanel";
@@ -9,9 +11,10 @@ import TelegramConnect from "./TelegramConnect";
 import TodayDoses from "./TodayDoses";
 
 // One parent, for the earner and caregivers: today's doses (mark them taken),
-// the last 14 days, medicine stock, the Telegram conversation, prescriptions
-// and medicines. Both can upload a prescription; only the earner reviews and
-// approves what the AI read, and only the earner gets the parent's Start link.
+// the last 14 days, medicine stock, the Telegram conversation, prescriptions,
+// medicines, lab reports and lab results. Both can upload a prescription or a
+// lab report; only the earner reviews and approves what the AI read, and only
+// the earner gets the parent's Start link.
 
 const STATUS_TEXT: Record<Prescription["status"], string> = {
   uploaded: "Uploaded",
@@ -32,10 +35,11 @@ type Props = {
   parent: Parent;
   isOwner: boolean;
   onReview: (id: string) => void;
+  onReviewLab: (id: string) => void;
   onBack: () => void;
 };
 
-export default function ParentPage({ parent, isOwner, onReview, onBack }: Props) {
+export default function ParentPage({ parent, isOwner, onReview, onReviewLab, onBack }: Props) {
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [medicines, setMedicines] = useState<Medicine[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -131,6 +135,9 @@ export default function ParentPage({ parent, isOwner, onReview, onBack }: Props)
         <h3>Medicines</h3>
         <MedicineList medicines={medicines} />
       </div>
+
+      <LabReportsPanel parentId={parent.id} isOwner={isOwner} onReview={onReviewLab} />
+      <LabResults parentId={parent.id} />
     </section>
   );
 }

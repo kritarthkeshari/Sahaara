@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeFetch } from "../test/fakeFetch";
+import { LAB_TESTS } from "../test/labTests";
 import type { Family, Parent } from "../types";
 import FamilyHome from "./FamilyHome";
 
@@ -32,6 +33,9 @@ const PARENT_PAGE = {
   "GET /parents/p1/messages?limit=30": { body: [] },
   "GET /parents/p1/adherence?days=14": { body: [] },
   "GET /parents/p1/stock": { body: [] },
+  "GET /parents/p1/lab-reports": { body: [] },
+  "GET /parents/p1/lab-results": { body: [] },
+  "GET /lab-tests": { body: LAB_TESTS },
 };
 
 const METRICS = {

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeFetch } from "../test/fakeFetch";
+import { LAB_TESTS } from "../test/labTests";
 import type { Parent } from "../types";
 import ParentPage from "./ParentPage";
 
@@ -25,6 +26,9 @@ const PAGE = {
   "GET /parents/p1/messages?limit=30": { body: [] },
   "GET /parents/p1/adherence?days=14": { body: [] },
   "GET /parents/p1/stock": { body: [] },
+  "GET /parents/p1/lab-reports": { body: [] },
+  "GET /parents/p1/lab-results": { body: [] },
+  "GET /lab-tests": { body: LAB_TESTS },
   "GET /parents/p1/telegram-link": { body: { url: "https://t.me/b?start=p_x", connected: false } },
 };
 
@@ -33,7 +37,7 @@ test("prescriptions waiting for review get a Review button", async () => {
               "GET /parents/p1/prescriptions": { body: [rx("a", "needs_review"), rx("b", "approved")] } });
   const onReview = vi.fn();
 
-  render(<ParentPage parent={parent} isOwner onReview={onReview} onBack={() => {}} />);
+  render(<ParentPage parent={parent} isOwner onReview={onReview} onReviewLab={() => {}} onBack={() => {}} />);
 
   expect(await screen.findByText(/Waiting for your review/)).toBeTruthy();
   expect(screen.getAllByText("Review")).toHaveLength(1); // not for the approved one
@@ -46,7 +50,7 @@ test("a caregiver can upload but the earner reviews, and the Start link is the e
     const calls = fakeFetch({ ...PAGE,
                               "GET /parents/p1/prescriptions": { body: [rx("a", "needs_review")] } });
 
-    render(<ParentPage parent={parent} isOwner={false} onReview={() => {}} onBack={() => {}} />);
+    render(<ParentPage parent={parent} isOwner={false} onReview={() => {}} onReviewLab={() => {}} onBack={() => {}} />);
 
     expect(await screen.findByText(/Waiting for the earner to check it/)).toBeTruthy();
     expect(screen.queryByText("Review")).toBeNull();
@@ -58,7 +62,7 @@ test("choosing a photo uploads it as a form", async () => {
   const calls = fakeFetch({ ...PAGE,
                             "GET /parents/p1/prescriptions": { body: [] },
                             "POST /parents/p1/prescriptions": { status: 202, body: rx("c", "uploaded") } });
-  render(<ParentPage parent={parent} isOwner onReview={() => {}} onBack={() => {}} />);
+  render(<ParentPage parent={parent} isOwner onReview={() => {}} onReviewLab={() => {}} onBack={() => {}} />);
   await screen.findByText("No medicines yet.");
 
   const file = new File(["img"], "rx.jpg", { type: "image/jpeg" });
@@ -75,7 +79,7 @@ test("upload errors are shown", async () => {
   fakeFetch({ ...PAGE,
               "GET /parents/p1/prescriptions": { body: [] },
               "POST /parents/p1/prescriptions": { status: 415, body: { detail: "Upload a JPEG, PNG or WebP photo" } } });
-  render(<ParentPage parent={parent} isOwner onReview={() => {}} onBack={() => {}} />);
+  render(<ParentPage parent={parent} isOwner onReview={() => {}} onReviewLab={() => {}} onBack={() => {}} />);
   await screen.findByText("No medicines yet.");
 
   fireEvent.change(screen.getByLabelText(/Upload a prescription photo/), {
@@ -83,4 +87,19 @@ test("upload errors are shown", async () => {
   });
 
   expect(await screen.findByText("Upload a JPEG, PNG or WebP photo")).toBeTruthy();
+});
+
+test("a lab report waiting for review opens the lab review", async () => {
+  fakeFetch({ ...PAGE, "GET /parents/p1/prescriptions": { body: [] },
+              "GET /parents/p1/lab-reports": { body: [{
+                id: "lr1", parent_id: "p1", kind: "lab_report", file_name: "lab.jpg",
+                mime_type: "image/jpeg", status: "needs_review", created_at: "2026-12-20T10:00:00Z",
+                prompt_version: "lab_v1", extracted: null, approved_at: null }] } });
+  const onReviewLab = vi.fn();
+  render(<ParentPage parent={parent} isOwner onReview={() => {}} onReviewLab={onReviewLab}
+                     onBack={() => {}} />);
+
+  expect(await screen.findByText(/No lab values yet/)).toBeTruthy();
+  fireEvent.click(await screen.findByText("Review"));
+  expect(onReviewLab).toHaveBeenCalledWith("lr1");
 });

@@ -188,3 +188,57 @@ export type ChatReply = {
   guardrail: string | null; // which guardrail replaced the model's reply, if any
   sos_raised: boolean; // the parent's message had emergency words: the family was alerted
 };
+
+// Lab reports (S14). Only values the earner approved reach the charts.
+export type LabTest = { key: string; name: string; unit: string }; // unit: the chart unit
+
+export type LabReportStatus =
+  | "uploaded" | "extracting" | "needs_review" | "approved" | "rejected" | "failed" | "stored";
+
+// One value as the AI read it, with the review flag the API adds.
+export type ExtractedLabResult = {
+  test: string; // one of the tracked tests' keys
+  name_on_report: string;
+  value: number | null; // null: not a plain number on the report (for example "< 8.0")
+  unit: string | null;
+  ref_low: number | null;
+  ref_high: number | null;
+  confidence: number;
+  needs_review: boolean; // unsure, impossible for the test, or the same test read twice
+};
+
+export type LabReport = {
+  id: string;
+  parent_id: string;
+  kind: "lab_report" | "other"; // other: only stored, never read by the AI
+  file_name: string;
+  mime_type: string;
+  status: LabReportStatus;
+  created_at: string;
+  prompt_version: string | null;
+  extracted: {
+    is_lab_report: boolean;
+    collected_on: string | null; // the sample date, when the report prints one
+    results: ExtractedLabResult[];
+    other_tests: string[]; // tests on the report that the app doesn't track
+    unreadable_parts: string[];
+  } | null;
+  approved_at: string | null;
+};
+
+// Where a value sits against the lab's own printed range: a label, never an alert.
+export type RangePosition = "below" | "within" | "above" | "no_range";
+
+export type LabResult = {
+  id: string;
+  report_id: string;
+  test: string;
+  name: string;
+  value: number;
+  unit: string;
+  ref_low: number | null;
+  ref_high: number | null;
+  collected_on: string; // YYYY-MM-DD, the sample date
+  position: RangePosition;
+  charted: boolean; // false: in another unit, so listed but not charted
+};
