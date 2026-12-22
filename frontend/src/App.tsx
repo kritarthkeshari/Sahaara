@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, getDevPhone, setDevPhone } from "./api";
 import FamilyHome from "./components/FamilyHome";
 import HealthStatus from "./components/HealthStatus";
+import Landing from "./components/Landing";
 import ParentHome from "./components/ParentHome";
 import SosAlarm from "./components/SosAlarm";
+import { useMotion } from "./motion";
 import type { Me, Role, RoleName } from "./types";
 
 // The web app for all three logins. After sign-in, GET /me says which roles
@@ -32,6 +34,8 @@ export default function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const root = useRef<HTMLElement>(null);
+  useMotion(root);
 
   const loadMe = useCallback(() => {
     api<Me>("/me")
@@ -63,9 +67,9 @@ export default function App() {
 
   let screen;
   if (!phone) {
-    screen = <SignIn onSignIn={signIn} />;
+    screen = <Landing><SignIn onSignIn={signIn} /></Landing>;
   } else if (!me) {
-    screen = <p>{error ?? "Loading…"}</p>;
+    screen = error ? <p role="alert">{error}</p> : <Loading />;
   } else if (me.roles.length === 0) {
     // A new login with no family yet: creating one makes them its earner.
     screen = <FamilyHome familyId={null} isOwner onChanged={loadMe} />;
@@ -85,14 +89,17 @@ export default function App() {
   const isMember = me?.roles.some((r) => r.role !== "parent") ?? false;
 
   return (
-    <main className="app">
+    <main className={phone ? "app" : "app signed-out"} ref={root}>
       <header className="topbar">
-        <h1 className="brand">CareBridge <small>medicine reminders and alerts for your family</small></h1>
+        <h1 className="brand">
+          <span className="logo" aria-hidden="true" />
+          <span>CareBridge <small>medicine reminders and alerts for your family</small></span>
+        </h1>
         {phone && (
           <nav className="nav">
             {isMember && <SosAlarm />}
             {role && (
-              <span className="muted small">
+              <span className="who">
                 {ROLE_TEXT[role.role]} · {role.parent_name ?? role.family_name}
               </span>
             )}
@@ -103,7 +110,10 @@ export default function App() {
           </nav>
         )}
       </header>
-      {screen}
+      {/* A new key replays the entrance animation when the screen changes. */}
+      <div className="screen" key={role ? `${role.role}-${role.family_id}` : phone ? "picker" : "out"}>
+        {screen}
+      </div>
       <footer>
         <HealthStatus />
       </footer>
@@ -113,7 +123,7 @@ export default function App() {
 
 function SignIn({ onSignIn }: { onSignIn: (phone: string) => void }) {
   return (
-    <section className="card signin">
+    <section className="card signin glass-card">
       <h2>Sign in</h2>
       <p className="muted small">Local development login. Phone OTP (Firebase) comes with the deploy.</p>
       <form onSubmit={(e) => {
@@ -136,9 +146,18 @@ function SignIn({ onSignIn }: { onSignIn: (phone: string) => void }) {
   );
 }
 
+// A shimmering placeholder while the login loads.
+function Loading() {
+  return (
+    <div className="loading" role="status" aria-label="Loading">
+      <span className="skeleton" /><span className="skeleton" /><span className="skeleton short" />
+    </div>
+  );
+}
+
 function RolePicker({ roles, onPick }: { roles: Role[]; onPick: (role: Role) => void }) {
   return (
-    <section className="card signin">
+    <section className="card signin glass-card">
       <h2>Continue as</h2>
       <div className="choices">
         {roles.map((r) => (

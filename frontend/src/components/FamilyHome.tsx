@@ -72,7 +72,10 @@ export default function FamilyHome({ familyId, isOwner, onChanged }: Props) {
           <button className={tab === "ops" ? "active" : ""} onClick={() => setTab("ops")}>Ops</button>
         </nav>
       )}
-      {page}
+      {/* A new key replays the entrance animation when the page changes. */}
+      <div className="screen" key={`${tab}-${parent?.id ?? ""}-${reviewId ?? ""}-${labReviewId ?? ""}`}>
+        {page}
+      </div>
     </>
   );
 }

@@ -35,7 +35,7 @@ export default function ParentCard({ parent, onOpen }: Props) {
   const [tone, label] = CONSENT_BADGE[parent.consent_status] ?? ["neutral", parent.consent_status];
   const s = summarise(doses ?? []);
   return (
-    <article className="card">
+    <article className="card tilt parent-card">
       <div className="card-head">
         <h3><button className="link" onClick={() => onOpen(parent)}>{parent.name}</button></h3>
         <span className={`badge ${tone}`}>{label}</span>
