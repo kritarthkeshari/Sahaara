@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeFetch } from "../test/fakeFetch";
+import { EMPTY_HISTORY } from "../test/history";
 import { LAB_TESTS } from "../test/labTests";
 import type { Parent } from "../types";
 import ParentPage from "./ParentPage";
@@ -23,6 +24,7 @@ const rx = (id: string, status: string) => ({
 // What the page and its parts load (the parent hasn't given consent, so no doses).
 const PAGE = {
   "GET /parents/p1/medicines": { body: [] },
+  "GET /parents/p1/history": { body: EMPTY_HISTORY },
   "GET /parents/p1/messages?limit=30": { body: [] },
   "GET /parents/p1/adherence?days=14": { body: [] },
   "GET /parents/p1/stock": { body: [] },

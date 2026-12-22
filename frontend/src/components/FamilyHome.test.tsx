@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { EMPTY_HISTORY } from "../test/history";
 import { fakeFetch } from "../test/fakeFetch";
 import { LAB_TESTS } from "../test/labTests";
 import type { Family, Parent } from "../types";
@@ -29,6 +30,7 @@ const FAMILY_PAGE = {
 // What a parent's page loads (Sunita hasn't said yes yet, so there are no doses).
 const PARENT_PAGE = {
   "GET /parents/p1/medicines": { body: [] },
+  "GET /parents/p1/history": { body: EMPTY_HISTORY },
   "GET /parents/p1/prescriptions": { body: [] },
   "GET /parents/p1/messages?limit=30": { body: [] },
   "GET /parents/p1/adherence?days=14": { body: [] },

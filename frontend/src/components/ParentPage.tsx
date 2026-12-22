@@ -4,6 +4,7 @@ import type { Medicine, Parent, Prescription } from "../types";
 import AdherenceChart from "./AdherenceChart";
 import LabReportsPanel from "./LabReportsPanel";
 import LabResults from "./LabResults";
+import MedicalHistory from "./MedicalHistory";
 import MedicineList from "./MedicineList";
 import MessageLog from "./MessageLog";
 import StockPanel from "./StockPanel";
@@ -42,6 +43,8 @@ type Props = {
 export default function ParentPage({ parent, isOwner, onReview, onReviewLab, onBack }: Props) {
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [medicines, setMedicines] = useState<Medicine[]>([]);
+  // Counts stopped medicines: a new key makes the doses and stock load again.
+  const [stopped, setStopped] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -92,7 +95,7 @@ export default function ParentPage({ parent, isOwner, onReview, onReviewLab, onB
       <div className="split">
         <div className="card">
           <h3>Today</h3>
-          <TodayDoses parent={parent} confirmLabel={isOwner ? "Mark taken" : "I gave it"} />
+          <TodayDoses key={stopped} parent={parent} confirmLabel={isOwner ? "Mark taken" : "I gave it"} />
         </div>
         <div className="card">
           <h3>Messages on Telegram</h3>
@@ -100,12 +103,15 @@ export default function ParentPage({ parent, isOwner, onReview, onReviewLab, onB
         </div>
       </div>
 
+      <MedicalHistory parentId={parent.id} isOwner={isOwner}
+                      onMedicineStopped={() => { setStopped((n) => n + 1); load().catch(() => {}); }} />
+
       <div className="split even">
         <div className="card">
           <h3>Last 14 days</h3>
           <AdherenceChart parentId={parent.id} />
         </div>
-        <StockPanel parentId={parent.id} canEdit />
+        <StockPanel key={stopped} parentId={parent.id} canEdit />
       </div>
 
       <div className="card">

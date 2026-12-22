@@ -242,3 +242,43 @@ export type LabResult = {
   position: RangePosition;
   charted: boolean; // false: in another unit, so listed but not charted
 };
+
+// --- Medical history (S15). Dates are partial: "2015", "2015-03" or "2015-03-10". ---
+
+export type HistoryKind = "condition" | "allergy" | "surgery" | "past_medicine";
+
+export type HistoryEntry = {
+  id: string;
+  kind: HistoryKind;
+  title: string;
+  since: string | null;
+  until: string | null;
+  details: string | null;
+};
+
+export type HealthProfile = {
+  blood_group: string | null;
+  birth_year: number | null;
+  doctor_name: string | null;
+  doctor_phone: string | null;
+  hospital: string | null;
+  care_notes: string | null;
+};
+
+export type HistoryMedicine = {
+  id: string;
+  name: string;
+  strength: string | null;
+  instructions: string | null;
+  active: boolean;
+  start_date: string; // when the reminders began
+  end_date: string | null;
+  taking_since: string | null; // as the family remembers it
+  condition_id: string | null;
+};
+
+export type MedicalHistory = {
+  profile: HealthProfile;
+  entries: HistoryEntry[];
+  medicines: HistoryMedicine[];
+};

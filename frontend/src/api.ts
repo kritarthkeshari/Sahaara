@@ -63,6 +63,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     }
     throw new ApiError(res.status, detail);
   }
+  if (res.status === 204) return undefined as T; // deleted: there is no body
   return res.json() as Promise<T>;
 }
 

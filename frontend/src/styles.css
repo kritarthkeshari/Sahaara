@@ -765,6 +765,39 @@ footer { margin-top: 36px; color: var(--muted); font-size: 13px; }
   .tilt { transform: none; }
 }
 
+/* --- Medical history (MedicalHistory.tsx, HistoryForms.tsx): the emergency facts
+   first, then conditions and medicines beside a timeline --- */
+.allergy-box, .doctor-box { padding: 12px 16px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); margin: 6px 0 12px; }
+.allergy-box.has { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.allergy-box p, .doctor-box p { margin: 4px 0 0; }
+.facts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 0 0 12px; }
+.facts div { padding: 10px 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+.facts dt { font-size: 12px; color: var(--muted); }
+.facts dd { margin: 2px 0 0; font-weight: 600; }
+.facts a { display: block; font-size: 13px; }
+.history-columns { margin-top: 16px; }
+.history-columns h4 { margin: 14px 0 8px; }
+.condition-list { list-style: none; margin: 0; padding: 0; }
+.condition-list li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.condition-list li:last-child { border-bottom: none; }
+.condition-list p { margin: 2px 0; }
+.entry-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 18px; }
+.timeline li { position: relative; padding: 0 0 18px 26px; border-left: 2px solid #b9e6df; }
+.timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.timeline-icon {
+  position: absolute; left: -17px; top: -4px; display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 50%; font-size: 15px;
+  background: var(--card); border: 2px solid #14b8a6;
+}
+.timeline-date { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.timeline p { margin: 2px 0 0; }
+.history-form { display: grid; gap: 12px; padding: 16px; margin: 10px 0 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
+.history-form label input, .history-form label select, .history-form textarea { display: block; width: 100%; max-width: 420px; margin: 4px 0 0; }
+.partial-date { display: flex; gap: 8px; margin: 0; padding: 0; border: none; }
+.partial-date legend { color: var(--muted); font-size: 14px; padding: 0 0 4px; }
+.partial-date input { width: 100px; }
+
 /* Phones: a short top bar that scrolls away, so it never covers the page */
 @media (max-width: 640px) {
   .app:not(.signed-out) .topbar { position: static; flex-wrap: wrap; }
