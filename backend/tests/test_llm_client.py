@@ -108,6 +108,24 @@ def test_api_failures_return_none_and_are_recorded(error, status, error_text):
     assert len(records) == 1  # failures are logged too: they feed the error count
 
 
+@pytest.mark.parametrize("key", [None, ""])  # no .env at all, or .env.example copied as it is
+def test_without_an_api_key_both_calls_fail_safe(monkeypatch, key):
+    # The real SDK client, not a fake: with no key it raises a plain TypeError, not one of its
+    # own errors. Nothing is sent, because there is nothing to sign in with.
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    if key is not None:
+        monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+    client = LlmClient(recorder=lambda record, related_id=None: None)
+
+    parsed, one = client.parse(purpose=LlmPurpose.intent_classify, prompt_version="t", system="s",
+                               user_text="u", output_model=Answer, max_tokens=16)
+    response_, two = client.create(purpose=LlmPurpose.chat_answer, prompt_version="t", system="s",
+                                   messages=[], tools=[], output_schema={}, max_tokens=16)
+
+    assert (parsed, response_) == (None, None)
+    assert {one.status, two.status} == {LlmCallStatus.api_error}
+
+
 def test_missing_parsed_output_is_invalid_output():
     parsed, record, _, _ = call(response(parsed=False, stop_reason="max_tokens"))
 

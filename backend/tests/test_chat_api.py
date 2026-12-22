@@ -25,7 +25,7 @@ from app.models import (
 )
 from app.services import chat_assistant, intent_parser, sos
 from app.services.intent_parser import IntentOutput
-from app.services.llm_client import MODEL, CallRecord
+from app.services.llm_client import MODEL, CallRecord, LlmClient
 from app.services.messaging import ChatboxGateway
 from app.services.outbox import deliver_now
 from tests.conftest import as_user
@@ -222,6 +222,26 @@ def test_a_typed_reply_is_handled_by_the_bot_not_the_assistant(client, db_sessio
     assert llm.requests == []  # the assistant wasn't asked
     turn = db_session.scalars(select(ChatTurn)).one()
     assert (turn.kind, turn.model_calls, llm.read) == ("reply", 1, [turn.id])
+
+
+def test_without_an_ai_key_nothing_breaks(client, db_session, chat_mode, monkeypatch):
+    """A fresh clone has no key. A question gets a fixed answer, and what a parent types goes
+    to the earner, because nobody could read it."""
+    no_key = LlmClient(recorder=lambda record, related_id=None: None)  # conftest has no key
+    monkeypatch.setattr(chat_assistant, "LlmClient", lambda: no_key)
+    monkeypatch.setattr(intent_parser, "_llm", lambda: no_key)
+    w = make_world(db_session, linked=False)
+    login(db_session, w.parent)
+    dose = waiting_dose(db_session, w)
+
+    question = ask(client, w, OWNER_PHONE)
+    reply = ask(client, w, PARENT_PHONE, role="parent", text="le li beta")
+
+    assert (question.status_code, reply.status_code) == (200, 200)
+    assert question.json()["reply"] == chat_assistant.FIXED["error"]["en"]
+    db_session.refresh(dose)
+    assert dose.status == DoseStatus.reminded  # nothing is marked on a guess
+    assert db_session.scalars(select(Alert)).one().kind == AlertKind.unknown_reply
 
 
 def test_a_parents_question_goes_on_to_the_assistant(client, db_session, llm):

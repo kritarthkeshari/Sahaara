@@ -15,6 +15,7 @@ Model: Claude Haiku 5.5 only (project decision; $5 total budget).
 import base64
 import json
 import logging
+import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -110,6 +111,10 @@ class LlmClient:
 
     def _get_client(self) -> anthropic.Anthropic:
         if self._client is None:
+            if not os.environ.get("ANTHROPIC_API_KEY"):
+                # With no key the SDK raises a plain TypeError in the middle of the call.
+                # This is one of its own errors, so it is handled like any failed call.
+                raise anthropic.AnthropicError("ANTHROPIC_API_KEY is not set")
             # The SDK retries rate limits and server errors itself (max_retries).
             self._client = anthropic.Anthropic(max_retries=2, timeout=30.0)
         return self._client
