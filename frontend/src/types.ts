@@ -297,3 +297,25 @@ export type PrescriptionCheck = {
     changes: string[]; // "strength: 5 mg → 10 mg"
   }[];
 };
+
+// --- Home remedies (S18): a fixed list, checked against the parent's records. ---
+
+export type RemedySource = { name: string; url: string };
+
+export type RemedySuggestion = {
+  remedy: {
+    key: string; icon: string; title: string; how: string; why: string; sources: RemedySource[];
+  };
+  helps: string[]; // the parent's diagnoses it's for
+  status: "good" | "weak" | "ask" | "avoid";
+  // What in the records speaks against it. No source: the family's own allergy record.
+  notes: { because: string; reason: string; source: RemedySource | null }[];
+};
+
+export type HomeRemedies = {
+  suggestions: RemedySuggestion[];
+  see_doctor: { condition: string; when: string; source: RemedySource }[];
+  no_remedies_for: string[];
+  medicines_without_rules: string[];
+  pages_read_on: string;
+};

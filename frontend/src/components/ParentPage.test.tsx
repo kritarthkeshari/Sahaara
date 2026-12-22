@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { fakeFetch } from "../test/fakeFetch";
 import { EMPTY_HISTORY } from "../test/history";
 import { LAB_TESTS } from "../test/labTests";
+import { NO_REMEDIES } from "../test/remedies";
 import type { Parent } from "../types";
 import ParentPage from "./ParentPage";
 
@@ -25,6 +26,7 @@ const rx = (id: string, status: string) => ({
 const PAGE = {
   "GET /parents/p1/medicines": { body: [] },
   "GET /parents/p1/history": { body: EMPTY_HISTORY },
+  "GET /parents/p1/remedies": { body: NO_REMEDIES },
   "GET /parents/p1/messages?limit=30": { body: [] },
   "GET /parents/p1/adherence?days=14": { body: [] },
   "GET /parents/p1/stock": { body: [] },
@@ -85,6 +87,20 @@ test("the doctor visit sheet opens from the page and goes back, for a caregiver 
   expect(await screen.findByText("Questions for the doctor")).toBeTruthy();
   fireEvent.click(screen.getByText("← Sunita"));
   expect(await screen.findByText("No medicines yet.")).toBeTruthy();
+});
+
+test("a new diagnosis in the history has the home remedies checked again", async () => {
+  const calls = fakeFetch({ ...PAGE, "GET /parents/p1/prescriptions": { body: [] },
+                            "POST /parents/p1/history": { status: 201, body: {} } });
+  render(<ParentPage parent={parent} isOwner onReview={() => {}} onReviewLab={() => {}} onBack={() => {}} />);
+  const checks = () => calls.filter((c) => c.path === "/parents/p1/remedies").length;
+
+  fireEvent.click(await screen.findByText("Add to history"));
+  expect(checks()).toBe(1);
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Constipation" } });
+  fireEvent.click(screen.getByText("Save"));
+
+  await vi.waitFor(() => expect(checks()).toBe(2));
 });
 
 test("upload errors are shown", async () => {

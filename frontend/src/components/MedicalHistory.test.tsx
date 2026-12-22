@@ -10,8 +10,9 @@ afterEach(() => {
 });
 
 const GET = "GET /parents/p1/history";
-const show = (isOwner = true, onMedicineStopped = () => {}) =>
-  render(<MedicalHistory parentId="p1" isOwner={isOwner} onMedicineStopped={onMedicineStopped} />);
+const show = (isOwner = true, onMedicineStopped = () => {}, onChanged = () => {}) =>
+  render(<MedicalHistory parentId="p1" isOwner={isOwner} onChanged={onChanged}
+                         onMedicineStopped={onMedicineStopped} />);
 const sent = (calls: ReturnType<typeof fakeFetch>, method: string) => {
   const call = calls.find((c) => c.method === method)!;
   return { path: call.path, body: call.init.body ? JSON.parse(String(call.init.body)) : null };
@@ -102,16 +103,19 @@ test("deleting and stopping ask first", async () => {
   const calls = fakeFetch({ [GET]: { body: HISTORY }, "DELETE /history/a1": { status: 204 },
                             "POST /medicines/m1/stop": { body: {} } });
   const onStopped = vi.fn();
-  show(true, onStopped);
+  const onChanged = vi.fn();
+  show(true, onStopped, onChanged);
 
   fireEvent.click(await screen.findByLabelText("Delete Penicillin"));
   expect(calls.some((c) => c.method === "DELETE")).toBe(false);
   fireEvent.click(screen.getByText("Yes, delete"));
   await waitFor(() => expect(sent(calls, "DELETE").path).toBe("/history/a1"));
+  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
 
   fireEvent.click(screen.getByLabelText("Stop Metformin 500 mg"));
   expect(onStopped).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Yes, stop it"));
   await waitFor(() => expect(onStopped).toHaveBeenCalled());
+  expect(onChanged).toHaveBeenCalledTimes(2); // a stopped medicine changes the remedies too
   expect(screen.queryByRole("alert")).toBeNull(); // the empty 204 reply isn't an error
 });

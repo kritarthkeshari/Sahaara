@@ -3,6 +3,7 @@ import { api, ApiError } from "../api";
 import type { Medicine, Parent, Prescription } from "../types";
 import AdherenceChart from "./AdherenceChart";
 import DoctorSheet from "./DoctorSheet";
+import HomeRemedies from "./HomeRemedies";
 import LabReportsPanel from "./LabReportsPanel";
 import LabResults from "./LabResults";
 import MedicalHistory from "./MedicalHistory";
@@ -46,6 +47,8 @@ export default function ParentPage({ parent, isOwner, onReview, onReviewLab, onB
   const [medicines, setMedicines] = useState<Medicine[]>([]);
   // Counts stopped medicines: a new key makes the doses and stock load again.
   const [stopped, setStopped] = useState(0);
+  // Counts edits to the medical history: the home remedies are checked again.
+  const [historyEdits, setHistoryEdits] = useState(0);
   const [sheet, setSheet] = useState(false); // the doctor visit sheet is open
   const [error, setError] = useState<string | null>(null);
 
@@ -111,6 +114,7 @@ export default function ParentPage({ parent, isOwner, onReview, onReviewLab, onB
       </div>
 
       <MedicalHistory parentId={parent.id} isOwner={isOwner}
+                      onChanged={() => setHistoryEdits((n) => n + 1)}
                       onMedicineStopped={() => { setStopped((n) => n + 1); load().catch(() => {}); }} />
 
       <div className="split even">
@@ -120,6 +124,8 @@ export default function ParentPage({ parent, isOwner, onReview, onReviewLab, onB
         </div>
         <StockPanel key={stopped} parentId={parent.id} canEdit />
       </div>
+
+      <HomeRemedies parentId={parent.id} name={parent.name} version={historyEdits} />
 
       <div className="card">
         <h3>Prescriptions</h3>

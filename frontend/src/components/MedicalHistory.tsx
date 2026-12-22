@@ -8,11 +8,13 @@ import { EntryForm, FactsForm, MedicineForm } from "./HistoryForms";
 // first what matters in an emergency, then conditions, medicines (since when,
 // what for) and the timeline. The earner writes it; a caregiver reads it
 // here, and the parent on their own screen (ParentHistory.tsx).
-// All of it is typed by the family. No AI, and no advice here.
+// All of it is typed by the family. No AI, and no advice here: what can be
+// suggested from it is a section of its own (HomeRemedies.tsx).
 
 type Props = {
   parentId: string;
   isOwner: boolean;
+  onChanged: () => void; // anything saved: the home remedies depend on it
   onMedicineStopped: () => void; // the rest of the page shows medicines too
 };
 
@@ -23,7 +25,7 @@ type Editing =
   | { what: "medicine"; medicine: HistoryMedicine }
   | null;
 
-export default function MedicalHistory({ parentId, isOwner, onMedicineStopped }: Props) {
+export default function MedicalHistory({ parentId, isOwner, onChanged, onMedicineStopped }: Props) {
   const [history, setHistory] = useState<History | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
   const [asking, setAsking] = useState<string | null>(null); // the id we're asking "sure?" about
@@ -45,6 +47,7 @@ export default function MedicalHistory({ parentId, isOwner, onMedicineStopped }:
     try {
       await action();
       load();
+      onChanged();
       after?.();
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Couldn't save");
@@ -62,7 +65,7 @@ export default function MedicalHistory({ parentId, isOwner, onMedicineStopped }:
   const current = medicines.filter((m) => isCurrent(m, isoDay(today)));
   const events = timeline(history, isoDay(today));
   const done = {
-    onSaved: () => { setEditing(null); load(); },
+    onSaved: () => { setEditing(null); load(); onChanged(); },
     onCancel: () => setEditing(null),
   };
 

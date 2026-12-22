@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { EMPTY_HISTORY } from "../test/history";
 import { fakeFetch } from "../test/fakeFetch";
 import { LAB_TESTS } from "../test/labTests";
+import { NO_REMEDIES } from "../test/remedies";
 import type { Family, Parent } from "../types";
 import FamilyHome from "./FamilyHome";
 
@@ -31,6 +32,7 @@ const FAMILY_PAGE = {
 const PARENT_PAGE = {
   "GET /parents/p1/medicines": { body: [] },
   "GET /parents/p1/history": { body: EMPTY_HISTORY },
+  "GET /parents/p1/remedies": { body: NO_REMEDIES },
   "GET /parents/p1/prescriptions": { body: [] },
   "GET /parents/p1/messages?limit=30": { body: [] },
   "GET /parents/p1/adherence?days=14": { body: [] },

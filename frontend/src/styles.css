@@ -865,3 +865,35 @@ footer { margin-top: 36px; color: var(--muted); font-size: 13px; }
 div.parent-history { margin: 18px 0; }
 div.parent-history button.big { width: 100%; flex-direction: column; }
 .parent-history button.big small { display: block; font-size: 14px; font-weight: 400; }
+
+/* --- Home remedies (HomeRemedies.tsx): one tile each. The coloured top edge repeats
+   what the badge says in words, so colour is never the only sign. --- */
+.remedies h4 { margin: 18px 0 10px; }
+.remedy-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.remedy-filter button { padding: 6px 14px; border-radius: 999px; font-size: 13px; }
+.remedy-filter button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.remedy-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); list-style: none; margin: 0; padding: 0; }
+.remedy {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px;
+  background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--muted);
+}
+.remedy.ok { border-top-color: var(--ok); }
+.remedy.warn { border-top-color: var(--warn); }
+.remedy.bad { border-top-color: var(--bad); }
+.remedy p { margin: 0; font-size: 14px; }
+.remedy-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.remedy-head .badge::before { animation: none; }
+.remedy-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-size: 22px; background: var(--bg); }
+.remedy-note { padding: 8px 10px; border-radius: 10px; background: var(--warn-soft); }
+.remedy.ok .remedy-note { background: var(--ok-soft); } /* a tip, not a warning */
+.remedy.bad .remedy-note { background: var(--bad-soft); }
+.remedy-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.remedy details { margin-top: auto; color: var(--muted); }
+.remedy summary { cursor: pointer; }
+.remedy details p { margin: 6px 0; font-size: 13px; }
+.remedy details ul { margin: 0; padding-left: 18px; }
+.remedies .doctor-box { margin-top: 18px; }
+@media screen and (max-width: 640px) { /* a phone: swipe sideways, with the next tile peeking in */
+  .remedy-grid { display: flex; overflow: auto hidden; scroll-snap-type: x proximity; scroll-padding: 0 4px; margin: 0 -4px; padding: 2px 4px 10px; }
+  .remedy { flex: 0 0 86%; scroll-snap-align: start; }
+}
