@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { Medicine, Parent, Prescription } from "../types";
 import AdherenceChart from "./AdherenceChart";
+import DoctorSheet from "./DoctorSheet";
 import LabReportsPanel from "./LabReportsPanel";
 import LabResults from "./LabResults";
 import MedicalHistory from "./MedicalHistory";
@@ -45,6 +46,7 @@ export default function ParentPage({ parent, isOwner, onReview, onReviewLab, onB
   const [medicines, setMedicines] = useState<Medicine[]>([]);
   // Counts stopped medicines: a new key makes the doses and stock load again.
   const [stopped, setStopped] = useState(0);
+  const [sheet, setSheet] = useState(false); // the doctor visit sheet is open
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -79,10 +81,15 @@ export default function ParentPage({ parent, isOwner, onReview, onReviewLab, onB
   const statusText = (status: Prescription["status"]) =>
     (!isOwner && CAREGIVER_STATUS_TEXT[status]) || STATUS_TEXT[status];
 
+  if (sheet) return <DoctorSheet parent={parent} onBack={() => setSheet(false)} />;
+
   return (
     <section>
       <button className="link" onClick={onBack}>← Family</button>
-      <h2>{parent.name}</h2>
+      <div className="page-head">
+        <h2>{parent.name}</h2>
+        <button className="primary" onClick={() => setSheet(true)}>🩺 Doctor visit sheet</button>
+      </div>
 
       {isOwner && (
         <TelegramConnect

@@ -77,6 +77,16 @@ test("choosing a photo uploads it as a form", async () => {
   expect((sent.get("file") as File).name).toBe("rx.jpg");
 });
 
+test("the doctor visit sheet opens from the page and goes back, for a caregiver too", async () => {
+  fakeFetch({ ...PAGE, "GET /parents/p1/prescriptions": { body: [] } });
+  render(<ParentPage parent={parent} isOwner={false} onReview={() => {}} onReviewLab={() => {}} onBack={() => {}} />);
+
+  fireEvent.click(await screen.findByText(/Doctor visit sheet/));
+  expect(await screen.findByText("Questions for the doctor")).toBeTruthy();
+  fireEvent.click(screen.getByText("← Sunita"));
+  expect(await screen.findByText("No medicines yet.")).toBeTruthy();
+});
+
 test("upload errors are shown", async () => {
   fakeFetch({ ...PAGE,
               "GET /parents/p1/prescriptions": { body: [] },

@@ -804,3 +804,31 @@ footer { margin-top: 36px; color: var(--muted); font-size: 13px; }
   .app:not(.signed-out) .topbar .brand small { display: none; }
   .app:not(.signed-out) .topbar button { padding: 6px 12px; font-size: 13px; }
 }
+
+/* --- Doctor visit sheet (DoctorSheet.tsx): plain and dense, made for paper --- */
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.sheet-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.doctor-sheet header { border-bottom: 2px solid var(--text); margin-bottom: 12px; }
+.doctor-sheet header h2 { margin: 0; }
+.doctor-sheet header p { margin: 2px 0 6px; }
+.doctor-sheet h3 { margin: 16px 0 4px; }
+.doctor-sheet p, .doctor-sheet ul { margin: 4px 0; }
+.write-line { height: 30px; border-bottom: 1px solid #94a3b8; }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .topbar, .tabs, .app > footer, .no-print, .sos-overlay, body::before, body::after { display: none !important; }
+  html, body { background: #fff; }
+  .app { max-width: none; padding: 0; }
+  /* No entrance effect may leave the paper half faded. */
+  .screen, .card { animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
+  .doctor-sheet { padding: 0; border: none; box-shadow: none; background: #fff; font-size: 11.5px; }
+  .doctor-sheet::before, .doctor-sheet::after { display: none; }
+  .doctor-sheet tr, .doctor-sheet li, .allergy-box { break-inside: avoid; }
+  .doctor-sheet h3 { break-after: avoid; margin-top: 9px; font-size: 13px; }
+  .doctor-sheet h2 { font-size: 20px; }
+  .doctor-sheet .small { font-size: 10px; }
+  .doctor-sheet th, .doctor-sheet td { padding: 3px 6px; }
+  .doctor-sheet th { font-size: 9.5px; }
+  .doctor-sheet .allergy-box { padding: 7px 10px; margin: 6px 0; }
+}
