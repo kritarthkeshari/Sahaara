@@ -6,10 +6,12 @@ from collections import Counter
 from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.services.lab_tests import TESTS, RangePosition, TestKey
+from app.services.medical_history import check_partial_date, ends_before_start
 
 PHONE_RE = re.compile(r"^\+?[1-9]\d{9,14}$")
 Slot = Literal["morning", "afternoon", "night"]
@@ -420,3 +422,103 @@ class LabTestOut(BaseModel):
     key: str
     name: str
     unit: str  # the chart unit
+
+
+# --- Medical history (S15) --------------------------------------------------------------
+
+def tidy(value: str | None) -> str | None:
+    """Trim the text; an empty box means "not known"."""
+    return (value or "").strip() or None
+
+
+def past_date(value: str | None) -> str | None:
+    value = tidy(value)
+    if value is None:
+        return None
+    return check_partial_date(value, datetime.now(ZoneInfo("Asia/Kolkata")).date())
+
+
+class HistoryEntryBody(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    since: str | None = None  # "2015", "2015-03" or "2015-03-10"
+    until: str | None = None  # None: still true
+    details: str | None = Field(default=None, max_length=500)
+
+    _title = field_validator("title", mode="before")(lambda v: v.strip() if isinstance(v, str)
+                                                     else v)
+    _details = field_validator("details")(tidy)
+    _dates = field_validator("since", "until")(past_date)
+
+    @model_validator(mode="after")
+    def in_order(self):
+        if ends_before_start(self.since, self.until):
+            raise ValueError("the end date is before the start date")
+        return self
+
+
+class HistoryEntryCreate(HistoryEntryBody):
+    kind: Literal["condition", "allergy", "surgery", "past_medicine"]
+
+
+class HistoryEntryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    kind: str
+    title: str
+    since: str | None
+    until: str | None
+    details: str | None
+
+
+class HealthProfileBody(BaseModel):
+    blood_group: Literal["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] | None = None
+    birth_year: int | None = Field(default=None, ge=1900)
+    doctor_name: str | None = Field(default=None, max_length=100)
+    doctor_phone: str | None = Field(default=None, max_length=20)
+    hospital: str | None = Field(default=None, max_length=150)
+    care_notes: str | None = Field(default=None, max_length=1000)
+
+    _texts = field_validator("doctor_name", "doctor_phone", "hospital", "care_notes")(tidy)
+
+    @field_validator("birth_year")
+    @classmethod
+    def not_in_the_future(cls, value: int | None) -> int | None:
+        if value is not None and value > date.today().year:
+            raise ValueError("the birth year is in the future")
+        return value
+
+    @field_validator("doctor_phone")
+    @classmethod
+    def looks_like_a_phone(cls, value: str | None) -> str | None:
+        # Looser than check_phone: clinics often have a landline (0571-2400000).
+        if value is not None and not re.fullmatch(r"\+?\d[\d -]{5,18}", value):
+            raise ValueError("the doctor's phone can only have digits, spaces and dashes")
+        return value
+
+
+class MedicineBackground(BaseModel):
+    taking_since: str | None = None
+    condition_id: uuid.UUID | None = None
+
+    _since = field_validator("taking_since")(past_date)
+
+
+class HistoryMedicineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    strength: str | None
+    instructions: str | None
+    active: bool
+    start_date: date  # reminders started in the app
+    end_date: date | None
+    taking_since: str | None  # as the family remembers it; may be long before start_date
+    condition_id: uuid.UUID | None
+
+
+class HistoryOut(BaseModel):
+    profile: HealthProfileBody
+    entries: list[HistoryEntryOut]
+    medicines: list[HistoryMedicineOut]

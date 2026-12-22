@@ -34,6 +34,9 @@ from app.models import (
     Family,
     FamilyMember,
     Frequency,
+    HealthProfile,
+    HistoryEntry,
+    HistoryKind,
     Medicine,
     MedicineSchedule,
     MedicineSource,
@@ -60,6 +63,23 @@ MEDICINES = [
 # Days of supply at the first refill, by position: the second one runs low,
 # so the low-stock view has something to show.
 SUPPLY_DAYS = [30, 15, 45]
+
+# Synthetic medical history: (kind, title, since, until, details)
+MEDICAL_HISTORY = [
+    ("condition", "Type 2 diabetes", "2015", None, "Found in a routine blood test"),
+    ("condition", "High blood pressure", "2018-06", None, None),
+    ("condition", "High cholesterol", "2020", None, None),
+    ("allergy", "Penicillin", None, None, "Rash. Tell every doctor before an antibiotic."),
+    ("surgery", "Cataract operation, left eye", "2021-03", "2021-03", None),
+    ("past_medicine", "Ramipril 2.5 mg", "2018-06", "2019", "Stopped: dry cough"),
+]
+# What each synthetic medicine is for, and since when: name -> (condition, taking since)
+MEDICINE_BACKGROUND = {
+    "Metformin": ("Type 2 diabetes", "2015"),
+    "Glimepiride": ("Type 2 diabetes", "2019-04"),
+    "Amlodipine": ("High blood pressure", "2019"),
+    "Atorvastatin": ("High cholesterol", "2020"),
+}
 
 
 def get_user(db: Session, phone: str) -> User:
@@ -192,6 +212,33 @@ def add_stock(db: Session, medicines: list[Medicine], start: datetime) -> int:
     return added
 
 
+def add_medical_history(db: Session, parent: Parent, earner: User,
+                        medicines: list[Medicine]) -> int:
+    """Synthetic history and key facts, only if the parent has no entries yet."""
+    if db.scalar(select(HistoryEntry.id).where(HistoryEntry.parent_id == parent.id).limit(1)):
+        return 0
+    entries = {title: HistoryEntry(parent_id=parent.id, kind=HistoryKind(kind), title=title,
+                                   since=since, until=until, details=details,
+                                   created_by=earner.id)
+               for kind, title, since, until, details in MEDICAL_HISTORY}
+    db.add_all(entries.values())
+    if db.get(HealthProfile, parent.id) is None:
+        db.add(HealthProfile(parent_id=parent.id, blood_group="B+", birth_year=1955,
+                             doctor_name="Dr. Demo (synthetic)", doctor_phone="+919800000009",
+                             hospital="Demo City Hospital",
+                             care_notes="Hard of hearing in the right ear. Walks with a stick. "
+                                        "Keeps old reports in the blue folder.",
+                             updated_by=earner.id))
+    db.flush()  # gives the entries their ids, for the links below
+    for medicine in medicines:
+        if medicine.name in MEDICINE_BACKGROUND and medicine.taking_since is None:
+            condition, since = MEDICINE_BACKGROUND[medicine.name]
+            medicine.condition_id = entries[condition].id
+            medicine.taking_since = since
+    db.flush()
+    return len(entries)
+
+
 def seed(db: Session, now: datetime | None = None) -> dict:
     now = now or datetime.now(UTC)
     earner = get_user(db, EARNER_PHONE)
@@ -213,9 +260,11 @@ def seed(db: Session, now: datetime | None = None) -> dict:
     doses = add_history(db, parent, medicines, first, today)
     tracked = add_stock(db, medicines,
                         datetime.combine(first, time(7, 0), tzinfo=zone).astimezone(UTC))
+    history = add_medical_history(db, parent, earner, medicines)
     db.commit()
     return {"family": str(family.id), "parent": str(parent.id), "medicines": len(medicines),
-            "history_doses_added": doses, "stock_started_for": tracked}
+            "history_doses_added": doses, "stock_started_for": tracked,
+            "medical_history_added": history}
 
 
 def main() -> None:

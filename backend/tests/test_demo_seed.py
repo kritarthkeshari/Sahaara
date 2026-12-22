@@ -6,6 +6,7 @@ from app.models import (
     ConsentStatus,
     DoseEvent,
     Family,
+    HistoryEntry,
     OutboundMessage,
     Parent,
     StockEntry,
@@ -39,13 +40,27 @@ def test_seed_adds_past_history_and_stock_but_sends_nothing(db_session):
     assert db_session.query(OutboundMessage).count() == 0
 
 
+def test_seed_adds_a_synthetic_medical_history(client, db_session):
+    result = demo_seed.seed(db_session, NOW)
+
+    assert result["medical_history_added"] == db_session.query(HistoryEntry).count() > 0
+    # The app calls /me first on sign-in, which links the caregiver login to the family.
+    client.get("/api/v1/me", headers=as_user(demo_seed.CAREGIVER_PHONE))
+    history = client.get(f"/api/v1/parents/{result['parent']}/history",
+                         headers=as_user(demo_seed.CAREGIVER_PHONE)).json()
+    assert history["profile"]["blood_group"] == "B+"
+    # Every demo medicine says since when and what for.
+    assert all(m["taking_since"] and m["condition_id"] for m in history["medicines"])
+
+
 def test_running_it_again_adds_nothing(db_session):
     demo_seed.seed(db_session, NOW)
     counts = (db_session.query(DoseEvent).count(), db_session.query(StockEntry).count())
 
     again = demo_seed.seed(db_session, NOW)
 
-    assert (again["history_doses_added"], again["stock_started_for"]) == (0, 0)
+    assert (again["history_doses_added"], again["stock_started_for"],
+            again["medical_history_added"]) == (0, 0, 0)
     assert (db_session.query(DoseEvent).count(),
             db_session.query(StockEntry).count()) == counts
     assert db_session.query(Family).count() == 1

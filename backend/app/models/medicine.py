@@ -98,6 +98,14 @@ class Medicine(Base):
         ForeignKey("prescriptions.id"), nullable=True, index=True
     )
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Medical history (S15), typed by the earner. `taking_since` is how the family
+    # remembers it ("2015" or "2015-03") and can be long before `start_date`, which
+    # is when the reminders began. Neither changes a reminder.
+    taking_since: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    condition_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("history_entries.id", ondelete="SET NULL", name="fk_medicines_condition"),
+        nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     schedules: Mapped[list["MedicineSchedule"]] = relationship(
