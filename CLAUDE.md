@@ -52,6 +52,7 @@ AI quality and evals 20 · Discovery 15 · Iteration and impact 15 · Data handl
 
 ## Fixed decisions (see SCOPE.md)
 - Earner uses a **React (Vite) web app**. No Flutter, no FCM. Messages to the parent and alerts to the earner go on **Telegram** (user decision, 16 Dec 2026, after Meta blocked the WhatsApp test number pending business verification).
+- **For now, Telegram is off and hidden everywhere in the app** (user decision, 22 Dec 2026): reminders, replies and alerts all go through the app's own chat (SCOPE S19). One setting switches it, `MESSAGING_BACKEND` (`chat` or `telegram`); the Telegram code and tests stay. **Requirement 3 isn't met while it's off**, so before submission Telegram comes back or another system the user already uses takes its place.
 - Backend: **FastAPI + PostgreSQL**, an API service and a worker service (APScheduler, every minute)
 - **Everything runs in Docker** (user decision, 16 Dec 2026): api, worker, Postgres, the React dev server, tests, migrations and eval runs all go through `docker compose`. Nothing needs Python or Node installed on the host. Production uses the same Dockerfile on Railway.
 - Hosting: **Railway** (api, worker, Postgres), **Cloudflare R2** for files, Firebase phone-OTP auth. No AWS.

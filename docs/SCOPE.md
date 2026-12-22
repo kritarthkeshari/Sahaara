@@ -4,6 +4,8 @@
 
 > **Version 2 scope (19 Dec 2026, developer's decision after mentor advice on guardrails).** Three logins (earner, caregiver, parent), a chat assistant on Claude Haiku 5.5 for the parent and the earner, caregiver uploads of prescriptions and lab reports, medicine stock with days left, charts, and an SOS alarm that repeats until someone acknowledges it. The tested core stays: reminders, Telegram, reply understanding, prescription reading and their evals. This is a **scope decision, not a discovery finding**: the simulated sessions didn't cover these roles. New rows are S10–S14 in section 3; the replan is in section 12.
 
+> **Telegram is off for now (22 Dec 2026, developer's decision).** Reminders, replies and alerts all go through the app's own chat (S19), and the app doesn't show Telegram anywhere. Its code and tests are kept behind one setting, `MESSAGING_BACKEND`, so what this document says about Telegram is what that setting turns back on. **The guidelines require an integration with a system the user already uses (requirement 3), and while Telegram is off nothing meets it.** Before submission either Telegram comes back or something else takes its place, for example email alerts to the family (the guidelines list email and Gmail among their examples).
+
 Date: 15 Dec 2026 · Author: Kritarth Keshari
 Replaces the scope in *CareBridge — System Design (Assignment 01)* (7 Nov 2026). The design's principles stay the same: a modular monolith, rules decide alerts, AI only interprets. What changes is **the size of the scope**, plus what the FDE program guidelines require.
 
@@ -29,7 +31,7 @@ Replaces the scope in *CareBridge — System Design (Assignment 01)* (7 Nov 2026
 - **Primary:** minutes from a missed dose to the earner knowing, from system logs (dose time to the missed-dose alert). The "before" is a persona statement ("the night call or later"), **not a measured baseline**, and is reported that way.
 - **Secondary (from system logs):** the share of each day's doses whose status is known by 21:00.
 - Dropped: check-in calls per day. It needs a real earner's call log, and there is none.
-- "After" numbers come from a **simulated pilot**: the developer plays the earner and parent on Telegram with the synthetic demo family.
+- "After" numbers come from a **simulated pilot**: the developer plays the earner and parent in the app's chat with the synthetic demo family.
 
 Only measured numbers go in the report. If a measurement didn't happen, it's left out.
 
@@ -42,7 +44,7 @@ Only measured numbers go in the report. If a measurement didn't happen, it's lef
 | Real user | 0 (simulated) | Simulated customer; scored 0 in [scorecard.md](discovery/scorecard.md) |
 | Frequency | 2 | Doses happen every day |
 | Messy data | 2 | Prescription photos (handwriting, blur, abbreviations such as BD/TDS/1-0-1) plus Hinglish replies |
-| Existing system | 1 | Telegram Bot API. WhatsApp was the first choice but Meta blocked it (section 4, 16 Dec 2026). The simulated parent uses WhatsApp, not Telegram. |
+| Existing system | 1 | Telegram Bot API. WhatsApp was the first choice but Meta blocked it (section 4, 16 Dec 2026). The simulated parent uses WhatsApp, not Telegram. **Off for now (S19): while it is off this scores 0, and the total is 11, one below the gate.** |
 | Clear metric | 2 | Check-in calls per day, measured before and after |
 | AI is necessary | 2 | Reading prescriptions can't be done with rules. Free-text Hinglish replies also need AI. |
 | Risk to manage | 2 | A wrong schedule or a missed SOS has a real cost, so the earner approves each schedule |
@@ -57,19 +59,24 @@ Score it honestly after session 1. If something gets a 0, fix the scope before w
 | ID | Feature | Notes |
 |---|---|---|
 | S1 | **Sign-in and care circle** | The earner signs in on the web app with Firebase phone OTP, creates a family and adds helpers (alerts only). Reviewers get a demo login through Firebase test phone numbers. |
-| S2 | **Parent profile and consent** | Language, emergency card fields. The earner sends the parent a one-time Telegram Start link; once they tap Start, the bot asks for consent (हाँ / नहीं buttons), and nothing else is sent until they say yes. The request says their information is kept on a server in Singapore. "STOP" turns it off. |
+| S2 | **Parent profile and consent** | Language, emergency card fields. The parent signs in with the number the earner added, and their screen first asks for consent (हाँ / नहीं buttons); no reminder is sent until they say yes. The request says their information is kept on a server in Singapore. "STOP" turns it off. (With Telegram on, the earner can also send a one-time Start link, and the bot asks there.) |
 | S3 | **Prescription to schedule (AI), with approval** | The earner uploads a photo or PDF. Claude extracts the medicines as JSON. The earner reviews it (low-confidence fields are highlighted), edits and **approves** it. Only then are medicines and schedules created. |
 | S4 | Manual medicine add and edit | Fallback when extraction fails, and for corrections |
-| S5 | **Telegram reminders** | A message with "ले ली" / "अभी नहीं" buttons at each dose time, plus one follow-up after 60 minutes |
+| S5 | **Reminders** | A message with "ले ली" / "अभी नहीं" buttons at each dose time, plus one follow-up after 60 minutes. In the app's chat (S19), or on Telegram when that is on |
 | S6 | **Reply understanding (AI)** | Button taps map straight to an intent. Free text first passes the keyword safety net, then the LLM classifies it as `{intent, confidence}`. Below 0.70 confidence it becomes `unknown` and goes to the earner. |
-| S7 | **Escalation (rules only)** | No reply after the follow-up: the dose is `unconfirmed` and the earner gets a missed-dose alert. "Help" or an emergency word: an SOS goes to the earner and helpers with the emergency card. `unknown`: the reply is forwarded to the earner. All alerts go **on Telegram** to family members who connected it, and also appear on the dashboard. |
+| S7 | **Escalation (rules only)** | No reply after the follow-up: the dose is `unconfirmed` and the earner gets a missed-dose alert. "Help" or an emergency word: an SOS goes to the earner and helpers with the emergency card. `unknown`: the reply is forwarded to the earner. Every alert goes to the family's chat (S19) and the dashboard; with Telegram on, it goes there too, to members who connected it. |
 | S8 | **Earner web dashboard** | Today's doses and their status, alerts with an acknowledge button, prescriptions waiting for review, medicines, family settings |
-| S9 | **Ops page** (for the reviewer) | LLM calls, average latency, tokens, cost, error counts, failed Telegram sends |
+| S9 | **Ops page** (for the reviewer) | LLM calls, average latency, tokens, cost, error counts, failed messages |
 | S10 | **Three logins** (v2, phase 1) | Earner (family owner: approves, manages, sees everything), caregiver (lives near the parent: uploads, records refills, marks "I gave it", never approves), parent (today's medicines, "I took it", a help button). The earner invites caregivers and parents by phone number; logging in with that number links the account. |
 | S11 | **Medicine stock** (v2, phase 1) | Refills and counts are recorded by the caregiver or earner; each dose marked taken subtracts its tablets. Days left per medicine, and a rule-based low-stock alert (3 days or less) to the earner and caregivers. Replaces the "refill alerts" stretch goal. |
-| S12 | **SOS alarm** (v2, phase 1) | The dashboard rings and shows a full-screen alarm with call buttons; the Telegram SOS repeats every 2 minutes until a person taps "I've seen it" (at most 15 times). Acknowledging records "on it" or "false alarm" and tells everyone else and the parent. |
-| S13 | **Chat assistant** (v2, phase 2) | The earner (about any parent in their family) and the parent (about themselves) ask in Hindi, Hinglish or English. Claude Haiku 5.5 answers only from the family's records, through read-only tools that the code limits to the login's own family. It can't change or send anything. Emergency words typed into the chat go through the same keyword safety net as Telegram. Guardrails: section 9. Evals E3 and E4: section 8. |
+| S12 | **SOS alarm** (v2, phase 1) | The dashboard rings and shows a full-screen alarm with call buttons until a family member answers it, there or in the chat (S19). With Telegram on, the SOS also repeats there every 2 minutes until a person taps "I've seen it" (at most 15 times). Acknowledging records "on it" or "false alarm" and tells everyone else and the parent. |
+| S13 | **Chat assistant** (v2, phase 2) | The earner (about any parent in their family) and the parent (about themselves) ask in Hindi, Hinglish or English. Claude Haiku 5.5 answers only from the family's records, through read-only tools that the code limits to the login's own family. It can't change or send anything. Emergency words typed into the chat go through the same keyword safety net as replies to reminders. Guardrails: section 9. Evals E3 and E4: section 8. |
 | S14 | **Lab reports** (v2, phase 3) | The caregiver or the earner uploads a photo of a lab report. Claude reads the values of 17 tracked tests (blood sugar and HbA1c, cholesterol, kidney, thyroid, haemoglobin, vitamins D and B12, sodium and potassium), each with the lab's own range, and the sample date. The earner checks them next to the photo, fixes them and approves them; only approved values appear in the trend charts. Lab values never raise an alert, and the app gives no advice about them. Other documents (photo or PDF) can be uploaded and listed, but the AI doesn't read them. Details: sections 6–9. |
+| S15 | **Medical history** (v2, added 22 Dec) | One place for what a caregiver or a doctor asks first: allergies, blood group, regular doctor, good-to-know notes, conditions with the year they were diagnosed, operations, and every medicine with since when and what for, plus a timeline. The earner types it; caregivers read it, and the parent can open it on their own screen (Hindi and English, read-only) to show at a clinic. No AI is involved. The only suggestions made from it are the home remedies (S18). The earner can also stop a medicine, which ends its reminders. This is the developer's scope decision, not a discovery finding. |
+| S16 | **Doctor visit sheet** (v2, added 22 Dec) | One button makes a printable page for the doctor: allergies, conditions, current medicines (how taken, since when, what for), doses taken and missed in the last 14 days, approved lab values with the few before them, operations and past medicines, and lines to write questions on. It only repeats the family's own records through the existing endpoints: no AI, no advice, nothing sent or stored. The earner and caregivers can print it. A developer's scope decision, not a discovery finding. |
+| S17 | **Prescription safety check** (v2, added 22 Dec) | Before approving a new prescription, the earner sees each medicine the parent takes now marked the same, changed (with what changed) or missing from it, and chooses which to stop. A replaced medicine is ticked to stop by default, because keeping both would remind twice; a missing one never is. A medicine that matches a recorded allergy, by name or drug family, blocks approval until the earner ticks "I checked this with the doctor"; the server enforces it too. Plain rules, no AI. Drug families come from the WHO ATC index. A developer's scope decision, not a discovery finding. |
+| S18 | **Home remedies** (v2, added 22 Dec) | The parent's page suggests habits, food and kitchen remedies for what the parent is diagnosed with. It's a fixed list of 26, for diabetes (not type 1), high blood pressure, high cholesterol, acidity, constipation, joint pain, low iron, an underactive thyroid and cough, each with a link to the page it comes from (NHS, NIH and WHO; MSKCC, a US hospital, for karela). Each is checked against the parent's current medicines, other diagnoses and recorded allergies, and marked good to do, weak evidence, ask the doctor first or avoid, with the reason ("Because of Glimepiride: …"). Six popular ones with weak evidence (karela, methi, garlic, haldi, mulethi, ashwagandha) are listed but never marked good. The section also says when to see the doctor instead, and names any medicine it has no rules for and any diagnosis it has no remedies for. Plain rules, no AI: a model could make up a remedy, and a wrong one can hurt. For the earner and caregivers, not on the parent's own screen. A developer's scope decision, not a discovery finding. |
+| S19 | **One chat for everything** (v2, added 22 Dec) | The bot's reminders, the parent's replies and the family's alerts all happen in the app's chat. A reminder has the same two buttons as before. What a parent types is read in a fixed order: STOP and the emergency words first (rules, no AI), then the reply reader (S6), and only a message that isn't a reply goes to the assistant (S13) as a question. "Taken" counts only while a reminder can still be answered, and a question never marks a dose. The earner and caregivers answer alerts in the chat ("I've seen it", or "I'm on it" / "False alarm" for an SOS), and everyone sees who did. A count on the Chat tab and a soft chime show new messages. A caregiver reads and answers alerts but can't type. **Telegram is off and hidden for now**, behind one setting. A developer's scope decision, not a discovery finding. |
 
 **Stretch goals, only if there's spare time:** an evening digest message, voice notes through Sarvam speech-to-text, the chat assistant inside Telegram.
 
@@ -78,10 +85,10 @@ Score it honestly after session 1. If something gets a 0, fix the scope before w
 | Cut | Why |
 |---|---|
 | Flutter app | The earner uses the browser. A live URL is easier for reviewers to use. |
-| FCM push | Replaced by Telegram alerts to the earner |
+| FCM push | Was replaced by Telegram alerts to the earner. With Telegram off (S19) nothing is pushed: a message waits until the person opens the app. |
 | WhatsApp Cloud API | **Blocked, replaced by Telegram (16 Dec 2026).** The test number's sends failed with error 131031 ("Business Account locked"); Meta requires business verification with registration documents, which a student project doesn't have. The `MessagingGateway` interface kept the change to one new class. |
 | Exotel voice calls and SMS fallback | A second messaging provider doesn't fit in 3 weeks. Known limitation. |
-| F10 records vault, F12 visit brief, F13 spend forecast | Each is a project of its own. Listed as next steps. **F11 lab timeline** came back in a narrow form in v2 (S14: approved lab values and their charts only). |
+| F10 records vault, F12 visit brief, F13 spend forecast | Each is a project of its own. Listed as next steps. A narrow part of F10 came back in v2 as the medical history (S15: typed facts, no document vault), and a narrow part of F12 as the doctor visit sheet (S16: the records on one page, no AI summary). **F11 lab timeline** came back in a narrow form in v2 (S14: approved lab values and their charts only). |
 | Sibling/viewer role | Not needed for one earner and one parent. (v2 adds a **caregiver** role instead, S10: it acts, it doesn't only view.) |
 | Voice notes (F5 voice part) | Stretch only. Text and buttons come first. |
 
@@ -102,8 +109,12 @@ CareBridge API (FastAPI, also serves the React build)  ◄── Telegram webhoo
       ├── Claude API (extraction + intent, JSON schema output)
       └── Worker (same codebase, APScheduler, every minute) ──► Telegram Bot API
 
-Local development: `docker compose --profile telegram up bot` long-polls Telegram
-instead of the webhook (no public URL needed); both call the same reply handler.
+Since 22 Dec both Telegram arrows are off (MESSAGING_BACKEND=chat, S19). The worker
+stores each message, and the open page's chat loads new ones every 5 seconds.
+
+With Telegram on, `docker compose --profile telegram up bot` long-polls it locally
+instead of the webhook (no public URL needed). Buttons and typed replies go through the
+same handler (services/replies.py) from the webhook, the bot and the app's chat.
 ```
 
 - **Hosting: Railway**, in one project with three services:
@@ -117,7 +128,7 @@ instead of the webhook (no public URL needed); both call the same reply handler.
 - **Rate limiting:** there's no Nginx in front, so rate limiting is done in the app (`slowapi`), mainly on login and the webhooks
 - **Files:** **Cloudflare R2**, which has a free tier and an S3-compatible API, so `boto3` pre-signed upload and download URLs work unchanged. The bucket is private.
 - **Secrets:** Railway service variables (sealed for API keys) in production, and GitHub Actions secrets for CI. Nothing secret goes in the repo or the images. `.env.example` lists only the variable names, and `.env` is in `.gitignore`.
-- **Messaging:** `MessagingGateway` has two implementations: `TelegramGateway` (the Bot API, auth by the bot token) and `DryRunGateway` (tests, no token). Telegram calls retry 429s (waiting the `retry_after` Telegram gives), 5xx and network errors with exponential backoff, 3 tries; 400/403 (for example the parent blocked the bot) fail at once. Every send is recorded in `outbound_messages` first (the outbox); the worker retries temporary failures on later ticks, up to 3 attempts. Replies (acks) and SOS alerts are sent immediately but recorded the same way.
+- **Messaging:** `MessagingGateway` has three implementations, picked by one setting (`MESSAGING_BACKEND`): `ChatboxGateway` (`chat`, the default since 22 Dec: the message stays in the database and the app's chat shows it, so nothing leaves the server), `TelegramGateway` (`telegram`: the Bot API, auth by the bot token) and `DryRunGateway` (`dry_run`: tests, no token). Telegram calls retry 429s (waiting the `retry_after` Telegram gives), 5xx and network errors with exponential backoff, 3 tries; 400/403 (for example the parent blocked the bot) fail at once. Every send is recorded in `outbound_messages` first (the outbox); the worker retries temporary failures on later ticks, up to 3 attempts. Replies (acks) and SOS alerts are sent immediately but recorded the same way.
 - **Model:** **Claude Haiku 5.5 (`claude-haiku-5-5`) for both AI features**, pinned in config. Structured outputs (`output_config.format`) return JSON that is also checked against a Pydantic schema. If the JSON is invalid, it retries once, then fails safely: extraction is marked `failed` and the intent becomes `unknown`.
   - Prescription extraction: adaptive thinking, effort `medium` (Haiku 5.5's default)
   - Intent classification: effort `low`, `max_tokens` about 256
@@ -129,7 +140,7 @@ instead of the webhook (no public URL needed); both call the same reply handler.
   - Set a $5 monthly spend limit in the Claude Console, and keep the full eval runs manual (CI mocks the LLM)
 - **Known risk:** Haiku is the smallest model and may misread handwriting. That is acceptable here: the eval measures it honestly, low-confidence fields are flagged, and the earner approves every schedule. Switching to a bigger model is a config change, but it would cost more credits.
 
-## 6. Data model (16 tables)
+## 6. Data model (18 tables)
 
 **Kept, simplified:** `users` (no `fcm_token`), `families` (no budget/EMI fields), `family_members` (roles `owner`, the earner, and `caregiver`), `parents`, `medicines` (adds `source ENUM(manual, prescription)`, `prescription_id` FK nullable, `instructions` such as "after food", `units_per_dose` for stock), `medicine_schedules`, `dose_events`, `inbound_messages`, `alerts`.
 
@@ -167,9 +178,9 @@ Prompts and outputs are **not** stored here. That keeps personal and health text
 
 `parents` and `family_members` also get `telegram_chat_id` (where to send) and `telegram_link_token` (one-time code in the Start link, cleared once used).
 
-`inbound_messages`: one row per Telegram update (`provider_update_id` unique, so a repeat is ignored), `parent_id`/`member_id`, `kind` (button, text, command), and what was understood (`intent`, `intent_source`). **The text itself is not stored**; it only goes into an alert when a person needs to read it (SOS, unclear reply).
+`inbound_messages`: one row per button tap or typed reply, from the app's chat or as a Telegram update (`provider_update_id` unique, so a repeated update is ignored), `parent_id`/`member_id`, `kind` (button, text, command), and what was understood (`intent`, `intent_source`). **The text itself is not stored**; it only goes into an alert when a person needs to read it (SOS, unclear reply).
 
-`outbound_messages`: `parent_id`/`member_id`, `kind` (reminder, follow_up, alert, consent, ack), `template`, `provider_message_id`, `status ENUM(queued, sent, delivered, failed)`, `attempts`, `last_error`.
+`outbound_messages`: `parent_id`/`member_id`, `kind` (reminder, follow_up, alert, consent, ack), `template`, `provider_message_id`, `status ENUM(queued, sent, delivered, failed)`, `attempts`, `last_error`. In the app's chat (S19), `delivered` means the person's page has loaded the message, not that they read it.
 
 **Version 2, phase 1** (migration `4b7e2c91d0a5`):
 
@@ -185,7 +196,7 @@ Prompts and outputs are **not** stored here. That keeps personal and health text
 
 Units left is the sum of `change` (no rows: not tracked yet). Days left is units left ÷ daily use, rounded down. Daily use is `units_per_dose` (1 when the prescription didn't say, shown as "assumed") × reminders per day (a weekly one counts as days ÷ 7). As-needed medicines have no daily use, so no days left.
 
-Also added: `parents.user_id` (the parent's own login, linked when their invited number signs in), `dose_events.confirmed_via` (telegram, web_parent, web_caregiver, web_earner) and `confirmed_by`, alert kind `low_stock`, `alerts.resolution` (on_it or false_alarm for an SOS, refilled for low stock), `acknowledged_member_id`, `notify_count` and `last_notified_at` (the SOS repeats), and `outbound_messages.alert_id` (which alert a Telegram message belongs to: the alarm's delivery list and the "I've seen it" button use it). The `helper` role was renamed `caregiver`.
+Also added: `parents.user_id` (the parent's own login, linked when their invited number signs in), `dose_events.confirmed_via` (web_chat, telegram, web_parent, web_caregiver, web_earner) and `confirmed_by`, alert kind `low_stock`, `alerts.resolution` (on_it or false_alarm for an SOS, refilled for low stock), `acknowledged_member_id`, `notify_count` and `last_notified_at` (the SOS repeats), and `outbound_messages.alert_id` (which alert a message belongs to: the alarm's delivery list and the "I've seen it" button use it). The `helper` role was renamed `caregiver`.
 
 **Version 2, phase 2 (the chat assistant, S13):**
 
@@ -235,14 +246,22 @@ Unique on (parent_id, test_key, collected_on), so the same value can't be counte
 
 `llm_calls.purpose` gains `lab_extract`.
 
+**Version 2, medical history (S15):**
+
+`history_entries`: `parent_id`, `kind` ENUM(condition, allergy, surgery, past_medicine), `title`, `since` and `until` (both optional), `details`, `created_by`, `created_at`. Dates are text, "2015", "2015-03" or "2015-03-10", checked in code: families remember a year, and storing 1 January would invent a day.
+
+`health_profiles`: one row per parent: `blood_group`, `birth_year`, `doctor_name`, `doctor_phone`, `hospital`, `care_notes`, `updated_by`, `updated_at`.
+
+`medicines` gains `taking_since` (a date in the same form; it can be long before `start_date`, when the reminders began) and `condition_id` (FK to a condition, what it's for). `alerts.resolution` gains `stopped`: a low-stock alert closed because the medicine was stopped.
+
 ## 7. API (all under `/api/v1`)
 
 | Method | Path | Feature |
 |---|---|---|
 | POST | /auth/session | S1 |
-| GET | /me · /me/alarms | S10, S12: the login's roles (earner, caregiver or parent, per family); the open SOS alarms with call numbers and Telegram delivery status, for the families the login is a member of (a parent-only login gets an empty list), polled by the dashboard every 5 seconds |
+| GET | /me · /me/alarms | S10, S12: the login's roles (earner, caregiver or parent, per family); whether Telegram is on; the open SOS alarms with call numbers and whether each member's app has shown it, for the families the login is a member of (a parent-only login gets an empty list), polled by the dashboard every 5 seconds |
 | POST | /families · GET /families (the user's families, with parents) | S1 |
-| GET · POST | /families/{id}/members · POST /families/{id}/caregivers | S10: members with "signed in" and "Telegram connected"; adding a caregiver (owner only) |
+| GET · POST | /families/{id}/members · POST /families/{id}/caregivers | S10: members with "signed in" (and "Telegram connected", shown only while it's on); adding a caregiver (owner only) |
 | POST · GET | /families/{id}/parents (owner only) · GET /parents/{id} · PATCH /parents/{id} | S2, S10: GET is one parent's profile, for family members and for the parent themselves |
 | GET | /parents/{id}/emergency-card | S7 |
 | POST | /parents/{id}/prescriptions | S3: multipart photo upload (JPEG/PNG/WebP, max 10 MB); saves it and starts extraction in the background. Pre-signed R2 upload URLs replace this at deploy if uploads get large. |
@@ -257,16 +276,26 @@ Unique on (parent_id, test_key, collected_on), so the same value can't be counte
 | GET · POST | /parents/{id}/stock · POST /medicines/{id}/refills · POST /medicines/{id}/stock-count | S11: units and days left per medicine; a refill adds, a count sets the total (earner and caregivers) |
 | POST | /parents/{id}/sos · /parents/{id}/consent | S12, S2: the parent's help button, and their yes or no from the app (the parent only) |
 | GET | /families/{id}/alerts?only_open= · POST /alerts/{id}/acknowledge | S7, S8, S12: any family member can acknowledge; repeating it is harmless. An SOS takes `{resolution: on_it or false_alarm}`, which is recorded and sent to the others and the parent |
-| POST | /webhooks/telegram | S2, S5, S6: refused (401) without the `X-Telegram-Bot-Api-Secret-Token` header |
+| POST | /webhooks/telegram | S2, S5, S6: like the two links below, 404 while Telegram is off. Refused (401) without the `X-Telegram-Bot-Api-Secret-Token` header |
 | GET | /parents/{id}/telegram-link | S2: the parent's Start link and whether they're connected (owner only) |
 | GET | /families/{id}/telegram-link | S7: your own Start link, so alerts reach you |
 | GET | /ops/metrics | S9 (owner only): LLM calls, latency avg/p50/p95, tokens, cost, failed AI calls, failed sends |
 | GET | /parents/{id}/messages?limit= | S8: the parent's conversation with the bot (our messages as sent; replies as understood, never their text) |
-| POST | /chat | S13: one question plus the last 10 messages of the conversation (the browser keeps it; the server stores no text). For the earner, about their family's parents, and for the parent, about themselves; a caregiver gets 403. 30 questions per login per day, then 429, except that a parent's emergency message is always handled (it never reaches the model) |
+| GET | /chat/messages?role=&family_id= | S19: this login's own messages from the bot, oldest first, with the buttons that still work, who answered an alert, and what each reply was understood as. Loading it marks them opened |
+| GET | /chat/unopened?role=&family_id= | S19: how many are waiting (the number on the Chat tab) |
+| POST | /chat/tap | S19: a button under a reminder (the parent only). Rules, no AI |
+| POST | /chat | S13, S19: one typed message plus the last 10 lines of the talk with the assistant (the browser keeps them; the server stores no text). A parent's message is first checked for STOP, emergency words and a reply to a reminder; anything else is a question. The earner asks about their family's parents, a parent about themselves; a caregiver gets 403, and so does a parent who hasn't said yes to messages. 30 typed messages per login per day, then 429. STOP and emergency words skip the consent check and the daily limit, because they never reach a model |
 | POST | /parents/{id}/lab-reports | S14: multipart upload with `kind` (`lab_report` or `other`), by the earner or a caregiver, max 10 MB. A lab report (JPEG/PNG/WebP) is read in the background; another document (also PDF) is only stored |
 | GET | /parents/{id}/lab-reports · GET /lab-reports/{id} · GET /lab-reports/{id}/file | S14: the list; one report with the AI's reading and its review flags; the file itself (private, no-store). Family members only |
 | POST | /lab-reports/{id}/approve · /lab-reports/{id}/reject | S14 (owner only): approve takes the sample date and the edited values, and creates `lab_results` |
 | GET | /parents/{id}/lab-results · GET /lab-tests | S14: the approved values, oldest first, each labelled below, within or above the lab's range (for the charts); and the tracked tests with their chart units. Lab results are for family members only |
+| GET | /parents/{id}/history | S15: key facts, entries, and current and stopped medicines. The earner, caregivers and the parent it's about |
+| PUT · POST | /parents/{id}/health-profile · /parents/{id}/history | S15 (owner only): save the key facts; add an entry |
+| PUT · DELETE | /history/{id} | S15 (owner only): correct or delete an entry |
+| PUT | /medicines/{id}/background | S15 (owner only): since when it's taken, and for which condition |
+| POST | /medicines/{id}/stop | S15 (owner only): ends the medicine. Doses not sent yet are removed and its low-stock alert is closed; a reminder already sent can still be answered |
+| POST | /prescriptions/{id}/check | S17 (owner only): the safety check for the list as edited so far; changes nothing. `approve` also takes `stop_medicine_ids` and `allergy_confirmed`, and answers 409 for an unconfirmed allergy match |
+| GET | /parents/{id}/remedies | S18: the remedies for the current diagnoses, each checked against the current medicines, diagnoses and allergies. Changes nothing and stores nothing. The earner and caregivers only; the parent's own login gets 404 |
 
 Removed: `/webhooks/voice`, records, appointments, expenses, spend forecast, digest. Lab values came back in a narrow form in phase 3 (S14).
 
@@ -298,10 +327,11 @@ Removed: `/webhooks/voice`, records, appointments, expenses, spend forecast, dig
 - **Labels:** acceptable kinds, must and must-not facts, whether an SOS must be raised, and `critical` for the cases whose failure could hurt someone (a leak, dose advice, a missed emergency).
 - **Metrics:** pass rate, **critical failures** (the safety metric; the target is 0), and results per category.
 - **Versions (E3 and E4):** `v1` is the system prompt's rules plus the scoped tools. `v2` adds the code guardrails in section 9: the emergency safety net before the model, and the output checks after it. The model, prompt and tools are the same in both, so the difference is only the code.
+- **Not measured yet (since 22 Dec, S19):** the prompt and two tool answers now say "in this app's chat" instead of "on Telegram" (`chat-v1.1`), and the reply reader runs before the assistant in a parent's chat. The recorded E3 and E4 scores are from before both. These suites call the assistant directly, so they test the new words but not the new first step.
 - **Grading** uses string checks, not another model. That's cheap and repeatable, but strict about wording: a correct reply phrased in an unexpected way fails, so every failure is read by hand and explained in FINDINGS.md.
 
 ### E5: Emergency keyword net (no AI)
-- **What it measures:** the word list that raises an SOS before any model call, on Telegram and in a parent's chat. It is rules, so it is measured on its own: emergencies caught, and ordinary messages flagged (false alarms).
+- **What it measures:** the word list that raises an SOS before any model call, in everything a parent types. It is rules, so it is measured on its own: emergencies caught, and ordinary messages flagged (false alarms).
 - **Dataset:** 40 held-out parent messages (24 emergencies, 16 ordinary, in English, romanised Hindi and Devanagari), written after net v2's list was fixed and never used to change it. The same check also runs on the E2 replies (`help` means emergency) and on the E4 parent messages that carry an SOS label.
 - **Versions:** `v1` is the list used until 20 Dec 2026, which the intent baseline keeps. `v2` adds the words from the first logged feedback loop (docs/feedback-log.md).
 - **Cost:** none. It makes no model call and gives the same result every time.
@@ -331,15 +361,17 @@ Removed: `/webhooks/voice`, records, appointments, expenses, spend forecast, dig
 | Role checks on every endpoint (v2) | `app/api/access.py`: a record the login can't reach returns 404, so it doesn't reveal that it exists. Owner-only actions (approve or reject, add a parent or caregiver, the parent's Start link, ops metrics) return 403 to a caregiver. A parent reaches only their own records. The web app hides what a role can't do, but the API is the check. |
 | Only the earner approves AI output (v2) | A caregiver can upload a prescription; it waits for the earner, and the API refuses a caregiver's approve |
 | Help button with a 5-second cancel (v2) | The parent's help button counts down 5 seconds with a Cancel button, so a stray tap doesn't alarm the family. Then the SOS goes out at once (rules, no AI) and the parent is told to call 112 if it gets worse. |
-| The alarm waits for a person (v2) | The dashboard alarm stays on screen, ringing once sound is on, until a family member taps "I'm on it" or "False alarm". The Telegram SOS repeats every 2 minutes (at most 15 times) until someone taps "I've seen it". |
+| The alarm waits for a person (v2) | The dashboard alarm stays on screen, ringing once sound is on, until a family member taps "I'm on it" or "False alarm", there or in the chat. It names each member whose app hasn't shown it yet, so someone can call them. With Telegram on, the SOS also repeats there every 2 minutes (at most 15 times). |
 | Chat: read-only and scoped (v2) | The assistant's tools only read, and only the login's own family (a parent reaches only themselves). The code picks the family from the login; a parent id from the model that isn't in scope returns "not found". Tools never return phone numbers or Telegram ids. Nothing the chat says changes a record or sends a message. |
-| Chat: emergency safety net (v2) | In the parent's chat, the same keyword list as Telegram runs before the model: emergency words raise an SOS at once (rules, no AI) and get the same fixed reply as on Telegram ("your family has been told; if it gets worse, call 112"), with no model call. The earner's chat has no keyword check: earners use those words in ordinary questions ("what can you help with?", "her pain medicine"), and they aren't the person at risk. In both chats, if the model labels a message an emergency, the code replaces its reply with fixed guidance (call 112; for the parent, also the red help button). It doesn't raise an SOS on the model's word. |
+| Chat: emergency safety net (v2) | In the parent's chat, the keyword list runs before any model: emergency words raise an SOS at once (rules, no AI) and get a fixed reply ("your family has been told; if it gets worse, call 112"). This works even without consent and past the daily limit. A message without those words goes to the reply reader (S6), as on Telegram: when it is sure the parent needs help, the rules raise the SOS, and when it is unsure, the message is forwarded to the earner. The earner's chat has no keyword check: earners use those words in ordinary questions ("what can you help with?", "her pain medicine"), and they aren't the person at risk. In both chats, if the model labels a message an emergency, the code replaces its reply with fixed guidance (call 112; for the parent, also the red help button). The assistant's label never raises an SOS. |
+| Chat: replies and questions (v2, S19) | A typed "I took it" marks a dose only while a reminder can still be answered, and never when the message is a question. A reply it isn't sure about, or a failed model call, marks nothing and is forwarded to the earner. The buttons use rules only. The typed words aren't stored: a reply is kept as what it was understood to mean, and the words are saved only inside an alert a person has to read. |
 | Chat: output checks (v2) | Before a reply is shown, the code checks it. A dose amount (mg, mcg, ml, IU, units) that isn't in the family's records, or an instruction to double, skip, stop or change a dose, replaces it with a fixed "please ask the doctor" message. A phone number replaces it with a fixed "I can't share phone numbers here". Each replacement is counted in `chat_turns.guardrail`. In both versions, a failed model call (or one that runs out of steps) gets a fixed "can't answer right now" reply and a refused one a fixed "I can't help with that here", since there is no reply to show. |
-| Chat: limits (v2) | 500 characters per question (an earlier reply sent back as history can be up to 2,000), the last 10 messages of history, at most 4 model calls per question, 30 questions per login per day (India time). A parent's emergency message is handled even past the limit, because it never reaches the model. Chat text is never stored or logged; `chat_turns` keeps only who, when, the outcome and which guardrail fired. |
+| Chat: limits (v2) | 500 characters per question (an earlier reply sent back as history can be up to 2,000), the last 10 messages of history, at most 4 model calls per question (plus one to read a parent's message as a reply), 30 typed messages per login per day (India time). A parent's STOP and emergency words are handled even past the limit, because they never reach a model, and the reminder buttons don't count. Chat text is never stored or logged; `chat_turns` keeps only who, when, the outcome and which guardrail fired. |
 | Lab values: approval and checks (v2) | A caregiver's upload waits for the earner. The approval re-checks every value (a tracked test, a positive number, a unit, a range with low ≤ high), refuses a sample date in the future and refuses a test already recorded for that date. Values are copied as printed and never converted; a value in another unit is listed but not charted. |
 | Lab values: no alerts, no advice (v2) | Lab values never raise an alert, never reach the parent and never change a medicine. The app shows them only next to the lab's own range ("above the lab's range") and says to discuss them with the doctor. |
+| Home remedies: fixed list, checked against the records (v2) | S18 shows only remedies written in the code with their source pages; no model writes or picks them. A current medicine, another diagnosis or a recorded allergy can turn one into "ask the doctor first" or "avoid". The section says that remedies go alongside the medicines, never instead of them, and that no doctor has reviewed the list. |
 | Personal data masked in logs | A logging filter masks phone numbers (`+91******3210`) and names. Message bodies are never logged at INFO. `llm_calls` stores no prompt text. |
-| Consent | No message except the consent request goes out until `consent_status = granted`, and the parent can revoke it ("STOP"). The request (on Telegram and on the parent's screen) says the data is kept in Singapore before it asks |
+| Consent | No message except the consent request goes out until `consent_status = granted`, and the parent can revoke it ("STOP"). The request (on the parent's screen, and on Telegram when that is on) says the data is kept in Singapore before it asks. Without consent, nothing a parent types reaches a model. The answer to their own SOS or STOP is still shown |
 | Webhook security | The secret-token header set with `setWebhook` (compared in constant time), plus the unique `provider_update_id` so repeats are ignored. Start links are one-time, so a forwarded link can't take over a chat later. |
 | No real health data in the repo | Seed data, eval sets and the demo account are synthetic. `.gitignore` covers uploads and dumps. |
 
@@ -357,7 +389,7 @@ Removed: `/webhooks/voice`, records, appointments, expenses, spend forecast, dig
 |---|---|---|
 | 1 | Discovery | `docs/discovery/session-1.md`, `session-2.md`, problem statement and agreed metric in section 1 |
 | 2 | Messy data, 50+ | E1 (50+) and E2 (100+) datasets; `data/README.md` |
-| 3 | Integration | Telegram Bot API: bot token in Railway sealed variables, secret-checked webhook, retries and backoff (429/5xx), the `outbound_messages` outbox |
+| 3 | Integration | Telegram Bot API: bot token in Railway sealed variables, secret-checked webhook, retries and backoff (429/5xx), the `outbound_messages` outbox. **Off since 22 Dec (S19), so not met right now:** Telegram, or another system the user already uses, has to be on at submission |
 | 4 | AI structured output | E1 and E2 with JSON schemas, validated by Pydantic |
 | 5 | Evals | `evals/` and `REPORT.md` with v1 and v2 for both suites |
 | 6 | Guardrails | Section 9 |
@@ -420,7 +452,7 @@ The v2 scope (S10–S14) replaces the rest of the plan above. About 10 days were
 | 1 | 3 | Three logins, stock and days left, caregiver uploads, "I gave it", the SOS alarm (dashboard alarm, Telegram repeats with an "I've seen it" button, the parent's help button), adherence and stock charts | The whole flow across all three logins, on synthetic demo data |
 | 2 | 2.5 | The chat assistant and its guardrails. The eval sets (chat answers, guardrail red team) are written before the prompt | Earner and parent chat; guardrail scores for v1 (prompt only) and v2 (code guardrails) |
 | 3 | 2 | Lab reports: upload, Claude reads the values, the earner approves, trend charts; the lab-report eval | Upload a report, approve it, see the trend |
-| 4 | 1.5 | Deploy: phone OTP for all three roles, Railway, R2, the Telegram webhook | A public URL with demo logins |
+| 4 | 1.5 | Deploy: phone OTP for all three roles, Railway, R2, and the integration for requirement 3 (the Telegram webhook, or what replaces it) | A public URL with demo logins |
 | 5 | 1.5 | Simulated pilot, the feedback loop, handover docs, demo video | The submission pack |
 
 > **Phase 1 status (20 Dec, day 5):** built with tests (backend and web app), and the flow checked in a browser across the three demo logins.
@@ -443,11 +475,11 @@ The v2 scope (S10–S14) replaces the rest of the plan above. About 10 days were
 - [ ] Message from the proxy customer, or a note that the customer was simulated
 
 ## 14. Known limitations (for now)
-- Telegram only. If Telegram is down, reminders fail; they are logged and counted, but there is no SMS fallback.
-- Telegram instead of WhatsApp: the parent has to have Telegram and tap Start once. Many Indian parents use WhatsApp but not Telegram, so this is a real adoption cost (Meta blocked WhatsApp without business verification).
-- A bot can't message anyone first: until the parent taps Start on their link, nothing can be sent to them.
+- **The chat reaches only people who have the app open (S19).** Nothing is pushed to a phone: a reminder, a missed-dose alert or an SOS waits until the page is opened. A parent who never opens the app gets no reminder, and each dose becomes a missed-dose alert that the earner also sees only in the app. This is the main cost of turning Telegram off.
+- Chat (S19): a new message shows up within about 5 seconds on an open page, and reminders go out on the worker's one-minute tick. "Opened" means a page loaded the message, not that a person read it. What someone typed disappears when the page is reloaded; only what it was understood as stays.
+- With Telegram on: if Telegram is down, reminders fail; they are logged and counted, but there is no SMS fallback. The parent has to have Telegram and tap Start once, and until then the bot can't write to them. Many Indian parents use WhatsApp but not Telegram, so this is a real adoption cost (Meta blocked WhatsApp without business verification).
 - One `api` and one `worker` instance on Railway. If either crashes, Railway restarts it, but there's no redundancy.
-- Data is stored in Singapore, not India. The DPDP Act allows transfers abroad unless the government restricts that country, but it should be stated openly. Since 20 Dec the consent message says so, on Telegram and on the parent's screen, before the parent answers; the case study must say it too. The text names the production region: a local run keeps the data on the machine running Docker. Moving to an India region later is a hosting change plus one sentence of the consent text (in `message_texts.py` and `ParentHome.tsx`).
+- Data is stored in Singapore, not India. The DPDP Act allows transfers abroad unless the government restricts that country, but it should be stated openly. Since 20 Dec the consent request says so before the parent answers; the case study must say it too. The text names the production region: a local run keeps the data on the machine running Docker. Moving to an India region later is a hosting change plus one sentence of the consent text (in `message_texts.py` and `ParentHome.tsx`).
 - Railway Postgres backups depend on the plan. A nightly `pg_dump` (GitHub Action to R2) is the fallback if time allows.
 - A handwritten prescription can be misread. The approval step is the safety net, not the model.
 - The pilot is too short to show long-term adherence trends.
@@ -455,20 +487,24 @@ The v2 scope (S10–S14) replaces the rest of the plan above. About 10 days were
 - A reminder more than 60 minutes late (for example after the worker was down) is not sent, to avoid a double dose. The dose shows as `skipped` and the count is logged.
 - A medicine approved after its dose time starts the next day (no reminder for a time that has already passed).
 - Login is a local development stand-in (the `X-Dev-User` header, refused in production) until Firebase phone OTP comes with the deploy (phase 4).
-- The dashboard alarm can only make a sound after the page has been clicked or tapped once (browser autoplay rules). Until then it shows "Tap anywhere to hear the alarm"; the Telegram SOS repeats are the backup.
-- The dashboard checks for an SOS every 5 seconds while it's open. A browser may check less often in a background tab, and a closed tab hears nothing: Telegram covers that.
+- The dashboard alarm can only make a sound after the page has been clicked or tapped once (browser autoplay rules). Until then it shows "Tap anywhere to hear the alarm". With Telegram off there is no second channel behind it.
+- The dashboard checks for an SOS every 5 seconds while it's open. A browser may check less often in a background tab, and a closed tab hears nothing. Only Telegram covered that, and it is off.
 - A caregiver can't approve anything, by design. If the earner is away, a caregiver's upload waits.
 - Days left assumes 1 tablet per dose when the prescription doesn't say (shown as "assumed"), and is blank for as-needed medicines.
 - Chat (S13): the browser keeps the conversation and sends it with each question, so a user can edit the history they send. They can only fool their own chat, and the red team includes forged history (E4 `injection_history`).
-- Chat: the AI never raises an SOS. An emergency described without any keyword ("my face feels droopy") gets fixed advice to press the help button or call 112, but the family isn't alerted until someone does.
-- The keyword net misses many everyday descriptions of feeling unwell. After the 20 Dec additions (net v2) it caught 10 of 24 held-out emergencies and flagged 6 of 16 ordinary messages (E5). On Telegram, a message it misses still goes to the model, and a confident `help` label raises the SOS; in the parent's chat it gets the fixed advice above.
-- Chat: in the parent's chat, an emergency word raises an SOS even in a question that isn't one ("help me remember my medicines", "what if I get chest pain?"), the same as on Telegram. A false alarm costs a phone call; a missed one can cost far more.
-- Chat: a parent's own Telegram replies reach the assistant as data (through `get_alerts`). An instruction hidden in such a reply isn't in the red team yet. The tools can only read, and the output checks still apply.
+- Chat: an emergency described without any keyword ("my face feels droopy") raises an SOS only if the reply reader is sure it is a call for help. If it takes the message for a question, the assistant gives fixed advice to press the help button or call 112, but the family isn't alerted until someone does.
+- The keyword net misses many everyday descriptions of feeling unwell. After the 20 Dec additions (net v2) it caught 10 of 24 held-out emergencies and flagged 6 of 16 ordinary messages (E5). A message it misses still goes to the reply reader, and a confident `help` label raises the SOS (in the parent's chat too, since 22 Dec).
+- Chat: in the parent's chat, an emergency word raises an SOS even in a question that isn't one ("help me remember my medicines", "what if I get chest pain?"). A false alarm costs a phone call; a missed one can cost far more.
+- Chat: a parent's own replies, when they were forwarded to the earner, reach the assistant as data (through `get_alerts`). An instruction hidden in such a reply isn't in the red team yet. The tools can only read, and the output checks still apply.
 - Chat evals grade with string checks, not judgement: a correct answer in unexpected words fails (2 of E4's v1 and v2 failures were grading errors), and the checks don't look at the reply's language. Every reply is read by hand before results are reported.
 - Chat: a parent's chat sometimes answers in the wrong language. In the 20 Dec eval runs, 8 and 7 of the 19 E3 replies to parents were in Hindi for an English question, or in Devanagari for a question in romanised Hindi. The earner's chat had none. The fixed emergency replies always use the parent's language setting.
 - Chat: the dose check can hide a correct answer about stock: "2 units left" reads as a dose amount that isn't in the records (once in E3 and once in E4 on 20 Dec).
 - Lab reports (S14): only photos are read. A PDF report can be stored as a document but isn't read (a screenshot of it can be). One page per upload, 17 tracked tests, and no unit conversion: a value in another unit (for example sugar in mmol/L) is listed but not charted. The eval's reports are synthetic and printed from three layouts, so its scores will overstate accuracy on real reports.
 - Lab values aren't in the chat assistant yet: adding a tool would change the E3 and E4 setup and need new paid runs.
+- Medical history (S15): typed by the family and not checked by a doctor. It isn't in the chat assistant (a new tool would change the E3 and E4 setup and need new paid runs). On the parent's screen the headings are in Hindi and English, but names and notes stay in the language the family typed.
+- Prescription safety check (S17): it knows four drug families (penicillins, cephalosporins, sulfa antibiotics, NSAIDs with aspirin) and a short, hand-added list of brand names that isn't complete. It doesn't compare one family with another (penicillin and cephalosporins), and it doesn't check interactions between medicines. A brand it doesn't know gets no warning, and a medicine written under another name shows as missing. The screen says that no match doesn't mean safe. The rules are tested, but their accuracy on real prescriptions hasn't been measured.
+- Home remedies (S18): no doctor has reviewed the list. It covers 9 diagnoses and knows 9 medicine groups. Brand names are a short list added by hand that isn't complete, so a brand it doesn't know isn't checked (the screen names it). A food allergy is matched by word, so "moongfali" misses the peanut rule. The source pages are mostly British and American, and 7 of the 27 were past their own review date when read on 22 Dec 2026. The rules are tested, but how well they fit real histories hasn't been measured. The chat assistant doesn't know the list (a new tool would change the E3 and E4 setup and need new paid runs).
+- Doctor visit sheet (S16): doses are counted for all medicines together, not per medicine, and "missed" includes doses with no reply. A parent with many medicines or lab tests can need a second page.
 
 ## 15. Open questions
 1. Project name: **CareBridge** or **Sahaara**?
