@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { api, apiImageUrl, ApiError } from "../api";
-import type { ExtractedMedicine, Frequency, Prescription, Slot } from "../types";
+import type { ExtractedMedicine, Frequency, Prescription, PrescriptionCheck, Slot } from "../types";
+import SafetyCheck, { stopIds } from "./SafetyCheck";
 
 // The human approval step (guardrail): the earner checks what the AI read,
-// fixes it, and approves. Only then does the backend create reminders.
+// fixes it, looks at the safety check (what changed, recorded allergies) and
+// approves. Only then does the backend create reminders.
 
 const SLOTS: Slot[] = ["morning", "afternoon", "night"];
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -66,6 +68,10 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
   const [photo, setPhoto] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [check, setCheck] = useState<PrescriptionCheck | null>(null); // null: not checked yet
+  const [choices, setChoices] = useState<Record<string, boolean>>({});
+  // Which warnings the earner confirmed. New ones (after an edit) need a new tick.
+  const [confirmedFor, setConfirmedFor] = useState("");
 
   useEffect(() => {
     api<Prescription>(`/prescriptions/${prescriptionId}`).then((p) => {
@@ -75,6 +81,28 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
     }).catch((e: ApiError) => setError(e.detail));
     apiImageUrl(`/prescriptions/${prescriptionId}/file`).then(setPhoto).catch(() => {});
   }, [prescriptionId]);
+
+  // Check the list as it is now, a moment after each edit. Until the answer for
+  // the latest edit is in, `check` is null and approving isn't possible.
+  const named = JSON.stringify(rows.map(toPayload).filter((m) => m.name));
+  useEffect(() => {
+    if (!prescription) return;
+    let latest = true;
+    setCheck(null);
+    setError(null); // an old message no longer fits the edited list
+    const timer = setTimeout(() => {
+      api<PrescriptionCheck>(`/prescriptions/${prescriptionId}/check`, { json: { medicines: JSON.parse(named) } })
+        .then((c) => latest && setCheck(c))
+        .catch((e) => latest && setError(e instanceof ApiError ? e.detail : "Couldn't run the safety check"));
+    }, 300);
+    return () => {
+      latest = false;
+      clearTimeout(timer);
+    };
+  }, [prescription, prescriptionId, named]);
+
+  const warningsKey = check ? check.warnings.map((w) => w.reason).join("|") : "";
+  const confirmed = warningsKey !== "" && confirmedFor === warningsKey;
 
   function update(i: number, change: Partial<Row>) {
     setRows((current) => current.map((r, k) => (k === i ? { ...r, ...change } : r)));
@@ -88,11 +116,16 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
   }
 
   async function approve() {
+    if (!check) return;
     setSaving(true);
     setError(null);
     try {
       await api(`/prescriptions/${prescriptionId}/approve`, {
-        json: { medicines: rows.map(toPayload) },
+        json: {
+          medicines: rows.map(toPayload),
+          stop_medicine_ids: stopIds(check, choices),
+          allergy_confirmed: confirmed,
+        },
       });
       onDone();
     } catch (e) {
@@ -126,9 +159,9 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
         <p key={note}>⚠ {note}</p>
       ))}
 
-      <div style={{ display: "flex", gap: 24, alignItems: "flex-start" }}>
-        {photo && <img src={photo} alt="Prescription photo" style={{ width: 320 }} />}
-        <table>
+      <div className="card rx-review">
+        {photo && <img src={photo} alt="Prescription photo" />}
+        <table className="rx-table">
           <thead>
             <tr>
               <th>Medicine</th><th>Strength</th><th>Dose</th><th>How often</th>
@@ -137,15 +170,14 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
           </thead>
           <tbody>
             {rows.map((row, i) => (
-              <tr key={i} data-flagged={row.flagged}
-                  style={{ background: row.flagged ? "#fff3bf" : undefined }}>
-                <td><input aria-label={`Name ${i + 1}`} value={row.name}
+              <tr key={i} data-flagged={row.flagged}>
+                <td data-label="Medicine"><input aria-label={`Name ${i + 1}`} value={row.name}
                            onChange={(e) => update(i, { name: e.target.value })} /></td>
-                <td><input aria-label={`Strength ${i + 1}`} value={row.strength} size={8}
+                <td data-label="Strength"><input aria-label={`Strength ${i + 1}`} value={row.strength} size={8}
                            onChange={(e) => update(i, { strength: e.target.value })} /></td>
-                <td><input aria-label={`Dose ${i + 1}`} value={row.units} size={3}
+                <td data-label="Dose"><input aria-label={`Dose ${i + 1}`} value={row.units} size={3}
                            onChange={(e) => update(i, { units: e.target.value })} /></td>
-                <td>
+                <td data-label="How often">
                   <select aria-label={`Frequency ${i + 1}`} value={row.frequency}
                           onChange={(e) => update(i, { frequency: e.target.value as Frequency })}>
                     <option value="">choose…</option>
@@ -154,7 +186,7 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
                     <option value="as_needed">only when needed (no reminder)</option>
                   </select>
                 </td>
-                <td>
+                <td data-label="When">
                   {SLOTS.map((slot) => (
                     <label key={slot}>
                       <input type="checkbox" aria-label={`${slot} ${i + 1}`}
@@ -165,7 +197,7 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
                     </label>
                   ))}
                 </td>
-                <td>
+                <td data-label="Day">
                   {row.frequency === "weekly" && (
                     <select aria-label={`Day ${i + 1}`} value={row.day}
                             onChange={(e) => update(i, { day: e.target.value })}>
@@ -174,9 +206,9 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
                     </select>
                   )}
                 </td>
-                <td><input aria-label={`Duration ${i + 1}`} value={row.duration} size={4}
+                <td data-label="Days"><input aria-label={`Duration ${i + 1}`} value={row.duration} size={4}
                            onChange={(e) => update(i, { duration: e.target.value })} /></td>
-                <td><input aria-label={`Notes ${i + 1}`} value={row.instructions}
+                <td data-label="Notes"><input aria-label={`Notes ${i + 1}`} value={row.instructions}
                            onChange={(e) => update(i, { instructions: e.target.value })} /></td>
                 <td><button onClick={() => setRows(rows.filter((_, k) => k !== i))}>Remove</button></td>
               </tr>
@@ -186,9 +218,17 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
       </div>
 
       <button onClick={() => setRows([...rows, { ...EMPTY_ROW }])}>Add medicine</button>
+      {check ? (
+        <SafetyCheck check={check} choices={choices} confirmed={confirmed}
+                     onChoose={(id, stop) => setChoices({ ...choices, [id]: stop })}
+                     onConfirm={(yes) => setConfirmedFor(yes ? warningsKey : "")} />
+      ) : (
+        !error && <p role="status">Running the safety check…</p>
+      )}
       {error && <p role="alert">{error}</p>}
       <p>
-        <button onClick={approve} disabled={saving || rows.length === 0}>
+        <button className="primary" onClick={approve}
+                disabled={saving || rows.length === 0 || !check || (warningsKey !== "" && !confirmed)}>
           Approve and start reminders
         </button>{" "}
         <button onClick={reject}>Reject</button>{" "}

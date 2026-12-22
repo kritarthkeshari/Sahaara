@@ -282,3 +282,18 @@ export type MedicalHistory = {
   entries: HistoryEntry[];
   medicines: HistoryMedicine[];
 };
+
+// --- Prescription safety check (S17): what the earner should know before approving. ---
+
+export type PrescriptionCheck = {
+  allergies: string[]; // every recorded allergy, matched or not
+  warnings: { medicine: string; allergy: string; reason: string }[];
+  current: {
+    id: string;
+    name: string;
+    strength: string | null;
+    status: "same" | "changed" | "missing"; // against the new prescription
+    matched: string | null;
+    changes: string[]; // "strength: 5 mg → 10 mg"
+  }[];
+};
