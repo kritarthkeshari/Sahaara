@@ -69,7 +69,7 @@ export default function OpsPage() {
           </div>
           <div className="stat">
             <b className={m.failed_sends ? "badge bad" : ""}>{m.failed_sends}</b>
-            <span>failed Telegram sends</span>
+            <span>failed messages</span>
           </div>
           <div className="stat"><b>{m.inbound_messages}</b><span>replies received</span></div>
         </div>

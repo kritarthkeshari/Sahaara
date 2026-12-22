@@ -27,7 +27,12 @@ export type Role = {
   parent_name: string | null;
 };
 
-export type Me = { user_id: string; phone: string; roles: Role[] };
+export type Me = {
+  user_id: string;
+  phone: string;
+  roles: Role[];
+  telegram: boolean; // false: messages stay in the app's chat and Telegram isn't shown
+};
 
 export type Member = {
   id: string;
@@ -78,7 +83,8 @@ export type Medicine = {
 export type DoseStatus =
   | "scheduled" | "reminded" | "taken" | "not_taken" | "unconfirmed" | "skipped";
 
-export type ConfirmedVia = "telegram" | "web_parent" | "web_caregiver" | "web_earner";
+// web_chat: a reply in the app's chat. web_parent: the button on the parent's screen.
+export type ConfirmedVia = "telegram" | "web_chat" | "web_parent" | "web_caregiver" | "web_earner";
 
 export type DoseEvent = {
   id: string;
@@ -129,8 +135,9 @@ export type Alarm = {
   text: string;
   source: "telegram" | "web_button" | "web_chat"; // where the parent asked for help
   created_at: string;
-  notify_count: number; // how many times the Telegram alert was repeated (every 2 minutes)
+  notify_count: number; // how many times the alert was sent again (only on Telegram)
   contacts: { name: string; role: "parent" | "owner" | "caregiver"; phone: string }[];
+  // status: queued, waiting (not opened in the app yet), opened, sent or failed
   deliveries: { member_name: string; status: string; error: string | null }[];
 };
 
@@ -179,14 +186,39 @@ export type OpsMetrics = {
   failed_sends: number;
 };
 
-// The chat assistant (S13). The browser keeps the conversation; the server stores none of it.
-export type ChatKind = "answer" | "not_found" | "refused" | "see_doctor" | "emergency" | "error";
-export type ChatLine = { role: "user" | "assistant"; text: string; kind?: ChatKind };
+// The alert a chat message is about, and who has already seen it.
+export type ChatAlert = {
+  id: string;
+  kind: Alert["kind"];
+  status: Alert["status"];
+  resolution: "on_it" | "false_alarm" | "refilled" | null;
+  seen_by: string | null;
+  seen_at: string | null;
+};
+
+// One line of the chat with the bot (S19).
+export type ChatMessage = {
+  id: string;
+  sender: "bot" | "me";
+  at: string;
+  kind: string; // bot: reminder, follow_up, alert, consent, ack. me: button or text
+  text: string | null; // null for "me": what a person types is never stored
+  intent: string | null; // me: what it was understood to mean
+  buttons: [label: string, data: string][]; // `data` goes back in POST /chat/tap
+  taken: boolean; // reminders: every dose on it is taken
+  alert: ChatAlert | null;
+};
+
+// The answer to a typed message. "reply": it was a reply to the bot, not a question.
+export type ChatKind =
+  | "answer" | "not_found" | "refused" | "see_doctor" | "emergency" | "error" | "reply";
 export type ChatReply = {
-  reply: string;
+  reply: string | null; // the assistant's answer (S13); null when the bot handled the message
   kind: ChatKind;
   guardrail: string | null; // which guardrail replaced the model's reply, if any
   sos_raised: boolean; // the parent's message had emergency words: the family was alerted
+  message_id: string | null; // the line in `messages` that stands for what was typed
+  messages: ChatMessage[]; // the conversation with the bot as it now stands
 };
 
 // Lab reports (S14). Only values the earner approved reach the charts.

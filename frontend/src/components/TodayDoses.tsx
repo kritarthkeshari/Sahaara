@@ -25,7 +25,8 @@ const STATUS_TONE: Record<DoseStatus, string> = {
 };
 
 export const VIA_TEXT: Record<ConfirmedVia, string> = {
-  telegram: "on Telegram",
+  telegram: "by replying to the reminder", // on Telegram, while that was on
+  web_chat: "by replying to the reminder", // in the app's chat
   web_parent: "by the parent in the app",
   web_caregiver: "by the caregiver",
   web_earner: "by the earner",
@@ -81,8 +82,8 @@ export default function TodayDoses({ parent, confirmLabel }: Props) {
   if (!consented) {
     return (
       <p role="status" className="notice">
-        Reminders start once {parent.name} says yes: &quot;हाँ&quot; on the consent message in
-        Telegram, or Yes in the app. Nothing is sent before that.
+        Reminders start once {parent.name} signs in and taps &quot;हाँ · Yes&quot; on their own
+        screen. Nothing is sent before that.
       </p>
     );
   }

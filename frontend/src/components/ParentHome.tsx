@@ -5,10 +5,9 @@ import ChatPanel from "./ChatPanel";
 import ParentHistory from "./ParentHistory";
 import { canConfirm, doseTime } from "./TodayDoses";
 
-// The parent's own screen (parent login, SCOPE S10): the help button, today's
-// medicines with one big "I took it" button per time of day, consent, once
-// reminders are on the chat assistant (S13), and their medical history (S15,
-// read-only).
+// The parent's own screen (parent login, SCOPE S10): the help button, the chat where
+// reminders come and get answered (S19), today's medicines with one big "I took it"
+// button per time of day, consent, and their medical history (S15, read-only).
 // Hindi first with English beside it, big text and big buttons on purpose.
 // A parent can only reach their own records; the API checks that on every call.
 
@@ -67,20 +66,22 @@ export default function ParentHome({ parentId, familyId }: { parentId: string; f
   });
 
   if (!parent) return <p>{error ?? "Loading…"}</p>;
+  const granted = parent.consent_status === "granted";
   return (
     <section className="parent-home">
       <h2>नमस्ते, {parent.name} 🙏</h2>
       <HelpButton parentId={parentId} />
       {error && <p role="alert">{error}</p>}
-      {parent.consent_status === "granted"
-        ? (
-          <>
-            <Today doses={doses} saving={saving} onTake={takeAll} onStop={() => answerConsent(false)} />
-            <ChatPanel role="parent" familyId={familyId} />
-          </>
-        )
-        : <ConsentCard refused={parent.consent_status === "refused"} saving={saving}
-                       onAnswer={answerConsent} />}
+      {!granted && (
+        <ConsentCard refused={parent.consent_status === "refused"} saving={saving}
+                     onAnswer={answerConsent} />
+      )}
+      {/* An answer in the chat can mark doses taken or, with STOP, end the reminders. */}
+      <ChatPanel role="parent" familyId={familyId} canType={granted}
+                 onChanged={() => { load().catch(() => {}); }} />
+      {granted && (
+        <Today doses={doses} saving={saving} onTake={takeAll} onStop={() => answerConsent(false)} />
+      )}
       {/* Their own records don't depend on saying yes to reminders. */}
       <ParentHistory parentId={parentId} />
     </section>
@@ -207,8 +208,8 @@ function Today({ doses, saving, onTake, onStop }: TodayProps) {
 type ConsentProps = { refused: boolean; saving: boolean; onAnswer: (granted: boolean) => void };
 
 function ConsentCard({ refused, saving, onAnswer }: ConsentProps) {
-  // The same question as the Telegram consent message (backend message_texts.py),
-  // including where the data is kept, so the parent knows before saying yes.
+  // The same question as the consent message (backend message_texts.py), including
+  // where the data is kept, so the parent knows before saying yes.
   return (
     <article className="card consent-card">
       <h3>दवाई की याद दिलाएँ? · Medicine reminders?</h3>

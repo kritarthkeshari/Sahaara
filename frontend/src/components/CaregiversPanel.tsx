@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useContext, useEffect, useState, type FormEvent } from "react";
 import { api, ApiError } from "../api";
+import { TelegramOn } from "../telegram";
 import type { Member } from "../types";
 
-// Who is in the family: the earner and the caregivers, whether each has signed
-// in yet and connected Telegram (alerts reach only those who did). The earner
-// invites a caregiver by phone number; their login links when that number
-// signs in for the first time.
+// Who is in the family: the earner and the caregivers, and whether each has signed
+// in yet (alerts show in the app's chat, so only those who did can see them). The
+// earner invites a caregiver by phone number; their login links when that number
+// signs in for the first time. The Telegram column shows only while Telegram is on.
 
 type Props = { familyId: string; isOwner: boolean };
 
 export default function CaregiversPanel({ familyId, isOwner }: Props) {
+  const telegramOn = useContext(TelegramOn);
   const [members, setMembers] = useState<Member[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +45,10 @@ export default function CaregiversPanel({ familyId, isOwner }: Props) {
       {members && (
         <table>
           <thead>
-            <tr><th>Name</th><th>Role</th><th>Phone</th><th>Signed in</th><th>Telegram alerts</th></tr>
+            <tr>
+              <th>Name</th><th>Role</th><th>Phone</th><th>Signed in</th>
+              {telegramOn && <th>Telegram alerts</th>}
+            </tr>
           </thead>
           <tbody>
             {members.map((m) => (
@@ -52,11 +57,13 @@ export default function CaregiversPanel({ familyId, isOwner }: Props) {
                 <td>{m.role === "owner" ? "Earner" : "Caregiver"}</td>
                 <td>{m.phone}</td>
                 <td>{m.has_login ? "Yes" : <span className="muted">Invited, not yet</span>}</td>
-                <td>
-                  {m.telegram_connected
-                    ? <span className="badge ok">Connected</span>
-                    : <span className="badge warn">Not connected</span>}
-                </td>
+                {telegramOn && (
+                  <td>
+                    {m.telegram_connected
+                      ? <span className="badge ok">Connected</span>
+                      : <span className="badge warn">Not connected</span>}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

@@ -1,185 +1,256 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api";
-import type { Alert, ChatLine, ChatReply } from "../types";
+import { chime, turnOnSound } from "../alarmSound";
+import type { ChatMessage, ChatReply, RoleName } from "../types";
 import { ALERTS_CHANGED } from "./AlertsPanel";
-import { POLL_MS, whenText } from "./SosAlarm";
+import ChatBubble, { type Line, type Resolution } from "./ChatBubble";
+import { POLL_MS } from "./SosAlarm";
 
-// The chat assistant (SCOPE S13) for the earner and the parent. It answers
-// from the family's own records with read-only tools, so it can't change
-// anything or send messages. The browser keeps the conversation (the server
-// stores none of it) and sends the last MAX_HISTORY messages with each question.
+// The chat (SCOPE S19), where the bot and the family talk:
 //
-// The earner's chat also lists every SOS from the last 24 hours, open or
-// handled (SCOPE S12). An open SOS also covers the screen with the alarm.
+//   parent     reminders to answer with a button or in their own words, and questions
+//   earner     alerts about the parents to answer, and questions (the assistant, S13)
+//   caregiver  alerts to answer; they can't type
+//
+// The bot's messages are kept by the server and checked every few seconds. What people
+// type and the assistant's answers are only in this browser: the server stores none of
+// it, and the last MAX_HISTORY of those lines go with each new question.
 
-export const MAX_QUESTION = 500; // characters; the API refuses longer questions
-export const MAX_HISTORY = 10; // messages sent with each question, the new one included
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const MAX_QUESTION = 500; // characters; the API refuses longer messages
+export const MAX_HISTORY = 10; // lines sent with each question, the new one included
 
-type Role = "earner" | "parent";
+const FAMILY_TEXT = {
+  title: "Chat",
+  note: "Alerts about your parents come here. You can also ask about their medicines: "
+    + "answers come only from your family's records and aren't medical advice. "
+    + "In an emergency, call 112.",
+  placeholder: "For example: what is due tonight?",
+  examples: ["What is due tonight?", "Were any doses missed this week?",
+    "Which medicines are running low?"],
+  ask: "Ask",
+  busy: "Looking it up…",
+  failed: "That didn't work. Please try again.",
+  empty: "No messages yet.",
+  loading: "Loading…",
+};
 
-const TEXT: Record<Role, {
-  title: string; note: string; placeholder: string; examples: string[];
-  ask: string; busy: string; failed: string;
-}> = {
-  earner: {
-    title: "Ask about the medicines",
-    note: "Answers come only from your family's records. The assistant can't change anything "
-      + "or send messages, and it doesn't give medical advice. In an emergency, call 112.",
-    placeholder: "For example: what is due tonight?",
-    examples: ["What is due tonight?", "Were any doses missed this week?",
-      "Which medicines are running low?"],
-    ask: "Ask",
-    busy: "Looking it up…",
-    failed: "Couldn't get an answer. Please try again.",
+const TEXT: Record<RoleName, typeof FAMILY_TEXT> = {
+  earner: FAMILY_TEXT,
+  caregiver: {
+    ...FAMILY_TEXT,
+    note: "Alerts about the parents come here. In an emergency, call 112.",
   },
   // Hindi first with English beside it, like the rest of the parent's screen.
   parent: {
-    title: "दवाई के बारे में पूछें · Ask about your medicines",
-    note: "जवाब आपके रिकॉर्ड से आते हैं। यह कुछ बदल नहीं सकता। तबीयत ख़राब हो तो लाल मदद बटन "
-      + "दबाएँ या 112 पर कॉल करें। · Answers come from your records. It can't change "
-      + "anything. If you feel unwell, press the red help button or call 112.",
+    title: "आपके संदेश · Your messages",
+    note: "दवाई का संदेश यहीं आएगा। बटन दबाएँ, या लिखकर जवाब दें या कुछ पूछें। तबीयत ख़राब हो "
+      + "तो लाल मदद बटन दबाएँ या 112 पर कॉल करें। · Reminders come here. Tap a button, or type "
+      + "to answer or ask. If you feel unwell, press the red help button or call 112.",
     placeholder: "यहाँ लिखें · Type here",
     examples: ["आज रात कौन सी दवाई है?", "मेरी कौन सी दवाई ख़त्म होने वाली है?",
       "What do I take in the morning?"],
-    ask: "पूछें · Ask",
+    ask: "भेजें · Send",
     busy: "देख रहे हैं… · Looking it up…",
-    failed: "जवाब नहीं मिला, फिर से पूछें · Couldn't get an answer. Please try again.",
+    failed: "नहीं भेजा जा सका, फिर से कोशिश करें · Couldn't send it. Please try again.",
+    empty: "अभी कोई संदेश नहीं · No messages yet.",
+    loading: "खुल रहा है… · Loading…",
   },
 };
 
+// The parent's note while they haven't said yes to messages, or said STOP: they can read
+// what is already here, but there's no box to type in.
+const REMINDERS_OFF = "रिमाइंडर अभी बंद हैं। ये आपके पुराने संदेश हैं। तबीयत ख़राब हो तो लाल मदद बटन "
+  + "दबाएँ या 112 पर कॉल करें। · Reminders are off. These are your earlier messages. If you "
+  + "feel unwell, press the red help button or call 112.";
+
 type Props = {
-  role: Role;
+  role: RoleName;
   familyId: string;
-  parentNames?: Record<string, string>; // earner: parent id -> name, for the SOS list
+  canType: boolean; // a caregiver, or a parent who hasn't said yes to messages, can't
+  onChanged?: () => void; // an answer here changed the doses or the consent
+  pollMs?: number;
 };
 
-export default function ChatPanel({ role, familyId, parentNames = {} }: Props) {
+export default function ChatPanel({ role, familyId, canType, onChanged, pollMs = POLL_MS }: Props) {
   const text = TEXT[role];
-  const [lines, setLines] = useState<ChatLine[]>([]);
+  const [lines, setLines] = useState<Line[] | null>(null); // null: not loaded yet
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const known = useRef<Set<string> | null>(null); // the server's lines already here
+  const log = useRef<HTMLDivElement>(null);
 
+  const show = useCallback((messages: ChatMessage[]) => {
+    known.current = new Set(messages.map((m) => m.id));
+    setLines((shown) => merge(shown ?? [], messages));
+  }, []);
+
+  // Check for new messages every few seconds, when an alert was answered elsewhere on the
+  // page, and when a parent says yes to messages (canType). While something is being sent
+  // this stops, and a check still on its way is ignored: it's older than the answer to
+  // what was just sent.
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: "end" }); // jsdom has no scrollIntoView
-  }, [lines, busy]);
+    if (busy) return;
+    let current = true;
+    const check = () => {
+      api<ChatMessage[]>(`/chat/messages?role=${role}&family_id=${familyId}`)
+        .then((messages) => {
+          if (!current) return;
+          const before = known.current;
+          if (before && messages.some((m) => m.sender === "bot" && !before.has(m.id))) chime();
+          show(messages);
+        })
+        .catch(() => {}); // a missed check is retried on the next tick
+    };
+    check();
+    const timer = setInterval(check, pollMs);
+    window.addEventListener(ALERTS_CHANGED, check);
+    return () => {
+      current = false;
+      clearInterval(timer);
+      window.removeEventListener(ALERTS_CHANGED, check);
+    };
+  }, [busy, canType, role, familyId, pollMs, show]);
 
-  async function send(question: string) {
-    question = question.trim();
-    if (!question || busy) return;
-    const asked: ChatLine = { role: "user", text: question };
-    const history = [...lines, asked];
-    setLines(history);
-    setDraft("");
+  // Browsers allow sound only after a click or key press on the page (see alarmSound.ts).
+  useEffect(() => {
+    window.addEventListener("pointerdown", turnOnSound);
+    window.addEventListener("keydown", turnOnSound);
+    return () => {
+      window.removeEventListener("pointerdown", turnOnSound);
+      window.removeEventListener("keydown", turnOnSound);
+    };
+  }, []);
+
+  // Keep the newest line in view. This scrolls the chat only, never the page.
+  const count = lines?.length;
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [count, busy]);
+
+  // Run one thing that talks to the server. Returns the error, if there was one.
+  async function run(action: () => Promise<void>): Promise<unknown> {
     setError(null);
     setBusy(true);
     try {
-      const reply = await api<ChatReply>("/chat", {
-        json: {
-          role,
-          family_id: familyId,
-          messages: history.slice(-MAX_HISTORY).map((l) => ({ role: l.role, text: l.text })),
-        },
-      });
-      setLines([...history, { role: "assistant", text: reply.reply, kind: reply.kind }]);
+      await action();
+      return null;
     } catch (e) {
-      // Take the question back off the screen and put it in the box, ready to ask again.
-      setLines(lines);
-      setDraft(question);
-      setError(e instanceof ApiError && e.status === 429 ? e.detail : text.failed);
+      setError(e instanceof ApiError && e.status < 500 ? e.detail : text.failed);
+      return e;
     } finally {
       setBusy(false);
     }
   }
 
+  // A button under a reminder: "I took it" or "Not yet".
+  const tap = (data: string) => run(async () => {
+    show(await api<ChatMessage[]>("/chat/tap", { json: { role, family_id: familyId, data } }));
+    onChanged?.();
+  });
+
+  // "I've seen it" under an alert. The event reloads the other places that show alerts.
+  const seen = (alertId: string, resolution?: Resolution) => run(async () => {
+    await api(`/alerts/${alertId}/acknowledge`,
+              resolution ? { json: { resolution } } : { method: "POST" });
+    window.dispatchEvent(new Event(ALERTS_CHANGED));
+  });
+
+  async function send(words: string) {
+    words = words.trim();
+    if (!words || busy) return;
+    const typed: Line = { role: "user", text: words };
+    // Only the talk with the assistant goes along, not the replies to the bot.
+    const history = [...(lines ?? []).filter((l) => l.role && !l.message), typed]
+      .slice(-MAX_HISTORY).map((l) => ({ role: l.role, text: l.text }));
+    setLines((shown) => [...(shown ?? []), typed]);
+    setDraft("");
+    const failed = await run(async () => {
+      const reply = await api<ChatReply>("/chat", {
+        json: { role, family_id: familyId, messages: history },
+      });
+      setLines((shown) => settle(shown ?? [], typed, reply));
+      show(reply.messages);
+      if (reply.message_id) onChanged?.();
+    });
+    if (failed) { // take it off the screen and put it back in the box, ready to send again
+      setLines((shown) => (shown ?? []).filter((l) => l !== typed));
+      setDraft(words);
+    }
+  }
+
+  // Before a parent has said yes, there's a chat only if something is in it, such as who
+  // answered their call for help.
+  if (role === "parent" && !canType && !lines?.length) return null;
+  const last = lines?.at(-1);
+  const answering = busy && last?.role === "user" && !last.message; // typed, no answer yet
   return (
     <section className={`card chat-panel ${role}`}>
       <h3>{text.title}</h3>
-      {role === "earner" && <RecentSos familyId={familyId} parentNames={parentNames} />}
-      <p className="small muted">{text.note}</p>
+      <p className="small muted">
+        {role === "parent" && !canType ? REMINDERS_OFF : text.note}
+      </p>
 
-      <div className="chat-log" role="log" aria-live="polite">
-        {lines.map((l, i) => (
-          <p key={i} className={`chat-line ${l.role} ${l.kind ?? ""}`}>{l.text}</p>
+      <div className="chat-log" role="log" aria-live="polite" ref={log}>
+        {!lines?.length && <p className="muted">{lines ? text.empty : text.loading}</p>}
+        {/* Lines are only ever added at the end, so the index is a stable key. */}
+        {lines?.map((line, i) => (
+          <ChatBubble key={i} line={line} busy={busy} onTap={tap} onSeen={seen} />
         ))}
-        {busy && <p className="chat-line assistant muted">{text.busy}</p>}
-        <div ref={endRef} />
+        {answering && <p className="chat-line assistant muted">{text.busy}</p>}
       </div>
-
-      {lines.length === 0 && (
-        <div className="chat-examples">
-          {text.examples.map((q) => (
-            <button key={q} type="button" disabled={busy} onClick={() => send(q)}>{q}</button>
-          ))}
-        </div>
-      )}
       {error && <p role="alert">{error}</p>}
 
-      <form className="chat-form" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
-        <textarea
-          aria-label={text.placeholder}
-          placeholder={text.placeholder}
-          value={draft}
-          maxLength={MAX_QUESTION}
-          rows={2}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) { // Enter asks; Shift+Enter is a new line
-              e.preventDefault();
-              send(draft);
-            }
-          }}
-        />
-        <button type="submit" disabled={busy || !draft.trim()}>{text.ask}</button>
-      </form>
-      {draft.length > MAX_QUESTION - 100 && (
-        <p className="small muted">{draft.length}/{MAX_QUESTION}</p>
+      {canType && (
+        <>
+          {lines && !lines.some((l) => l.role) && (
+            <div className="chat-examples">
+              {text.examples.map((q) => (
+                <button key={q} type="button" disabled={busy} onClick={() => send(q)}>{q}</button>
+              ))}
+            </div>
+          )}
+          <form className="chat-form" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
+            <textarea
+              aria-label={text.placeholder}
+              placeholder={text.placeholder}
+              value={draft}
+              maxLength={MAX_QUESTION}
+              rows={2}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) { // Enter sends; Shift+Enter is a new line
+                  e.preventDefault();
+                  send(draft);
+                }
+              }}
+            />
+            <button type="submit" disabled={busy || !draft.trim()}>{text.ask}</button>
+          </form>
+          {draft.length > MAX_QUESTION - 100 && (
+            <p className="small muted">{draft.length}/{MAX_QUESTION}</p>
+          )}
+        </>
       )}
     </section>
   );
 }
 
-// Every SOS from the last 24 hours, newest first, reloaded every few seconds and
-// whenever someone answers an alarm on this screen.
-function RecentSos({ familyId, parentNames }: { familyId: string; parentNames: Record<string, string> }) {
-  const [alerts, setAlerts] = useState<Alert[]>([]);
-
-  useEffect(() => {
-    const load = () => {
-      api<Alert[]>(`/families/${familyId}/alerts?kind=sos`).then(setAlerts).catch(() => {});
-    };
-    load();
-    const timer = setInterval(load, POLL_MS);
-    window.addEventListener(ALERTS_CHANGED, load);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener(ALERTS_CHANGED, load);
-    };
-  }, [familyId]);
-
-  const recent = alerts.filter((a) => Date.now() - new Date(a.created_at).getTime() < DAY_MS);
-  if (recent.length === 0) return null;
-  return (
-    <ul className="chat-sos" aria-label="SOS in the last 24 hours">
-      {recent.map((a) => (
-        <li key={a.id} className={a.status === "open" ? "open" : ""}>
-          {a.status === "open" ? "🚨" : "✅"} SOS at {whenText(a.created_at)} ·{" "}
-          {parentNames[a.parent_id] ?? "A parent"} {sosWhat(a)} · {sosState(a)}
-        </li>
-      ))}
-    </ul>
-  );
+// Put the server's latest messages into what's on the screen: lines that are already
+// there are updated in place, new ones go at the end.
+export function merge(shown: Line[], messages: ChatMessage[]): Line[] {
+  const latest = new Map(messages.map((m) => [m.id, m]));
+  const there = new Set(shown.map((l) => l.message?.id));
+  return [
+    ...shown.map((l) => (l.message ? { ...l, message: latest.get(l.message.id) ?? l.message } : l)),
+    ...messages.filter((m) => !there.has(m.id)).map((message) => ({ message })),
+  ];
 }
 
-function sosWhat(a: Alert): string {
-  if (a.details.source === "web_button") return "pressed the help button";
-  const where = a.details.source === "web_chat" ? "in the chat" : "on Telegram";
-  return `said ${where}: “${a.details.text ?? ""}”`;
-}
-
-function sosState(a: Alert): string {
-  if (a.status === "open") return "no one has answered yet";
-  return a.resolution === "false_alarm" ? "marked as a false alarm" : "someone is on it";
+// The server has handled what was typed. A reply to the bot becomes the server's line for
+// it, with the typed words kept; a question gets the assistant's answer under it.
+function settle(shown: Line[], typed: Line, reply: ChatReply): Line[] {
+  const message = reply.messages.find((m) => m.id === reply.message_id);
+  if (message) return shown.map((l) => (l === typed ? { ...l, message } : l));
+  return [...shown, { role: "assistant", text: reply.reply ?? "", kind: reply.kind }];
 }

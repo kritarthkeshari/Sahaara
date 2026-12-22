@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { TelegramOn } from "../telegram";
 import { fakeFetch } from "../test/fakeFetch";
 import { EMPTY_HISTORY } from "../test/history";
 import { LAB_TESTS } from "../test/labTests";
@@ -49,17 +50,28 @@ test("prescriptions waiting for review get a Review button", async () => {
   expect(onReview).toHaveBeenCalledWith("a");
 });
 
-test("a caregiver can upload but the earner reviews, and the Start link is the earner's",
-  async () => {
-    const calls = fakeFetch({ ...PAGE,
-                              "GET /parents/p1/prescriptions": { body: [rx("a", "needs_review")] } });
+test("a caregiver can upload but the earner reviews", async () => {
+  fakeFetch({ ...PAGE, "GET /parents/p1/prescriptions": { body: [rx("a", "needs_review")] } });
 
-    render(<ParentPage parent={parent} isOwner={false} onReview={() => {}} onReviewLab={() => {}} onBack={() => {}} />);
+  render(<ParentPage parent={parent} isOwner={false} onReview={() => {}} onReviewLab={() => {}} onBack={() => {}} />);
 
-    expect(await screen.findByText(/Waiting for the earner to check it/)).toBeTruthy();
-    expect(screen.queryByText("Review")).toBeNull();
-    expect(screen.getByLabelText(/Upload a prescription photo/)).toBeTruthy();
-    expect(calls.some((c) => c.path.endsWith("/telegram-link"))).toBe(false);
+  expect(await screen.findByText(/Waiting for the earner to check it/)).toBeTruthy();
+  expect(screen.queryByText("Review")).toBeNull();
+  expect(screen.getByLabelText(/Upload a prescription photo/)).toBeTruthy();
+});
+
+test.each([[false, true, 0], [true, true, 1], [true, false, 0]])(
+  "the Start link: Telegram on %s, earner %s, asked for %i times", async (on, isOwner, times) => {
+    const calls = fakeFetch({ ...PAGE, "GET /parents/p1/prescriptions": { body: [] } });
+
+    render(
+      <TelegramOn.Provider value={on}>
+        <ParentPage parent={parent} isOwner={isOwner} onReview={() => {}} onReviewLab={() => {}} onBack={() => {}} />
+      </TelegramOn.Provider>,
+    );
+    await screen.findByText("No medicines yet.");
+
+    expect(calls.filter((c) => c.path.endsWith("/telegram-link"))).toHaveLength(times);
   });
 
 test("choosing a photo uploads it as a form", async () => {

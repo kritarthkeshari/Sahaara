@@ -27,8 +27,17 @@ const SOURCE_TEXT: Record<string, string> = {
   rule: "rule",
 };
 
+// How far a message got (`reach` in backend/app/services/outbox.py).
+const STATUS_TEXT: Record<string, string> = {
+  queued: "on its way",
+  waiting: "not opened yet",
+  opened: "opened",
+  sent: "sent",
+  failed: "not delivered",
+};
+
 export function replyText(item: MessageLogItem): string {
-  if (item.kind === "command") return "Opened the Start link";
+  if (item.kind === "command") return "Connected their chat";
   const intent = item.intent ? (INTENT_TEXT[item.intent] ?? item.intent) : "Reply";
   const source = item.intent_source ? SOURCE_TEXT[item.intent_source] ?? item.intent_source : "";
   return source ? `${intent} (${source})` : intent;
@@ -61,7 +70,8 @@ export default function MessageLog({ parentId }: { parentId: string }) {
         <li key={i} className={`bubble out${item.status === "failed" ? " failed" : ""}`}>
           {item.text}
           <span className="meta">
-            Bot · {when(item.at)} · {item.status}{item.error ? `: ${item.error}` : ""}
+            Bot · {when(item.at)} · {STATUS_TEXT[item.status ?? ""] ?? item.status}
+            {item.error && `: ${item.error}`}
           </span>
         </li>
       ) : (

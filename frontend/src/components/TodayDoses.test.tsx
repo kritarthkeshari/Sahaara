@@ -42,6 +42,7 @@ test("lists today's doses with a plain-language status and who confirmed", async
         dose({ id: "a", status: "taken", confirmed_via: "web_caregiver" }),
         dose({ id: "b", status: "unconfirmed", medicine_name: "Metformin", strength: "500 mg" }),
         dose({ id: "c", scheduled_at: "2099-12-17T15:30:00Z", slot: "night" }),
+        dose({ id: "d", status: "taken", confirmed_via: "web_chat", medicine_name: "Calcium" }),
       ],
     },
   });
@@ -49,8 +50,9 @@ test("lists today's doses with a plain-language status and who confirmed", async
   render(<TodayDoses parent={parent("granted")} />);
 
   expect(await screen.findByText("No reply (family alerted)")).toBeTruthy();
-  expect(screen.getByText("Taken")).toBeTruthy();
+  expect(screen.getAllByText("Taken")).toHaveLength(2);
   expect(screen.getByText("by the caregiver")).toBeTruthy();
+  expect(screen.getByText("by replying to the reminder")).toBeTruthy();
   expect(screen.getByText("Upcoming")).toBeTruthy();
   expect(screen.getByText("21:00")).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull(); // read-only without a confirmLabel
@@ -97,7 +99,7 @@ test("explains that nothing is sent before consent, without calling the API", ()
 
   render(<TodayDoses parent={parent("pending")} />);
 
-  expect(screen.getByRole("status").textContent).toMatch(/"हाँ"/);
+  expect(screen.getByRole("status").textContent).toMatch(/taps "हाँ · Yes" on their own/);
   expect(calls).toHaveLength(0);
 });
 

@@ -19,7 +19,9 @@ const caregiver: Role = { ...earner, role: "caregiver" };
 const parentRole: Role = { role: "parent", family_id: "f1", family_name: "Test family",
                            parent_id: "p1", parent_name: "Sunita" };
 
-const me = (roles: Role[]) => ({ "GET /me": { body: { user_id: "u1", phone: "+919800000001", roles } } });
+const me = (roles: Role[], telegram = false) => ({
+  "GET /me": { body: { user_id: "u1", phone: "+919800000001", roles, telegram } },
+});
 
 const family = (role: string): Family => ({ id: "f1", name: "Test family", role, parents: [] });
 
@@ -27,9 +29,10 @@ const family = (role: string): Family => ({ id: "f1", name: "Test family", role,
 const dashboard = (role: string) => ({
   "GET /families": { body: [family(role)] },
   "GET /families/f1/alerts?only_open=true": { body: [] },
-  "GET /families/f1/telegram-link": { body: { url: "https://t.me/b?start=m_x", connected: true } },
   "GET /families/f1/members": { body: [] },
   "GET /me/alarms": { body: [] },
+  "GET /chat/unopened?role=earner&family_id=f1": { body: { count: 0 } },
+  "GET /chat/unopened?role=caregiver&family_id=f1": { body: { count: 0 } },
 });
 
 const parentScreen = {
@@ -38,6 +41,7 @@ const parentScreen = {
             consent_status: "pending", morning_time: "08:00:00", afternoon_time: "14:00:00",
             night_time: "21:00:00" },
   },
+  "GET /chat/messages?role=parent&family_id=f1": { body: [] },
 };
 
 const loginHeader = (calls: Recorded[], path: string) =>
@@ -90,6 +94,21 @@ test("a caregiver gets the dashboard without the earner-only parts", async () =>
   expect(await screen.findByText("Test family")).toBeTruthy();
   expect(screen.queryByText("Ops")).toBeNull();
   expect(screen.queryByText("Add a parent")).toBeNull();
+});
+
+test("Telegram shows only when the server says it's on", async () => {
+  const link = { "GET /families/f1/telegram-link": { body: { url: "https://t.me/b", connected: true } } };
+  setDevPhone(DEMO_LOGINS[0].phone);
+  let calls = fakeFetch({ ...health, ...me([earner]), ...dashboard("owner"), ...link });
+  const { container } = render(<App />);
+  await screen.findByText("Family members");
+  expect(container.textContent).not.toMatch(/telegram/i);
+  expect(calls.some((c) => c.path.endsWith("/telegram-link"))).toBe(false);
+  cleanup();
+
+  calls = fakeFetch({ ...health, ...me([earner], true), ...dashboard("owner"), ...link });
+  render(<App />);
+  expect(await screen.findByText("Telegram connected")).toBeTruthy();
 });
 
 test("a parent gets their own screen, and no family alarm", async () => {

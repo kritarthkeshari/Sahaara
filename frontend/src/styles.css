@@ -662,7 +662,7 @@ button.help small, button.take small { display: block; font-size: 14px; font-wei
 
 footer { margin-top: 36px; color: var(--muted); font-size: 13px; }
 
-/* Chat assistant (S13) */
+/* The chat (ChatPanel.tsx, ChatBubble.tsx) */
 .chat-panel h3 { margin-top: 0; }
 .chat-log { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; margin: 10px 0; padding: 4px; scroll-behavior: smooth; }
 .chat-line {
@@ -673,14 +673,22 @@ footer { margin-top: 36px; color: var(--muted); font-size: 13px; }
 .chat-line.assistant { align-self: flex-start; background: var(--bg); border-bottom-left-radius: 4px; }
 .chat-line.emergency { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
 .chat-line.see_doctor, .chat-line.refused, .chat-line.error { background: var(--warn-soft); }
+.chat-line .meta { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.chat-line.user .meta { color: rgba(255, 255, 255, 0.85); }
+.chat-done { display: block; margin-top: 6px; color: var(--ok); font-weight: 600; }
+.chat-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.chat-panel.parent .chat-buttons button { width: 100%; padding: 14px; border-radius: 16px; }
+.chat-panel.parent .chat-buttons button.take { font-size: 22px; }
+.tabs .count {
+  display: inline-block; min-width: 20px; margin-left: 7px; padding: 1px 6px; border-radius: 999px;
+  background: var(--bad); color: #fff; font-size: 12px; font-weight: 700; text-align: center;
+  animation: pop 0.4s var(--ease) both;
+}
 .chat-examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .chat-examples button { border-radius: 999px; font-size: 13px; }
 .chat-form { display: flex; gap: 8px; align-items: flex-end; }
 .chat-form textarea { flex: 1; padding: 10px 12px; border-radius: 14px; resize: vertical; }
 .chat-panel.parent .chat-line, .chat-panel.parent textarea, .chat-panel.parent button { font-size: 18px; }
-.chat-sos { list-style: none; padding: 0; margin: 8px 0; }
-.chat-sos li { padding: 8px 12px; margin-bottom: 6px; border-radius: 10px; background: var(--bg); }
-.chat-sos li.open { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
 
 /* --- Lab reports (LabReportsPanel.tsx, LabReviewScreen.tsx) --- */
 .upload-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

@@ -23,8 +23,9 @@ const alarm: Alarm = {
     { name: "Asha", role: "caregiver", phone: "+919800000003" },
   ],
   deliveries: [
-    { member_name: "Asha", status: "sent", error: null },
-    { member_name: "Rahul", status: "failed", error: "not connected to Telegram" },
+    { member_name: "Rahul", status: "opened", error: null },
+    { member_name: "Asha", status: "waiting", error: null },
+    { member_name: "Meena", status: "failed", error: "bot was blocked" },
   ],
 };
 
@@ -54,11 +55,12 @@ test("an open SOS covers the screen with call buttons and who was told", async (
   const dialog = await screen.findByRole("alertdialog");
   expect(dialog.textContent).toMatch(/SOS: Sunita needs help/);
   expect(screen.getByText("seene mein dard hai")).toBeTruthy();
-  expect(screen.getByText(/Telegram alert repeated 2 times/)).toBeTruthy();
+  expect(screen.getByText(/· alert repeated 2 times/)).toBeTruthy();
   expect(screen.getByRole("link", { name: /Asha/ }).getAttribute("href")).toBe("tel:+919800000003");
-  expect(screen.getByText("✓ Sent to Asha on Telegram")).toBeTruthy();
-  expect(screen.getByText("⚠ Not delivered to Rahul on Telegram (not connected to Telegram)"))
-    .toBeTruthy();
+  expect(screen.getByText("✓ Rahul's app has shown it")).toBeTruthy();
+  expect(screen.getByText("⚠ Asha hasn't opened the app yet, please call")).toBeTruthy();
+  expect(screen.getByText("⚠ Not delivered to Meena (bot was blocked)")).toBeTruthy();
+  expect(dialog.textContent).not.toMatch(/telegram/i);
 });
 
 test("the help button in the app is described as such", async () => {
@@ -75,8 +77,8 @@ test("an SOS from the chat says so and quotes the parent", async () => {
 
   render(<SosAlarm />);
 
-  const what = await screen.findByText(/Said in the app's chat/);
-  expect(what.textContent).toBe("Said in the app's chat: saans nahi aa rahi");
+  const what = await screen.findByText(/Said in the chat/);
+  expect(what.textContent).toBe("Said in the chat: saans nahi aa rahi");
 });
 
 test("'I'm on it' acknowledges the SOS and closes the alarm", async () => {

@@ -49,6 +49,7 @@ export default function FamilyPage({ family, isOwner, onChanged, onOpen }: Props
     <section>
       <h2>{family.name}</h2>
       <AlertsPanel familyId={family.id} parents={family.parents} />
+      {/* Shows nothing while Telegram is switched off. */}
       <TelegramConnect
         path={`/families/${family.id}/telegram-link`}
         who="You"

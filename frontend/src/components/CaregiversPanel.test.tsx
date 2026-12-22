@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { TelegramOn } from "../telegram";
 import { fakeFetch } from "../test/fakeFetch";
 import type { Member } from "../types";
 import CaregiversPanel from "./CaregiversPanel";
@@ -18,7 +19,7 @@ const caregiver: Member = {
   telegram_connected: false, has_login: false,
 };
 
-test("lists members with their login and Telegram state", async () => {
+test("lists members and whether they have signed in", async () => {
   fakeFetch({ "GET /families/f1/members": { body: [earner, caregiver] } });
 
   render(<CaregiversPanel familyId="f1" isOwner={false} />);
@@ -26,8 +27,19 @@ test("lists members with their login and Telegram state", async () => {
   expect(await screen.findByText("Asha")).toBeTruthy();
   expect(screen.getByText("Earner")).toBeTruthy();
   expect(screen.getByText("Invited, not yet")).toBeTruthy();
-  expect(screen.getByText("Not connected")).toBeTruthy();
+  expect(screen.queryByText("Telegram alerts")).toBeNull(); // Telegram is switched off
+  expect(screen.queryByText("Not connected")).toBeNull();
   expect(screen.queryByText("Add a caregiver")).toBeNull(); // only the earner invites
+});
+
+test("with Telegram on, it says who has connected it", async () => {
+  fakeFetch({ "GET /families/f1/members": { body: [earner, caregiver] } });
+
+  render(<TelegramOn.Provider value><CaregiversPanel familyId="f1" isOwner /></TelegramOn.Provider>);
+
+  expect(await screen.findByText("Not connected")).toBeTruthy();
+  expect(screen.getByText("Connected")).toBeTruthy();
+  expect(screen.getByText("Telegram alerts")).toBeTruthy();
 });
 
 test("the earner invites a caregiver by phone", async () => {

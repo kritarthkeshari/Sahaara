@@ -7,11 +7,11 @@ import { ALERTS_CHANGED } from "./AlertsPanel";
 // The SOS alarm for the earner and caregivers (SCOPE S12).
 //
 // It asks GET /me/alarms every 5 seconds. While an SOS is open it covers the
-// screen with call buttons and who was told on Telegram, and beeps every 2
+// screen with call buttons and whose app has shown it, and beeps every 2
 // seconds until someone taps "I'm on it" or "False alarm"
-// (POST /alerts/{id}/acknowledge). The worker also repeats the Telegram alert
-// every 2 minutes until then. The alarm is decided by rules in the backend
-// (keyword safety net or the help button), never by the AI.
+// (POST /alerts/{id}/acknowledge). The alarm is decided by rules in the backend
+// (keyword safety net or the help button), never by the AI. The same SOS is also
+// in the chat (ChatPanel). It can ring only on a page that is open.
 //
 // Browsers block sound until the person clicks the page, so the header shows a
 // "Turn on alarm sound" button until they do; any other click on the page turns
@@ -37,12 +37,12 @@ export function whenText(iso: string, now: Date = new Date()): string {
   return day(at) === day(now) ? time : `${day(at)}, ${time}`;
 }
 
-function deliveryText(d: Alarm["deliveries"][number]): string {
-  if (d.status === "failed") {
-    return `⚠ Not delivered to ${d.member_name} on Telegram${d.error ? ` (${d.error})` : ""}`;
-  }
-  if (d.status === "queued") return `Sending to ${d.member_name} on Telegram…`;
-  return `✓ Sent to ${d.member_name} on Telegram`;
+function deliveryText({ member_name, status, error }: Alarm["deliveries"][number]): string {
+  if (status === "opened") return `✓ ${member_name}'s app has shown it`;
+  if (status === "waiting") return `⚠ ${member_name} hasn't opened the app yet, please call`;
+  if (status === "queued") return `Sending to ${member_name}…`;
+  if (status === "sent") return `✓ Sent to ${member_name}`;
+  return `⚠ Not delivered to ${member_name}${error ? ` (${error})` : ""}`;
 }
 
 export default function SosAlarm({ pollMs = POLL_MS }: { pollMs?: number }) {
@@ -136,12 +136,12 @@ export default function SosAlarm({ pollMs = POLL_MS }: { pollMs?: number }) {
           <p id="sos-what" className="sos-what">
             {alarm.source === "web_button"
               ? "Pressed the help button in the app."
-              : <>Said {alarm.source === "web_chat" ? "in the app's chat" : "on Telegram"}:{" "}
+              : <>Said {alarm.source === "web_chat" ? "in the chat" : "in a message"}:{" "}
                   <q>{alarm.text}</q></>}
           </p>
           <p className="small">
             At {whenText(alarm.created_at)}
-            {alarm.notify_count > 0 && ` · Telegram alert repeated ${alarm.notify_count} times`}
+            {alarm.notify_count > 0 && ` · alert repeated ${alarm.notify_count} times`}
           </p>
 
           <h3>Call</h3>

@@ -13,11 +13,11 @@ import StockPanel from "./StockPanel";
 import TelegramConnect from "./TelegramConnect";
 import TodayDoses from "./TodayDoses";
 
-// One parent, for the earner and caregivers: today's doses (mark them taken),
-// the last 14 days, medicine stock, the Telegram conversation, prescriptions,
-// medicines, lab reports and lab results. Both can upload a prescription or a
-// lab report; only the earner reviews and approves what the AI read, and only
-// the earner gets the parent's Start link.
+// One parent, for the earner and caregivers: today's doses (mark them taken), their
+// chat with the bot, medical history, home remedies, the last 14 days, medicine stock,
+// prescriptions, medicines, lab reports and lab results. Both can upload a prescription
+// or a lab report; only the earner reviews and approves what the AI read. While Telegram
+// is on, only the earner gets the parent's Start link.
 
 const STATUS_TEXT: Record<Prescription["status"], string> = {
   uploaded: "Uploaded",
@@ -108,7 +108,7 @@ export default function ParentPage({ parent, isOwner, onReview, onReviewLab, onB
           <TodayDoses key={stopped} parent={parent} confirmLabel={isOwner ? "Mark taken" : "I gave it"} />
         </div>
         <div className="card">
-          <h3>Messages on Telegram</h3>
+          <h3>Reminders and replies</h3>
           <MessageLog parentId={parent.id} />
         </div>
       </div>

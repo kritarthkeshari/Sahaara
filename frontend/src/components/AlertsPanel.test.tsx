@@ -45,7 +45,7 @@ test("acknowledging calls the API and reloads the list", async () => {
   });
   render(<AlertsPanel familyId="f1" parents={parents} />);
 
-  fireEvent.click(await screen.findByText("Acknowledge"));
+  fireEvent.click(await screen.findByText("I've seen it"));
 
   await vi.waitFor(() => expect(screen.queryByText(/Missed dose/)).toBeNull());
   expect(calls.some((c) => c.method === "POST" && c.path === "/alerts/a1/acknowledge")).toBe(true);

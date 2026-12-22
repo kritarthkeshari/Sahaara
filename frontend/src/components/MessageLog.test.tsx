@@ -28,14 +28,18 @@ test("shows the conversation oldest first, bot and parent", async () => {
   expect(bubbles[1].textContent).toMatch(/Taken \(tapped a button\)/);
 });
 
-test("a failed send shows why", async () => {
-  fakeFetch({ "GET /parents/p1/messages?limit=30": { body: [
-    { ...ITEMS[1], status: "failed", error: "parent has not connected Telegram" }] } });
+test("says how far each message got, and why one failed", async () => {
+  fakeFetch({ "GET /parents/p1/messages?limit=30": { body: [ // newest first
+    { ...ITEMS[1], status: "waiting" },
+    { ...ITEMS[1], status: "opened" },
+    { ...ITEMS[1], status: "failed", error: "parent has not given consent" }] } });
 
   render(<MessageLog parentId="p1" />);
 
-  expect((await screen.findByRole("listitem")).textContent)
-    .toMatch(/failed: parent has not connected Telegram/);
+  const bubbles = await screen.findAllByRole("listitem");
+  expect(bubbles[0].textContent).toMatch(/not delivered: parent has not given consent$/);
+  expect(bubbles[1].textContent).toMatch(/· opened$/);
+  expect(bubbles[2].textContent).toMatch(/· not opened yet$/);
 });
 
 test("reply labels say how the reply was understood", () => {
@@ -43,7 +47,7 @@ test("reply labels say how the reply was understood", () => {
     .toBe("Asked for help (SOS) (emergency word, no AI)");
   expect(replyText({ ...ITEMS[0], intent: "unknown", intent_source: "llm_low_confidence" }))
     .toBe("Unclear: sent to family (AI unsure)");
-  expect(replyText({ ...ITEMS[0], kind: "command" })).toBe("Opened the Start link");
+  expect(replyText({ ...ITEMS[0], kind: "command" })).toBe("Connected their chat");
 });
 
 test("empty history says so", async () => {

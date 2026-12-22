@@ -30,10 +30,9 @@ test("first visit asks to create a family", async () => {
   expect(JSON.parse(calls[0].init.body as string)).toEqual({ name: "Test family", owner_name: "Rahul" });
 });
 
-// What the family page's parts load: alerts, your Telegram link, the members.
+// What the family page's parts load: the alerts and the members.
 const PARTS = {
   "GET /families/f1/alerts?only_open=true": { body: [] },
-  "GET /families/f1/telegram-link": { body: { url: "https://t.me/b?start=m_x", connected: true } },
   "GET /families/f1/members": { body: [] },
 };
 

@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { Alert, Parent } from "../types";
 
-// Open alerts for the family (decided by rules, never by the AI), with an
-// Acknowledge button so the family knows someone has seen it. An open SOS also
+// Open alerts for the family (decided by rules, never by the AI), with an "I've
+// seen it" button so the family knows someone has. The chat has the same alerts and
+// the same button (ChatBubble). An open SOS also
 // rings the full-screen alarm (SosAlarm); acknowledging here counts the same.
 
 // Sent by the SOS alarm after an acknowledge, so this list doesn't wait a minute.
@@ -69,7 +70,7 @@ export default function AlertsPanel({ familyId, parents }: Props) {
               {a.details.text && <q>{a.details.text}</q>}
               <span className="muted small">{new Date(a.created_at).toLocaleString("en-GB")}</span>
             </div>
-            <button onClick={() => acknowledge(a.id)}>Acknowledge</button>
+            <button onClick={() => acknowledge(a.id)}>I've seen it</button>
           </li>
         ))}
       </ul>

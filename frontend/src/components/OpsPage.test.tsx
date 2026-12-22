@@ -33,7 +33,7 @@ test("shows LLM latency, tokens, cost and error counts", async () => {
   expect(screen.getByText("2900 ms")).toBeTruthy();
   expect(screen.getByText("$0.000200")).toBeTruthy();
   expect(screen.getByText("failed AI calls").previousSibling?.textContent).toBe("1");
-  expect(screen.getByText("failed Telegram sends").previousSibling?.textContent).toBe("1");
+  expect(screen.getByText("failed messages").previousSibling?.textContent).toBe("1");
   expect(screen.getByText("timeout")).toBeTruthy();
 });
 

@@ -6,13 +6,14 @@ import Landing from "./components/Landing";
 import ParentHome from "./components/ParentHome";
 import SosAlarm from "./components/SosAlarm";
 import { useMotion } from "./motion";
+import { TelegramOn } from "./telegram";
 import type { Me, Role, RoleName } from "./types";
 
 // The web app for all three logins. After sign-in, GET /me says which roles
 // this login has: one role opens straight away, several show a picker.
 //   earner     the family dashboard: approves, invites, sees everything, Ops
 //   caregiver  the same dashboard without the earner-only actions
-//   parent     their own screen: today's medicines, "I took it", help button
+//   parent     their own screen: help button, the chat with their reminders, today's medicines
 // Plain state instead of a router: there are only a few screens.
 
 // Synthetic demo logins, created by backend/app/services/demo_seed.py.
@@ -112,7 +113,7 @@ export default function App() {
       </header>
       {/* A new key replays the entrance animation when the screen changes. */}
       <div className="screen" key={role ? `${role.role}-${role.family_id}` : phone ? "picker" : "out"}>
-        {screen}
+        <TelegramOn.Provider value={me?.telegram ?? false}>{screen}</TelegramOn.Provider>
       </div>
       <footer>
         <HealthStatus />

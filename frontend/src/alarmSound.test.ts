@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { beep, resetSound, soundOn, soundSupported, turnOnSound } from "./alarmSound";
+import { beep, chime, resetSound, soundOn, soundSupported, turnOnSound } from "./alarmSound";
 import { FakeAudioContext } from "./test/fakeAudio";
 
 afterEach(() => {
@@ -36,4 +36,15 @@ test("turning the sound on wakes the audio and each beep is two tones", () => {
   expect(audio.state).toBe("running");
   expect(soundOn()).toBe(true);
   expect(audio.tones).toEqual([880, 660]);
+});
+
+test("a new message has its own rising chime, silent until sound is allowed", () => {
+  vi.stubGlobal("AudioContext", FakeAudioContext);
+  chime();
+  expect(FakeAudioContext.last).toBeNull();
+
+  turnOnSound();
+  chime();
+
+  expect(FakeAudioContext.last!.tones).toEqual([660, 880]);
 });
