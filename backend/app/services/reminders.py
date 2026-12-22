@@ -43,6 +43,7 @@ from app.models import (
 )
 from app.services import outbox, sos
 from app.services.messaging import MessagingGateway
+from app.services.prescription_check import overlaps
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +69,21 @@ def labels(events: list[DoseEvent]) -> list[str]:
     return sorted(label(e.medicine) for e in events)
 
 
+def replaced_dose_asked(db: Session, medicine: Medicine, slot: str, at: datetime) -> bool:
+    """Was this dose already asked today for the medicine this one replaced?
+
+    A new prescription approved at 8:20 can replace a medicine whose 8:00 dose was
+    already asked, or taken. Asking again for the new one could mean a double dose.
+    """
+    asked = db.scalars(
+        select(Medicine.name).join(DoseEvent, DoseEvent.medicine_id == Medicine.id)
+        .where(Medicine.parent_id == medicine.parent_id, Medicine.id != medicine.id,
+               Medicine.active.is_(False), DoseEvent.slot == slot,
+               DoseEvent.scheduled_at.between(at - timedelta(hours=12), at + timedelta(hours=12)),
+               DoseEvent.status != DoseStatus.scheduled))
+    return any(overlaps(name, medicine.name) for name in asked)
+
+
 def create_dose_events(db: Session, now: datetime) -> int:
     """Create today's dose events (in each parent's own time zone)."""
     rows = db.execute(
@@ -90,6 +106,8 @@ def create_dose_events(db: Session, now: datetime) -> int:
         at = datetime.combine(today, schedule.time_of_day, tzinfo=zone).astimezone(UTC)
         if at < now - LATE_LIMIT:
             continue  # e.g. a morning medicine approved in the afternoon: starts tomorrow
+        if replaced_dose_asked(db, medicine, schedule.slot, at):
+            continue
         values.append({"id": uuid.uuid4(), "parent_id": parent.id, "medicine_id": medicine.id,
                        "schedule_id": schedule.id, "slot": schedule.slot, "scheduled_at": at,
                        "status": DoseStatus.scheduled})

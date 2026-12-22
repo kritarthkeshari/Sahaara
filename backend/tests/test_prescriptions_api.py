@@ -256,3 +256,63 @@ def test_prescriptions_are_listed_newest_first(client, parent, fake_reader):
     listed = client.get(f"/api/v1/parents/{parent['id']}/prescriptions", headers=EARNER).json()
 
     assert {p["id"] for p in listed} == {first, second}
+
+
+# --- The safety check (S17) -----------------------------------------------------
+
+def check(client, prescription_id, medicines, headers=EARNER):
+    return client.post(f"/api/v1/prescriptions/{prescription_id}/check",
+                       json={"medicines": medicines}, headers=headers)
+
+
+def test_a_second_prescription_shows_changes_and_stops_the_old_ones(client, parent, fake_reader):
+    first = upload(client, parent["id"]).json()["id"]
+    old = {m["name"]: m["id"] for m in approve(client, first, [DAILY, WEEKLY]).json()}
+    second = upload(client, parent["id"]).json()["id"]
+    stronger = {**DAILY, "strength": "10 mg"}
+
+    body = check(client, second, [stronger]).json()
+
+    assert [(c["name"], c["status"], c["changes"]) for c in body["current"]] == [
+        ("Amlodipine", "changed", ["strength: 5 mg → 10 mg"]), ("Cholecalciferol", "missing", [])]
+    url = f"/api/v1/parents/{parent['id']}/medicines"
+    assert len(client.get(url, headers=EARNER).json()) == 2  # checking changes nothing
+
+    response = client.post(f"/api/v1/prescriptions/{second}/approve", headers=EARNER,
+                           json={"medicines": [stronger], "stop_medicine_ids": [old["Amlodipine"]]})
+    assert response.status_code == 200
+    now = {(m["name"], m["strength"]) for m in client.get(url, headers=EARNER).json()}
+    assert now == {("Amlodipine", "10 mg"), ("Cholecalciferol", "60000 IU")}
+    decided = client.get(f"/api/v1/prescriptions/{second}", headers=EARNER).json()["approved"]
+    assert decided["stopped_medicine_ids"] == [old["Amlodipine"]]
+
+
+def test_a_recorded_allergy_must_be_confirmed(client, parent, fake_reader):
+    client.post(f"/api/v1/parents/{parent['id']}/history", headers=EARNER,
+                json={"kind": "allergy", "title": "Penicillin"})
+    prescription_id = upload(client, parent["id"]).json()["id"]
+    amoxicillin = {**DAILY, "name": "Amoxicillin"}
+
+    body = check(client, prescription_id, [amoxicillin]).json()
+    assert body["allergies"] == ["Penicillin"]
+    assert body["warnings"][0]["medicine"] == "Amoxicillin"
+
+    refused = approve(client, prescription_id, [amoxicillin])
+    assert refused.status_code == 409 and "allergy" in refused.json()["detail"]
+    confirmed = client.post(f"/api/v1/prescriptions/{prescription_id}/approve", headers=EARNER,
+                            json={"medicines": [amoxicillin], "allergy_confirmed": True})
+    assert confirmed.status_code == 200
+
+
+def test_only_this_parents_current_medicines_can_be_stopped(client, parent, fake_reader):
+    prescription_id = upload(client, parent["id"]).json()["id"]
+    response = client.post(
+        f"/api/v1/prescriptions/{prescription_id}/approve", headers=EARNER,
+        json={"medicines": [DAILY],
+              "stop_medicine_ids": ["00000000-0000-0000-0000-000000000001"]})
+    assert response.status_code == 409
+
+
+def test_only_the_family_can_run_the_check(client, parent, fake_reader):
+    prescription_id = upload(client, parent["id"]).json()["id"]
+    assert check(client, prescription_id, [DAILY], headers=STRANGER).status_code == 404

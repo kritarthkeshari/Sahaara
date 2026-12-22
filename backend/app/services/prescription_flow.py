@@ -1,7 +1,10 @@
 """The prescription-to-schedule flow (SCOPE S3), with its approval guardrail.
 
-  upload -> run_extraction (Claude reads it) -> earner reviews -> approve
-                                                             \\-> reject
+  upload -> run_extraction (Claude reads it) -> earner reviews (safety check) -> approve
+                                                                            \\-> reject
+
+The safety check (S17, prescription_check.py) shows what changed and any recorded
+allergy. Approving can stop the medicines the new prescription replaces.
 
 Only `approve()` creates medicines and schedules, and only a family owner can
 call it (checked in the API). As-needed (SOS) medicines are saved but get no
@@ -10,6 +13,7 @@ schedule, so they're never reminded.
 
 import logging
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -23,10 +27,12 @@ from app.models import (
     Parent,
     Prescription,
     PrescriptionStatus,
+    StockReason,
     User,
 )
 from app.schemas import ApprovedMedicine
-from app.services import rx_extraction
+from app.services import medical_history, rx_extraction, stock
+from app.services import prescription_check as check
 from app.services.storage import get_store
 
 logger = logging.getLogger(__name__)
@@ -100,12 +106,34 @@ def today_for(parent: Parent) -> date:
 
 
 def approve(db: Session, prescription: Prescription, parent: Parent, user: User,
-            medicines: list[ApprovedMedicine], start: date | None = None) -> list[Medicine]:
-    """The earner's approval: create medicines and their reminder schedules."""
+            medicines: list[ApprovedMedicine], start: date | None = None,
+            stop_ids: Sequence[uuid.UUID] = (), allergy_confirmed: bool = False
+            ) -> list[Medicine]:
+    """The earner's approval: create medicines and their reminder schedules.
+
+    `stop_ids` are the current medicines the earner chose to stop. Everything is
+    saved in one commit, so the parent never has both the old and the new list.
+    """
     if prescription.status not in (PrescriptionStatus.needs_review, PrescriptionStatus.failed):
         raise FlowError(f"prescription is {prescription.status}, not waiting for review")
 
+    # Checked again here, not only on the screen: the list may have been edited since.
+    warnings = check.allergy_warnings(check.recorded_allergies(db, parent.id),
+                                      [m.name for m in medicines])
+    if warnings and not allergy_confirmed:
+        raise FlowError(f"Recorded allergy: {warnings[0].reason}. Confirm that you checked "
+                        "with the doctor first")
+
     start = start or today_for(parent)
+    current = {m.id: m for m in check.current_medicines(db, parent.id, start)}
+    if not set(stop_ids) <= set(current):
+        raise FlowError("A medicine to stop isn't one of the current medicines any more. "
+                        "Open the review again")
+    stopped = [current[medicine_id] for medicine_id in dict.fromkeys(stop_ids)]
+    now = datetime.now(UTC)
+    for old in stopped:
+        medical_history.end_medicine(db, old, parent, user, now)
+
     created = []
     for item in medicines:
         medicine = Medicine(
@@ -123,13 +151,34 @@ def approve(db: Session, prescription: Prescription, parent: Parent, user: User,
                                     time_of_day=parent.slot_time(slot),
                                     days_of_week=list(item.days_of_week)))
         created.append(medicine)
+        replaced = [old for old in stopped if check.same_name(old.name, medicine.name)]
+        if len(replaced) == 1:
+            carry_over(db, replaced[0], medicine, user, now)
 
-    prescription.approved_json = {"medicines": [m.model_dump() for m in medicines]}
+    prescription.approved_json = {
+        "medicines": [m.model_dump() for m in medicines],
+        # What the earner decided in the safety check, for the record.
+        "stopped_medicine_ids": [str(old.id) for old in stopped],
+        "allergy_warnings_confirmed": [w.reason for w in warnings],
+    }
     prescription.approved_by = user.id
-    prescription.approved_at = datetime.now(UTC)
+    prescription.approved_at = now
     prescription.status = PrescriptionStatus.approved
     db.commit()
     return created
+
+
+def carry_over(db: Session, old: Medicine, new: Medicine, user: User, now: datetime) -> None:
+    """The new prescription continues the same medicine: keep what the family knows about it."""
+    new.taking_since = old.taking_since
+    new.condition_id = old.condition_id
+    # The strips at home are only the same tablets if the strength and form are too.
+    same_tablets = all((a or "").replace(" ", "").lower() == (b or "").replace(" ", "").lower()
+                       for a, b in ((old.strength, new.strength), (old.form, new.form)))
+    left = stock.balance(db, old.id)
+    if same_tablets and left is not None and left > 0:
+        db.flush()  # gives the new medicine its id
+        stock.add_entry(db, new, left, StockReason.count, now, user=user)
 
 
 def reject(db: Session, prescription: Prescription) -> None:

@@ -1,4 +1,4 @@
-"""Prescription upload, review and approval (SCOPE S3), and the medicine list."""
+"""Prescription upload, review, safety check and approval (SCOPE S3, S17), and the medicine list."""
 
 import uuid
 
@@ -12,7 +12,16 @@ from app.auth import get_current_user
 from app.config import get_settings
 from app.db import get_db
 from app.models import Medicine, Prescription, User
-from app.schemas import ApproveRequest, MedicineOut, PrescriptionOut
+from app.schemas import (
+    AllergyWarningOut,
+    ApproveRequest,
+    CheckOut,
+    CheckRequest,
+    CurrentMedicineOut,
+    MedicineOut,
+    PrescriptionOut,
+)
+from app.services import prescription_check
 from app.services import prescription_flow as flow
 from app.services.storage import get_store
 
@@ -74,6 +83,27 @@ def get_prescription_file(prescription_id: uuid.UUID, user: User = Depends(get_c
                     headers={"Cache-Control": "private, no-store"})
 
 
+@router.post("/prescriptions/{prescription_id}/check")
+def check_prescription(prescription_id: uuid.UUID, body: CheckRequest,
+                       user: User = Depends(get_current_user),
+                       db: Session = Depends(get_db)) -> CheckOut:
+    """The safety check for the list as it is on the review screen now. Changes nothing."""
+    _, parent = require_prescription(db, user, prescription_id, owner=True)
+    allergies = prescription_check.recorded_allergies(db, parent.id)
+    warnings = prescription_check.allergy_warnings(allergies, [m.name for m in body.medicines])
+    current = prescription_check.compare(
+        prescription_check.current_medicines(db, parent.id, flow.today_for(parent)),
+        body.medicines)
+    return CheckOut(
+        allergies=allergies,
+        warnings=[AllergyWarningOut(medicine=w.medicine, allergy=w.allergy, reason=w.reason)
+                  for w in warnings],
+        current=[CurrentMedicineOut(id=c.medicine.id, name=c.medicine.name,
+                                    strength=c.medicine.strength, status=c.status,
+                                    matched=c.matched, changes=c.changes) for c in current],
+    )
+
+
 @router.post("/prescriptions/{prescription_id}/approve")
 def approve_prescription(prescription_id: uuid.UUID, body: ApproveRequest,
                          user: User = Depends(get_current_user),
@@ -81,7 +111,9 @@ def approve_prescription(prescription_id: uuid.UUID, body: ApproveRequest,
     """The human approval step: only now are medicines and reminder schedules created."""
     prescription, parent = require_prescription(db, user, prescription_id, owner=True)
     try:
-        created = flow.approve(db, prescription, parent, user, body.medicines)
+        created = flow.approve(db, prescription, parent, user, body.medicines,
+                               stop_ids=body.stop_medicine_ids,
+                               allergy_confirmed=body.allergy_confirmed)
     except flow.FlowError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     for medicine in created:

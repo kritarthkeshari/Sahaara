@@ -152,6 +152,44 @@ class ApprovedMedicine(BaseModel):
 
 class ApproveRequest(BaseModel):
     medicines: list[ApprovedMedicine] = Field(min_length=1)
+    # The earner's answers to the safety check (S17).
+    stop_medicine_ids: list[uuid.UUID] = []  # current medicines to stop
+    allergy_confirmed: bool = False  # needed when a medicine matches a recorded allergy
+
+
+class CheckMedicine(BaseModel):
+    """A row of the review screen, maybe half-filled: enough to compare, not to approve."""
+
+    name: str = Field(min_length=1, max_length=120)
+    strength: str | None = None
+    units_per_dose: float | None = None
+    frequency: str | None = None
+    timings: list[Slot] = []
+
+
+class CheckRequest(BaseModel):
+    medicines: list[CheckMedicine]
+
+
+class AllergyWarningOut(BaseModel):
+    medicine: str
+    allergy: str
+    reason: str
+
+
+class CurrentMedicineOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    strength: str | None
+    status: Literal["same", "changed", "missing"]
+    matched: str | None  # the medicine on the new prescription
+    changes: list[str]
+
+
+class CheckOut(BaseModel):
+    allergies: list[str]  # every recorded allergy, matched or not
+    warnings: list[AllergyWarningOut]
+    current: list[CurrentMedicineOut]
 
 
 class ScheduleOut(BaseModel):
