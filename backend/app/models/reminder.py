@@ -104,7 +104,7 @@ class OutboundMessage(Base):
     # dashboard can show who it reached and the "I've seen it" button finds it.
     alert_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("alerts.id"), nullable=True,
                                                        index=True)
-    # Telegram's "chat:message" id for the sent message.
+    # Telegram's "chat:message" id, or a made-up one for a message in the app's chat.
     provider_message_id: Mapped[str | None] = mapped_column(String(128), nullable=True,
                                                             unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -138,8 +138,8 @@ class DoseEvent(Base):
     followed_up_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
                                                             nullable=True)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # Who said it was taken, and how: telegram (the parent's button or text),
-    # web_parent ("I took it"), web_caregiver ("I gave it") or web_earner.
+    # Who said it was taken, and how: web_chat or telegram (the parent answered the
+    # reminder), web_parent ("I took it"), web_caregiver ("I gave it") or web_earner.
     confirmed_via: Mapped[str | None] = mapped_column(String(20), nullable=True)
     confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -172,14 +172,14 @@ class Alert(Base):
                                                              nullable=True)
     # SOS only: "on_it" or "false_alarm", chosen when acknowledging.
     resolution: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    # SOS only: how many times the Telegram alert was re-sent, and when last.
+    # SOS only: how many times the alert was re-sent (on Telegram), and when last.
     notify_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     last_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),
                                                               nullable=True)
 
 
 class InboundMessage(Base):
-    """One update received from Telegram (a button tap, a text or /start).
+    """One answer to the bot: a button tap or a text in the app's chat, or a Telegram update.
 
     The text itself is **not** stored here (it's personal and health data); only
     what we understood from it. `provider_update_id` is unique, so an update

@@ -155,6 +155,17 @@ def test_me_says_whether_telegram_is_on(client, db_session, request):
     assert client.get("/api/v1/me", headers=OWNER).json()["telegram"] is False
 
 
+def test_saying_yes_in_the_app_is_confirmed_in_the_chat(client, db_session, chat_mode):
+    w = make_world(db_session, consent=ConsentStatus.pending, linked=False)
+    login(db_session, w.parent)
+
+    client.post(f"/api/v1/parents/{w.parent.id}/consent", json={"granted": True}, headers=PARENT)
+
+    [line] = client.get("/api/v1/chat/messages", headers=PARENT,
+                        params={"role": "parent", "family_id": str(w.family.id)}).json()
+    assert "STOP" in line["text"]  # it also says how to turn them off
+
+
 def test_only_the_parent_gives_or_withdraws_consent_in_the_app(client, db_session):
     w = make_world(db_session, consent=ConsentStatus.pending)
     client.get("/api/v1/me", headers=PARENT)

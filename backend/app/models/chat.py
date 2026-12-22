@@ -23,7 +23,8 @@ class ChatTurn(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     family_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("families.id"), index=True)
     role: Mapped[str] = mapped_column(String(10))  # earner | parent
-    # answer | not_found | refused | see_doctor | emergency | error
+    # answer | not_found | refused | see_doctor | emergency | error, or reply: a parent's
+    # answer to a reminder, which the bot's rules handled instead of the assistant
     kind: Mapped[str] = mapped_column(String(20))
     # Which guardrail replaced the model's reply, if one did (emergency_words,
     # dose_change, phone_number, ...). None: the reply is the model's own.

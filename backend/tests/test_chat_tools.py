@@ -105,7 +105,7 @@ def test_get_doses_says_who_marked_each_dose_and_what_is_still_to_come(db_sessio
     doses = [(d["time"], d["medicine"], d["status"], d.get("marked_by")) for d in result["doses"]]
 
     assert doses == [
-        ("08:00", "Amlodipine 5 mg", "taken", "Kamla on Telegram"),
+        ("08:00", "Amlodipine 5 mg", "taken", "Kamla by answering the reminder"),
         ("08:00", "Metformin 500 mg", "taken", "Meena (caregiver) in the app"),
         ("21:00", "Metformin 500 mg", "upcoming", None),
         ("21:00", "Atorvastatin 10 mg", "upcoming", None),

@@ -120,8 +120,8 @@ def get_parent(db: Session, family: Family) -> Parent:
     parent = db.scalar(select(Parent).where(Parent.family_id == family.id,
                                             Parent.phone == PARENT_PHONE))
     if parent is None:
-        # A new synthetic parent with no Telegram: consent is recorded as given
-        # so the demo has doses to show. An existing parent's consent is never touched.
+        # A new synthetic parent: consent is recorded as given so the demo has doses to
+        # show. An existing parent's consent is never touched.
         parent = Parent(family_id=family.id, name="Demo parent", phone=PARENT_PHONE,
                         language="hi", consent_status=ConsentStatus.granted)
         db.add(parent)
@@ -160,7 +160,7 @@ def add_history(db: Session, parent: Parent, medicines: list[Medicine], first: d
         for slot in ("morning", "afternoon", "night"):
             roll = pick.random()
             outcome = ("taken" if roll < 0.85 else "unconfirmed" if roll < 0.95 else "skipped")
-            via = "web_caregiver" if slot == "morning" and pick.random() < 0.3 else "telegram"
+            via = "web_caregiver" if slot == "morning" and pick.random() < 0.3 else "web_chat"
             for medicine in medicines:
                 for schedule in medicine.schedules:
                     if schedule.slot != slot or medicine.frequency != Frequency.daily:

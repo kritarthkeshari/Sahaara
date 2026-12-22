@@ -15,7 +15,6 @@ from app.models import (
     Alert,
     AlertKind,
     AlertStatus,
-    ConsentStatus,
     FamilyMember,
     OutboundMessage,
     Parent,
@@ -31,7 +30,7 @@ from app.schemas import (
     ParentOut,
     RoleOut,
 )
-from app.services import accounts, sos
+from app.services import accounts, chatbox, replies, sos
 from app.services.messaging import get_gateway
 from app.services.outbox import reach, why_failed
 
@@ -52,16 +51,19 @@ def my_alarms(user: User = Depends(get_current_user),
               db: Session = Depends(get_db)) -> list[AlarmOut]:
     """Open SOS alerts in every family this login is a member of (earner or caregiver).
 
-    The dashboard asks every few seconds and rings while this list isn't empty.
+    The dashboard asks every few seconds and rings while this list isn't empty. Asking
+    marks this login's own SOS messages as opened, so the others can see it reached them.
     """
-    families = db.scalars(select(FamilyMember.family_id)
-                          .where(FamilyMember.user_id == user.id)).all()
-    if not families:
+    mine = db.scalars(select(FamilyMember).where(FamilyMember.user_id == user.id)).all()
+    if not mine:
         return []
-    alerts = db.scalars(select(Alert).where(Alert.family_id.in_(families),
+    alerts = db.scalars(select(Alert).where(Alert.family_id.in_([m.family_id for m in mine]),
                                             Alert.kind == AlertKind.sos,
                                             Alert.status == AlertStatus.open)
                         .order_by(Alert.created_at)).all()
+    if alerts:
+        chatbox.mark_opened(db, OutboundMessage.member_id.in_([m.id for m in mine]),
+                            OutboundMessage.alert_id.in_([a.id for a in alerts]))
     return [alarm_out(db, user, alert) for alert in alerts]
 
 
@@ -105,11 +107,10 @@ def require_self(db: Session, user: User, parent_id: uuid.UUID, action: str) -> 
 def set_own_consent(parent_id: uuid.UUID, body: ConsentRequest,
                     user: User = Depends(get_current_user),
                     db: Session = Depends(get_db)) -> ParentOut:
-    """The parent says yes or no to reminders in the app (same as the Telegram buttons).
+    """The parent says yes or no to reminders in the app. The bot confirms it in the chat.
 
     Only the parent themselves: the earner can't give consent for them.
     """
     parent = require_self(db, user, parent_id, "give or withdraw consent")
-    parent.consent_status = ConsentStatus.granted if body.granted else ConsentStatus.refused
-    db.commit()
+    replies.set_consent(db, get_gateway(), datetime.now(UTC), parent, granted=body.granted)
     return ParentOut.model_validate(parent)

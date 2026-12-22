@@ -7,7 +7,7 @@ import pytest
 from app.config import get_settings
 from app.models import Alert, AlertKind, AlertStatus, Family, OutboundMessage
 from app.services import replies, sos
-from app.services.messaging import DryRunGateway
+from app.services.messaging import ChatboxGateway, DryRunGateway
 from tests.conftest import as_user
 from tests.factories import (
     CAREGIVER_CHAT,
@@ -163,10 +163,28 @@ def test_the_alarm_lists_open_sos_with_who_to_call_and_who_it_reached(client, db
     assert [(c["role"], c["phone"]) for c in alarm["contacts"]] == [
         ("parent", PARENT_PHONE), ("caregiver", CAREGIVER_PHONE)]  # not the viewer
     assert [(d["member_name"], d["status"]) for d in alarm["deliveries"]] == [
-        ("Earner", "sent"), ("Caregiver", "failed")]
+        ("Earner", "opened"), ("Caregiver", "failed")]  # the earner's page just loaded it
     assert alarm["deliveries"][1]["error"] == "family member has not connected Telegram"
     caregiver_view = client.get("/api/v1/me/alarms", headers=as_user(CAREGIVER_PHONE)).json()
     assert [a["id"] for a in caregiver_view] == [alarm["id"]]
+
+
+def test_in_the_app_the_alarm_says_who_has_opened_it_and_nothing_repeats(client, db_session,
+                                                                         chat_mode):
+    w = make_world(db_session, linked=False)
+    login(db_session, w.caregiver)
+    alert = sos.raise_sos(db_session, ChatboxGateway(), NOW, w.parent, "help", source="web_chat")
+
+    def deliveries(phone):
+        [alarm] = client.get("/api/v1/me/alarms", headers=as_user(phone)).json()
+        return [(d["member_name"], d["status"], d["error"]) for d in alarm["deliveries"]]
+
+    assert deliveries(OWNER_PHONE) == [("Earner", "opened", None), ("Caregiver", "waiting", None)]
+    assert deliveries(CAREGIVER_PHONE) == [("Earner", "opened", None),
+                                           ("Caregiver", "opened", None)]
+    # The alarm on the page keeps ringing by itself, so no copies pile up in the chat.
+    assert sos.repeat_open(db_session, NOW + timedelta(minutes=10)) == 0
+    assert alert.notify_count == 0 and messages(db_session, "sos_repeat") == []
 
 
 def test_an_acknowledged_sos_leaves_the_alarm_and_parents_have_no_alarm(client, db_session):

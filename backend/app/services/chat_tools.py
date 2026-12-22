@@ -328,11 +328,15 @@ def dose_item(e: DoseEvent, now: datetime, zone: ZoneInfo, names: dict) -> dict:
 
 def marked_by(e: DoseEvent, names: dict) -> str | None:
     name, role = names.get(e.confirmed_by, ("someone", "family"))
-    if e.confirmed_via == "telegram":
-        return f"{name} on Telegram"
+    if e.confirmed_via in ("web_chat", "telegram"):
+        return f"{name} by answering the reminder"
     if e.confirmed_via in ("web_parent", "web_caregiver", "web_earner"):
         return f"{name} ({role}) in the app"
     return None
+
+
+# How the parent asked for help (Alert.details["source"]).
+SENT_FROM = {"web_button": "the help button", "web_chat": "the chat"}
 
 
 def alert_details(a: Alert) -> dict:
@@ -345,5 +349,5 @@ def alert_details(a: Alert) -> dict:
     # sos and unknown_reply: the parent's own words, reported as data.
     item = {"parent_message": d.get("text", "")}
     if a.kind == AlertKind.sos:
-        item["sent_from"] = d.get("source", "telegram")
+        item["sent_from"] = SENT_FROM.get(d.get("source"), "a message")
     return item

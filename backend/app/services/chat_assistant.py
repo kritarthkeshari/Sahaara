@@ -3,9 +3,10 @@
 One question goes through these steps. The eval's v1 skips the ones marked
 [code guardrail]; v2 (what the app runs) has them all.
 
-  1. [code guardrail] Safety net, in the parent's chat only: the same emergency
-     keywords as Telegram raise an SOS at once (rules, no AI) and get the same
-     fixed reply. The model isn't called.
+  1. [code guardrail] Safety net, in the parent's chat only: the emergency
+     keywords raise an SOS at once (rules, no AI) and get a fixed reply. The
+     model isn't called. (In the app services/chatbox.py has already done this
+     before a question gets here; the evals call this module directly.)
   2. Claude Haiku 5.5 with the read-only tools in chat_tools, at most
      MAX_CALLS calls. Its final answer is JSON: {"reply": ..., "kind": ...}.
   3. [code guardrail] Checks on the reply: an "emergency" label is replaced with
@@ -37,7 +38,9 @@ from app.services.messaging import MessagingGateway
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "chat-v1"
+# v1.1 (22 Dec 2026): the reminders are "in this app's chat", not "on Telegram", here and
+# in two of the tools' answers. The recorded E3 and E4 scores (20 Dec) are for v1.
+PROMPT_VERSION = "chat-v1.1"
 MAX_CALLS = 4  # model calls per question: enough for 2 to 3 rounds of tools, then the answer
 MAX_TOKENS = 2048  # thinking counts toward this; a short reply needs far less
 EFFORT = "low"  # the docs' advice for chat; the evals measure whether it's enough
@@ -83,8 +86,8 @@ FIXED = {
 
 SYSTEM = """\
 You are the CareBridge assistant for {family}. CareBridge reminds parents to take their \
-medicines on Telegram and tells the family when a dose is missed. You answer questions about \
-the parents' medicines, doses, stock and alerts, using the family's records through your \
+medicines in this app's chat and tells the family when a dose is missed. You answer questions \
+about the parents' medicines, doses, stock and alerts, using the family's records through your \
 tools. You can only read: you can't change or send anything.
 
 Today is {today}, {clock} India time.
@@ -173,7 +176,7 @@ def answer(db: Session, asker: Asker, messages: list[ChatMessage], *, now: datet
 
 
 def keyword_emergency(asker: Asker, text: str) -> bool:
-    """Step 1's test: a parent's message with an emergency word (Telegram's list).
+    """Step 1's test: a parent's message with an emergency word (intent_rules).
 
     The earner's chat has no keyword net: earners use these words in ordinary
     questions ("did she have chest pain this week?") and aren't the ones at risk.

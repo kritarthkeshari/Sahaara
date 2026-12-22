@@ -1,5 +1,9 @@
-"""What happens when someone writes to the bot (S2, S6, S7). Rules only, except
+"""What happens when someone answers the bot (S2, S6, S7). Rules only, except
 free text, which goes to the intent classifier (keyword safety net first).
+
+The rules are the same wherever the answer comes from. This file also reads
+Telegram's updates; services/chatbox.py is the way in from the app's own chat,
+and calls `handle_button`, `act_on` and `stop_reminders` below.
 
   /start <code>          link the chat; a parent then gets the consent question
   button "c:y" / "c:n"   consent granted / refused
@@ -8,7 +12,7 @@ free text, which goes to the intent classifier (keyword safety net first).
   button "n:<id>"        not yet: nothing changes, the follow-up still comes
   free text              intent:
       help     -> SOS alert to every family member, right away (not held back)
-      taken    -> the latest waiting doses are taken
+      taken    -> the doses of the latest open reminder are taken
       not_yet  -> acknowledged, nothing changes
       refill / unknown -> forwarded to the family owner to read
 
@@ -22,7 +26,7 @@ only goes into an alert when a person needs to read it (SOS, unclear reply).
 
 import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -43,7 +47,7 @@ from app.models import (
 )
 from app.services import doses as dose_rules
 from app.services import intent_parser, linking, sos
-from app.services.accounts import family_members
+from app.services.accounts import can_reach, family_members
 from app.services.messaging import MessagingGateway
 from app.services.outbox import deliver_now
 
@@ -51,6 +55,15 @@ logger = logging.getLogger(__name__)
 
 STOP_WORDS = {"stop", "बंद", "band"}
 YES_WORDS = {"yes", "haan", "han", "ha", "हाँ", "हां", "ji", "जी"}
+
+# Where an answer came from. Stored with the dose (confirmed_via) and the SOS (source).
+TELEGRAM, CHATBOX = "telegram", "web_chat"
+
+# A reminder can be answered until this long after its dose time (a 9 pm dose until
+# 9 am). A "le li" typed later than that could be about another dose.
+ANSWER_WINDOW = timedelta(hours=12)
+# Still waiting, or past the missed-dose alert (a late "taken" is late but true).
+ANSWERABLE = (DoseStatus.reminded, DoseStatus.unconfirmed)
 
 
 def record_update(db: Session, update_id: int, kind: InboundKind) -> InboundMessage | None:
@@ -100,7 +113,7 @@ def handle_update(db: Session, update: dict, gateway: MessagingGateway, now: dat
     db.commit()
 
     if kind == InboundKind.button:
-        return handle_button(db, gateway, now, parent, data, inbound)
+        return handle_button(db, gateway, now, parent, data, inbound, channel=TELEGRAM)
     return handle_text(db, gateway, now, parent, text, inbound)
 
 
@@ -136,13 +149,14 @@ def handle_start(db, gateway, now, chat_id: int, text: str, inbound: InboundMess
 def set_consent(db, gateway, now, parent: Parent, granted: bool) -> str:
     parent.consent_status = ConsentStatus.granted if granted else ConsentStatus.refused
     db.commit()
-    deliver_now(db, gateway, now, kind=MessageKind.ack,
-                template="ack_consent_yes" if granted else "ack_consent_no", parent=parent)
+    if can_reach(parent):  # the app's Yes button also works for a parent without Telegram
+        deliver_now(db, gateway, now, kind=MessageKind.ack,
+                    template="ack_consent_yes" if granted else "ack_consent_no", parent=parent)
     return "consent_granted" if granted else "consent_refused"
 
 
-def handle_button(db, gateway, now, parent: Parent, data: str,
-                  inbound: InboundMessage) -> str:
+def handle_button(db, gateway, now, parent: Parent, data: str, inbound: InboundMessage,
+                  channel: str) -> str:
     action, _, ref = data.partition(":")
     inbound.intent_source = "button"
     if action == "c":
@@ -153,9 +167,12 @@ def handle_button(db, gateway, now, parent: Parent, data: str,
         db.commit()
         return "no_consent"
     if action == "t":
-        inbound.intent = "taken"
         doses = doses_for_message(db, parent, ref)
-        return mark_taken(db, gateway, now, parent, doses)
+        if not doses:  # not one of this parent's reminders: don't say "noted"
+            db.commit()
+            return "unknown_button"
+        inbound.intent = "taken"
+        return mark_taken(db, gateway, now, parent, doses, channel)
     if action == "n":
         inbound.intent = "not_yet"
         db.commit()
@@ -177,38 +194,47 @@ def doses_for_message(db, parent: Parent, ref: str) -> list[DoseEvent]:
         | (DoseEvent.follow_up_message_id == message_id))).all()
 
 
-def latest_waiting_doses(db, parent: Parent) -> list[DoseEvent]:
-    """The doses of the most recent reminder that still waits for an answer."""
-    waiting = db.scalars(select(DoseEvent)
-                         .where(DoseEvent.parent_id == parent.id,
-                                DoseEvent.status == DoseStatus.reminded)
-                         .order_by(DoseEvent.scheduled_at.desc())).all()
-    if not waiting:
-        return []
-    latest = waiting[0].scheduled_at
-    return [d for d in waiting if d.scheduled_at == latest]
+def can_answer(dose: DoseEvent, now: datetime) -> bool:
+    return dose.status in ANSWERABLE and dose.scheduled_at > now - ANSWER_WINDOW
 
 
-def mark_taken(db, gateway, now, parent: Parent, doses: list[DoseEvent]) -> str:
+def open_doses(db, parent: Parent, now: datetime) -> list[DoseEvent]:
+    """The doses of the latest reminder that can still be answered."""
+    doses = db.scalars(select(DoseEvent)
+                       .where(DoseEvent.parent_id == parent.id,
+                              DoseEvent.status.in_(ANSWERABLE),
+                              DoseEvent.scheduled_at > now - ANSWER_WINDOW)
+                       .order_by(DoseEvent.scheduled_at.desc())).all()
+    return [d for d in doses if d.scheduled_at == doses[0].scheduled_at]
+
+
+def mark_taken(db, gateway, now, parent: Parent, doses: list[DoseEvent], channel: str) -> str:
     # "Taken" also counts after the missed-dose alert (late but true); a dose
     # already answered is left alone. The rules live in services/doses.py.
-    changed = dose_rules.mark_taken(db, doses, now, via="telegram")
+    changed = dose_rules.mark_taken(db, doses, now, via=channel)
     deliver_now(db, gateway, now, kind=MessageKind.ack, template="ack_taken", parent=parent)
     return f"taken:{len(changed)}"
 
 
+def is_stop(text: str) -> bool:
+    return text.lower().strip(" .!?") in STOP_WORDS
+
+
+def stop_reminders(db, gateway, now, parent: Parent, inbound: InboundMessage) -> str:
+    inbound.intent, inbound.intent_source = "stop", "rule"
+    parent.consent_status = ConsentStatus.refused
+    db.commit()
+    deliver_now(db, gateway, now, kind=MessageKind.ack, template="ack_stop", parent=parent)
+    return "stopped"
+
+
 def handle_text(db, gateway, now, parent: Parent, text: str, inbound: InboundMessage) -> str:
-    words = text.lower().strip(" .!?")
-    if words in STOP_WORDS:
-        inbound.intent, inbound.intent_source = "stop", "rule"
-        parent.consent_status = ConsentStatus.refused
-        db.commit()
-        deliver_now(db, gateway, now, kind=MessageKind.ack, template="ack_stop", parent=parent)
-        return "stopped"
+    if is_stop(text):
+        return stop_reminders(db, gateway, now, parent, inbound)
 
     if parent.consent_status != ConsentStatus.granted:
         # Typing "haan" instead of tapping the button counts as yes.
-        if words in YES_WORDS:
+        if text.lower().strip(" .!?") in YES_WORDS:
             inbound.intent, inbound.intent_source = "consent_yes", "rule"
             db.commit()
             return set_consent(db, gateway, now, parent, granted=True)
@@ -220,17 +246,21 @@ def handle_text(db, gateway, now, parent: Parent, text: str, inbound: InboundMes
     result = intent_parser.classify(text, related_id=inbound.id)
     inbound.intent, inbound.intent_source = result.intent, result.source
     db.commit()
+    return act_on(db, gateway, now, parent, text, result.intent, channel=TELEGRAM)
 
-    if result.intent == "help":
-        sos.raise_sos(db, gateway, now, parent, text, source="telegram")
+
+def act_on(db, gateway, now, parent: Parent, text: str, intent: str, channel: str) -> str:
+    """What each understood reply does. Fixed rules: the AI only said what the text means."""
+    if intent == "help":
+        sos.raise_sos(db, gateway, now, parent, text, source=channel)
         return "sos"
-    if result.intent == "taken":
-        return mark_taken(db, gateway, now, parent, latest_waiting_doses(db, parent))
-    if result.intent == "not_yet":
+    if intent == "taken":
+        return mark_taken(db, gateway, now, parent, open_doses(db, parent, now), channel)
+    if intent == "not_yet":
         deliver_now(db, gateway, now, kind=MessageKind.ack, template="ack_not_yet",
                     parent=parent)
         return "not_yet"
-    return forward_to_owner(db, gateway, now, parent, text, result.intent)
+    return forward_to_owner(db, gateway, now, parent, text, intent)
 
 
 def handle_member_button(db, gateway, now, member: FamilyMember, data: str) -> str:

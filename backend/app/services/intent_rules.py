@@ -1,17 +1,19 @@
 """Version 1 reply classifier: keyword rules only (no AI).
 
-Two jobs:
+Three jobs:
 1. **Baseline for the E2 eval.** It shows what plain rules can and can't do, which
    is the honest answer to "why does this need AI?".
 2. **The emergency safety net.** `contains_emergency()` runs *before* the LLM (in
    intent v2, on Telegram and in the parent's chat), so a reply like "chakkar aa
    raha" always becomes an SOS, even if the LLM is down or wrong.
+3. **Telling a question from a reply** in the parent's chat (`is_question`), so
+   "maine subah ki dawai li kya?" can never mark a dose as taken.
 
 The rules are deliberately simple and were written from general knowledge of how
 people reply, not tuned to the eval cases. Tuning them to the test set would make
 the baseline look better than it really is.
 
-The two jobs use separate lists. `HELP_PHRASES` is the baseline and stays as
+The first two jobs use separate lists. `HELP_PHRASES` is the baseline and stays as
 written on 16 Dec 2026, so intent v1 can still be re-run as recorded. The safety
 net uses `EMERGENCY_PHRASES`: the same words plus additions made from evidence,
 each logged in docs/feedback-log.md with its before and after.
@@ -79,6 +81,21 @@ TAKEN_PHRASES = [
 
 TAKEN_EMOJI = {"✅", "👍", "✔️", "✔"}
 
+# Words that make a message a question. In the parent's chat a question goes to the chat
+# assistant and never marks a dose, whatever the classifier thinks it means. Getting this
+# wrong the other way is safe: a real "taken" with "kya" in it stays unmarked, so the
+# follow-up still comes.
+QUESTION_WORDS = [
+    # English
+    "what", "when", "which", "how", "why", "who", "where", "did i", "do i", "should i",
+    "can i", "have i", "am i", "is it",
+    # Roman Hindi
+    "kya", "kab", "kaun", "kaunsi", "kaunsa", "kaunse", "kon", "konsi", "konsa", "kitni",
+    "kitna", "kitne", "kaise", "kyun", "kyu", "kyon", "kahan",
+    # Devanagari
+    "क्या", "कब", "कौन", "कितनी", "कितना", "कितने", "कैसे", "क्यों", "कहाँ", "कहां",
+]
+
 
 def _normalise(text: str) -> str:
     """Lowercase, unify Unicode forms, and turn punctuation into spaces."""
@@ -104,6 +121,10 @@ def contains_emergency(text: str, phrases: list[str] | None = None) -> bool:
     older version of it (for example HELP_PHRASES, the net until 20 Dec 2026).
     """
     return _has_any(_normalise(text), EMERGENCY_PHRASES if phrases is None else phrases)
+
+
+def is_question(text: str) -> bool:
+    return "?" in text or _has_any(_normalise(text), QUESTION_WORDS)
 
 
 def classify(text: str) -> str:

@@ -1,8 +1,8 @@
 """Marking doses taken, whichever way it's reported (S6, S10).
 
-The parent's Telegram button or text, the parent's "I took it" in the app, the
-caregiver's "I gave it" and the earner all end up in `mark_taken`, so the rules
-are the same everywhere:
+The parent's answer to a reminder (in the app's chat or on Telegram), the parent's
+"I took it", the caregiver's "I gave it" and the earner all end up in `mark_taken`,
+so the rules are the same everywhere:
 
 - a dose that's waiting (reminded), past its reply window (unconfirmed) or
   wasn't reminded (skipped, or scheduled within the next hour) can become taken
@@ -23,7 +23,7 @@ from app.services import stock
 
 # A dose can be marked taken up to this long before its time (given a bit early).
 EARLY_LIMIT = timedelta(hours=1)
-VIA = {"telegram", "web_parent", "web_caregiver", "web_earner"}
+VIA = {"telegram", "web_chat", "web_parent", "web_caregiver", "web_earner"}
 
 # How each dose status counts in the adherence chart and the chat's answers.
 DAY_BUCKET = {DoseStatus.taken: "taken", DoseStatus.unconfirmed: "missed",

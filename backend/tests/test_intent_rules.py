@@ -16,6 +16,7 @@ from app.services.intent_rules import (
     HELP_PHRASES,
     classify,
     contains_emergency,
+    is_question,
 )
 
 
@@ -97,3 +98,25 @@ def test_intent_v1_baseline_still_gives_its_recorded_results():
     for path in files:
         for row in json.loads(path.read_text(encoding="utf8"))["predictions"]:
             assert classify(row["text"]) == row["predicted"], row["id"]
+
+
+# --- Telling a question from a reply (the parent's chat, S19) ------------------------------
+
+@pytest.mark.parametrize("text", [
+    "maine subah ki dawai li kya?", "Did I take my tablet", "aaj raat kaun si dawai hai",
+    "दवाई कब लेनी है", "calcium?",
+])
+def test_questions_are_recognised(text):
+    assert is_question(text)
+
+
+@pytest.mark.parametrize("text", ["le li beta", "haan kha liya", "ले ली", "taken ✅",
+                                  "kyunki khana khaya tha"])  # a whole word, not a part of one
+def test_plain_replies_are_not_questions(text):
+    assert not is_question(text)
+
+
+def test_no_taken_reply_in_the_eval_set_looks_like_a_question():
+    # A "taken" that looked like a question would leave the dose unmarked.
+    taken = [c["text"] for c in runner.load_cases("intent") if c["label"] == "taken"]
+    assert taken and [text for text in taken if is_question(text)] == []

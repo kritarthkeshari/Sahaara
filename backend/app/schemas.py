@@ -230,7 +230,7 @@ class DoseEventOut(BaseModel):
     reminded_at: datetime | None
     followed_up_at: datetime | None
     resolved_at: datetime | None
-    # telegram, web_parent, web_caregiver or web_earner (None until taken)
+    # web_chat, web_parent, web_caregiver, web_earner or telegram (None until taken)
     confirmed_via: str | None = None
 
 
@@ -350,7 +350,7 @@ class OpsMetrics(BaseModel):
     sos_ack_minutes_median: float | None = None
 
 
-# --- Chat assistant (S13) -----------------------------------------------------------------
+# --- The chat: messages (S19) and the assistant (S13) -------------------------------------
 
 QUESTION_MAX_CHARS = 500  # one question
 REPLY_MAX_CHARS = 2000  # an earlier answer, sent back as part of the history
@@ -384,11 +384,54 @@ class ChatRequest(BaseModel):
         return self
 
 
+class ChatAlertOut(BaseModel):
+    """The alert a message is about, for "I've seen it" and who already did."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    kind: str  # missed_dose, sos, unknown_reply or low_stock
+    status: str  # open or acknowledged
+    resolution: str | None  # SOS only: on_it or false_alarm
+    seen_by: str | None
+    seen_at: datetime | None
+
+
+class ChatMessageOut(BaseModel):
+    """One line of the chat with the bot (services/chatbox.Line)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    sender: str  # bot or me
+    at: datetime
+    kind: str  # bot: reminder, follow_up, alert, consent, ack. me: button or text
+    text: str | None  # None for "me": what a person types is never stored
+    intent: str | None  # me: what it was understood to mean
+    buttons: list[tuple[str, str]]  # (label, data); `data` goes back in POST /chat/tap
+    taken: bool  # reminders: every dose on it is taken
+    alert: ChatAlertOut | None
+
+
+class ChatTap(BaseModel):
+    role: str = Field(max_length=20)
+    family_id: uuid.UUID
+    data: str = Field(max_length=64)  # the tapped button's data, e.g. "t:<message id>"
+
+
+class UnopenedOut(BaseModel):
+    count: int
+
+
 class ChatReply(BaseModel):
-    reply: str
-    kind: str  # answer, not_found, refused, see_doctor, emergency or error
+    # The assistant's answer. None when the bot's rules handled the message (a reply to a
+    # reminder, STOP, an SOS): the bot's own answer is then the last one in `messages`.
+    reply: str | None
+    kind: str  # answer, not_found, refused, see_doctor, emergency, error, or reply
     guardrail: str | None  # which guardrail replaced the model's reply, if any
     sos_raised: bool
+    message_id: uuid.UUID | None  # the line in `messages` that stands for what was typed
+    messages: list[ChatMessageOut]  # the conversation with the bot as it now stands
 
 
 # --- Lab reports (S14) ----------------------------------------------------------------
