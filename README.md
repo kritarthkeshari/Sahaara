@@ -34,10 +34,12 @@ Three things make it hard:
 
 ```mermaid
 flowchart LR
-    photo["Photo of a<br/>prescription"] --> read["Claude reads it into<br/>a medicine list"]
-    read --> check["Rules compare it with<br/>recorded allergies and<br/>current medicines"]
-    check --> approve["The earner corrects<br/>and approves it"]
+    photo["Photo of a prescription"] --> read["Claude reads it into a medicine list"]
+    read --> check["Rules compare it with recorded allergies and current medicines"]
+    check --> approve["The earner corrects and approves it"]
     approve --> remind["Reminders start"]
+    %% an empty box, so that GitHub's zoom buttons don't cover the last step
+    approve ~~~ corner[" "]
 
     classDef ai fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b
     classDef person fill:#fef3c7,stroke:#d97706,color:#1c1917
@@ -45,6 +47,7 @@ flowchart LR
     class read ai
     class photo,approve person
     class check,remind rule
+    style corner fill:none,stroke:none
 ```
 
 **2. From a reminder to an answer**
@@ -52,17 +55,18 @@ flowchart LR
 ```mermaid
 flowchart TD
     remind["Reminder at the dose time"] --> parent{"What does the<br/>parent do?"}
-    parent -->|"Taps 'taken'"| taken["Dose marked as taken"]
-    parent -->|"Nothing"| follow["One follow-up<br/>after 60 minutes"]
-    follow -->|"Still nothing<br/>30 minutes later"| missed["Missed-dose alert<br/>to the earner"]
+    parent -->|"Presses help"| sos["SOS to the whole family, until someone answers"]
     parent -->|"Types a message"| words{"Emergency word?<br/>Checked by rules"}
-    parent -->|"Presses help"| sos["SOS to the whole family,<br/>until someone answers"]
+    parent -->|"Taps 'taken'"| taken["Dose marked as taken"]
+    %% this branch goes last, so it is drawn on the right and keeps that corner empty
+    parent -->|"Nothing"| follow["One follow-up after 60 minutes"]
+    follow -->|"Still nothing<br/>30 minutes later"| missed["Missed-dose alert to the earner"]
     words -->|"Yes"| sos
     words -->|"No"| claude["Claude reads it"]
-    claude -->|"'le li' (took it)"| taken
     claude -->|"Asking for help"| sos
-    claude -->|"Not sure"| forward["Sent to the earner<br/>to read"]
-    claude -->|"A question"| answer["Claude answers from the<br/>family's own records"]
+    claude -->|"A question"| answer["Claude answers from the family's own records"]
+    claude -->|"Not sure"| forward["Sent to the earner to read"]
+    claude -->|"'le li' (took it)"| taken
 
     classDef ai fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b
     classDef person fill:#fef3c7,stroke:#d97706,color:#1c1917
@@ -156,10 +160,11 @@ The saved eval runs made 678 model calls. None failed, and together they cost $0
 
 ```mermaid
 flowchart LR
-    people["Browser (React)<br/>earner, caregiver, parent"] <--> api["API (FastAPI)<br/>access checks, rules<br/>and AI calls"]
-    api <--> claude["Claude Haiku 5.5<br/>answers in JSON"]
+    people["Browser (React)<br/>earner, caregiver, parent"] <--> api["API (FastAPI)<br/>access checks, rules and AI calls"]
+    %% the longer row goes first, so the corner under GitHub's zoom buttons stays empty
     api <--> db[("PostgreSQL")]
-    db <--> worker["Worker<br/>reminder rules,<br/>every minute"]
+    db <--> worker["Worker<br/>reminder rules, every minute"]
+    api <--> claude["Claude Haiku<br/>answers in JSON"]
 
     classDef ai fill:#ede9fe,stroke:#7c3aed,color:#1e1b4b
     classDef person fill:#fef3c7,stroke:#d97706,color:#1c1917
