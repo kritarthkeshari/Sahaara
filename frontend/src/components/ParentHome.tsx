@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { DoseEvent, Parent, Slot } from "../types";
 import ChatPanel from "./ChatPanel";
+import ParentHistory from "./ParentHistory";
 import { canConfirm, doseTime } from "./TodayDoses";
 
 // The parent's own screen (parent login, SCOPE S10): the help button, today's
-// medicines with one big "I took it" button per time of day, consent, and,
-// once reminders are on, the chat assistant (S13).
+// medicines with one big "I took it" button per time of day, consent, once
+// reminders are on the chat assistant (S13), and their medical history (S15,
+// read-only).
 // Hindi first with English beside it, big text and big buttons on purpose.
 // A parent can only reach their own records; the API checks that on every call.
 
@@ -79,6 +81,8 @@ export default function ParentHome({ parentId, familyId }: { parentId: string; f
         )
         : <ConsentCard refused={parent.consent_status === "refused"} saving={saving}
                        onAnswer={answerConsent} />}
+      {/* Their own records don't depend on saying yes to reminders. */}
+      <ParentHistory parentId={parentId} />
     </section>
   );
 }

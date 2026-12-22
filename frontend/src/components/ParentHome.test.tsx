@@ -34,6 +34,7 @@ test("before consent it asks the question and loads no doses", async () => {
   expect(await screen.findByText(/Would you like to receive these reminders/)).toBeTruthy();
   expect(calls.map((c) => c.path)).toEqual(["/parents/p1"]);
   expect(screen.queryByText(/Ask about your medicines/)).toBeNull(); // no chat before consent
+  expect(screen.getByRole("button", { name: /My medical history/ })).toBeTruthy(); // their own records
 });
 
 test("once reminders are on, the parent can ask the chat assistant", async () => {

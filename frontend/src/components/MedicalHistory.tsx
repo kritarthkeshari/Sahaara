@@ -6,7 +6,8 @@ import { EntryForm, FactsForm, MedicineForm } from "./HistoryForms";
 
 // The parent's medical history (SCOPE S15), in the order someone needs it:
 // first what matters in an emergency, then conditions, medicines (since when,
-// what for) and the timeline. The earner writes it; a caregiver reads it here.
+// what for) and the timeline. The earner writes it; a caregiver reads it
+// here, and the parent on their own screen (ParentHistory.tsx).
 // All of it is typed by the family. No AI, and no advice here.
 
 type Props = {

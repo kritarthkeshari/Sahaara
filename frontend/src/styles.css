@@ -860,3 +860,8 @@ footer { margin-top: 36px; color: var(--muted); font-size: 13px; }
   .app table:not(.rx-table) { display: block; max-width: 100%; overflow-x: auto; }
   .app input, .app select, .app textarea { max-width: 100%; }
 }
+
+/* --- The parent's own medical history (ParentHistory.tsx) --- */
+div.parent-history { margin: 18px 0; }
+div.parent-history button.big { width: 100%; flex-direction: column; }
+.parent-history button.big small { display: block; font-size: 14px; font-weight: 400; }
