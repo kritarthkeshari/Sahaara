@@ -1,13 +1,14 @@
 """The SOS alarm (S7, S12). Rules only: the AI never raises, cancels or acknowledges one.
 
-  raise_sos    an SOS alert, sent at once on Telegram to every family member
-               (owner first) with "I've seen it" / "False alarm" buttons. The
+  raise_sos    an SOS alert, sent at once to every family member (owner first):
+               to the app's chatbox, or to Telegram when that's on. The
                parent gets a fixed reply (never AI-written) that says to call
                112 if it gets worse. Nothing is held back for approval:
                delaying an SOS is the bigger risk.
-  repeat_open  worker step: an SOS nobody has acknowledged is re-sent every
-               `sos_repeat_minutes`, at most `sos_max_repeats` times.
-  acknowledge  a person (dashboard or Telegram button) says they've seen it,
+  repeat_open  worker step, Telegram only: an SOS nobody has acknowledged is re-sent
+               every `sos_repeat_minutes`, at most `sos_max_repeats` times. In the
+               app the alarm on the page rings by itself until someone answers.
+  acknowledge  a person (dashboard, chat or Telegram button) says they've seen it,
                "on_it" or "false_alarm". The first one counts; everyone else
                and the parent are told who it was.
 
@@ -72,6 +73,8 @@ def raise_sos(db: Session, gateway: MessagingGateway, now: datetime, parent: Par
 def repeat_open(db: Session, now: datetime) -> int:
     """Queue a repeat for each open SOS that's due one. The outbox step sends them."""
     settings = get_settings()
+    if not settings.telegram_on:
+        return 0  # the page keeps ringing; 15 copies in the chat would only bury it
     cutoff = now - timedelta(minutes=settings.sos_repeat_minutes)
     due = db.scalars(select(Alert).where(Alert.kind == AlertKind.sos,
                                          Alert.status == AlertStatus.open,
@@ -80,7 +83,7 @@ def repeat_open(db: Session, now: datetime) -> int:
     for alert in due:
         parent = db.get(Parent, alert.parent_id)
         params = sos_params(parent, alert)
-        for member in family_members(db, alert.family_id, linked_only=True):
+        for member in family_members(db, alert.family_id, reachable_only=True):
             db.add(OutboundMessage(member_id=member.id, kind=MessageKind.alert,
                                    template="sos_repeat", params=params, alert_id=alert.id))
         alert.notify_count += 1
@@ -111,7 +114,7 @@ def acknowledge(db: Session, gateway: MessagingGateway, now: datetime, alert: Al
         who = member.name if member else "Someone in the family"
         notice = {"who": who, "parent_name": parent.name,
                   "resolution": RESOLUTION_TEXT[alert.resolution]}
-        for other in family_members(db, alert.family_id, linked_only=True):
+        for other in family_members(db, alert.family_id, reachable_only=True):
             if member is None or other.id != member.id:
                 deliver_now(db, gateway, now, kind=MessageKind.alert,
                             template="sos_acknowledged", params=notice, member=other,

@@ -147,6 +147,14 @@ def test_a_parent_cannot_reach_another_parent(client, db_session):
     assert client.get(f"/api/v1/parents/{other.id}", headers=PARENT).status_code == 404
 
 
+def test_me_says_whether_telegram_is_on(client, db_session, request):
+    make_world(db_session)
+    assert client.get("/api/v1/me", headers=OWNER).json()["telegram"] is True
+
+    request.getfixturevalue("chat_mode")
+    assert client.get("/api/v1/me", headers=OWNER).json()["telegram"] is False
+
+
 def test_only_the_parent_gives_or_withdraws_consent_in_the_app(client, db_session):
     w = make_world(db_session, consent=ConsentStatus.pending)
     client.get("/api/v1/me", headers=PARENT)

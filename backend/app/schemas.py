@@ -79,6 +79,7 @@ class MeOut(BaseModel):
     user_id: uuid.UUID
     phone: str
     roles: list[RoleOut]
+    telegram: bool  # False: messages come in the app's chat, and Telegram is hidden
 
 
 class ConsentRequest(BaseModel):
@@ -269,7 +270,7 @@ class AlarmContact(BaseModel):
 
 class AlarmDelivery(BaseModel):
     member_name: str
-    status: str  # sent or failed
+    status: str  # how far it got: waiting, opened, sent, queued or failed (outbox.reach)
     error: str | None
 
 
@@ -285,7 +286,7 @@ class AlarmOut(BaseModel):
     created_at: datetime
     notify_count: int
     contacts: list[AlarmContact]  # who to call, without the viewer
-    deliveries: list[AlarmDelivery]  # the first Telegram send to each member
+    deliveries: list[AlarmDelivery]  # the first alert to each member
 
 
 # --- Medicine stock (v2, S11) -------------------------------------------------------
@@ -320,7 +321,7 @@ class MessageLogItem(BaseModel):
     at: datetime
     kind: str  # out: reminder, follow_up, consent, ack; in: button, text, command
     text: str | None = None  # out: the message as the parent saw it. In: never stored.
-    status: str | None = None  # out: queued, sent, failed
+    status: str | None = None  # out: how far it got (outbox.reach)
     error: str | None = None  # out: why it failed
     intent: str | None = None  # in: what we understood (taken, not_yet, help, ...)
     intent_source: str | None = None  # in: button, safety_net, llm, llm_low_confidence, rule

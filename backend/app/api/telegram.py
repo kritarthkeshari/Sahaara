@@ -1,4 +1,8 @@
-"""Telegram: the webhook (production) and the Start links (dashboard)."""
+"""Telegram: the webhook (production) and the Start links (dashboard).
+
+While Telegram is switched off (MESSAGING_BACKEND=chat) every endpoint here answers 404
+and none of them is listed in the API docs.
+"""
 
 import hmac
 import uuid
@@ -17,7 +21,14 @@ from app.models import FamilyMember, User
 from app.services import linking, replies
 from app.services.messaging import get_gateway
 
-router = APIRouter(prefix="/api/v1", tags=["telegram"])
+
+def telegram_only() -> None:
+    if not get_settings().telegram_on:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+
+
+router = APIRouter(prefix="/api/v1", tags=["telegram"], dependencies=[Depends(telegram_only)],
+                   include_in_schema=get_settings().telegram_on)
 
 
 class TelegramLink(BaseModel):

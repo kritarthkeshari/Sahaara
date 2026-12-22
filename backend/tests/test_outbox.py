@@ -2,9 +2,11 @@
 
 from datetime import UTC, datetime
 
+import pytest
+
 from app.models import ConsentStatus, MessageKind, MessageStatus, OutboundMessage
 from app.services import outbox
-from app.services.messaging import DryRunGateway, GatewayError
+from app.services.messaging import ChatboxGateway, DryRunGateway, GatewayError
 from tests.factories import OWNER_CHAT, PARENT_CHAT, make_world
 
 NOW = datetime(2026, 12, 17, 3, 0, tzinfo=UTC)
@@ -68,3 +70,42 @@ def test_permanent_errors_fail_at_once(db_session):
     assert outbox.send_queued(db_session, PermanentFailure(), NOW)["failed"] == 1
     assert message.attempts == 1
     assert "blocked" in message.last_error
+
+
+# --- With Telegram switched off (the app's chatbox) ---------------------------------------
+
+def test_the_chatbox_reaches_people_without_telegram_but_still_needs_consent(db_session,
+                                                                             chat_mode):
+    w = make_world(db_session, consent=ConsentStatus.pending, linked=False)
+    alert = queue(db_session, member_id=w.owner.id, kind=MessageKind.alert)
+    reminder = queue(db_session, parent_id=w.parent.id, kind=MessageKind.reminder)
+
+    assert outbox.send_queued(db_session, ChatboxGateway(), NOW) == {"sent": 1, "retry": 0,
+                                                                     "failed": 1}
+    assert alert.status == MessageStatus.sent
+    assert reminder.last_error == "parent has not given consent"
+
+
+@pytest.mark.parametrize("status, on_telegram, in_the_chat", [
+    (MessageStatus.queued, "queued", "queued"),
+    (MessageStatus.sent, "sent", "waiting"),  # it can't push to a phone, so it isn't "sent"
+    (MessageStatus.delivered, "opened", "opened"),
+    (MessageStatus.failed, "failed", "failed"),
+])
+def test_how_far_a_message_got(status, on_telegram, in_the_chat, request):
+    message = OutboundMessage(status=status)
+
+    assert outbox.reach(message) == on_telegram
+    request.getfixturevalue("chat_mode")
+    assert outbox.reach(message) == in_the_chat
+
+
+def test_old_telegram_errors_are_hidden_while_its_off(request):
+    old = OutboundMessage(last_error="GatewayError: telegram 403: Forbidden")
+    other = OutboundMessage(last_error="parent has not given consent")
+    assert outbox.why_failed(old) == "GatewayError: telegram 403: Forbidden"
+
+    request.getfixturevalue("chat_mode")
+    assert outbox.why_failed(old) is None
+    assert outbox.why_failed(other) == "parent has not given consent"
+    assert outbox.why_failed(OutboundMessage()) is None

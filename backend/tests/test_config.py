@@ -29,6 +29,16 @@ def test_defaults_when_optional_values_are_missing(monkeypatch):
     assert settings.log_level == "INFO"
 
 
+@pytest.mark.parametrize("backend, on", [(None, False), ("chat", False), ("telegram", True),
+                                         ("dry_run", True)])
+def test_telegram_is_off_unless_it_is_switched_on(monkeypatch, backend, on):
+    monkeypatch.delenv("MESSAGING_BACKEND", raising=False)
+    if backend:
+        monkeypatch.setenv("MESSAGING_BACKEND", backend)
+
+    assert Settings(_env_file=None).telegram_on is on
+
+
 def test_database_url_is_required(monkeypatch):
     # Failing loudly at start-up beats running against no database.
     monkeypatch.delenv("DATABASE_URL", raising=False)

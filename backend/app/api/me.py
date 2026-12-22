@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.api.access import require_parent
 from app.auth import get_current_user
+from app.config import get_settings
 from app.db import get_db
 from app.models import (
     Alert,
@@ -32,6 +33,7 @@ from app.schemas import (
 )
 from app.services import accounts, sos
 from app.services.messaging import get_gateway
+from app.services.outbox import reach, why_failed
 
 router = APIRouter(prefix="/api/v1", tags=["me"])
 
@@ -41,7 +43,8 @@ def who_am_i(user: User = Depends(get_current_user), db: Session = Depends(get_d
     """Links any invites waiting for this phone, then lists every role this login has."""
     accounts.claim_invites(db, user)
     roles = [RoleOut(**vars(role)) for role in accounts.roles_for(db, user)]
-    return MeOut(user_id=user.id, phone=user.phone, roles=roles)
+    return MeOut(user_id=user.id, phone=user.phone, roles=roles,
+                 telegram=get_settings().telegram_on)
 
 
 @router.get("/me/alarms")
@@ -68,14 +71,12 @@ def alarm_out(db: Session, user: User, alert: Alert) -> AlarmOut:
     contacts = [AlarmContact(name=parent.name, role="parent", phone=parent.phone)]
     contacts += [AlarmContact(name=m.name, role=m.role.value, phone=m.phone)
                  for m in members if m.user_id != user.id]
-    names = {m.id: m.name for m in members}
-    first_sends = db.scalars(select(OutboundMessage)
-                             .where(OutboundMessage.alert_id == alert.id,
-                                    OutboundMessage.template == "sos_alert")
-                             .order_by(OutboundMessage.created_at)).all()
-    deliveries = [AlarmDelivery(member_name=names.get(m.member_id, "?"), status=m.status.value,
-                                error=m.last_error)
-                  for m in first_sends]
+    first_send = {m.member_id: m for m in db.scalars(
+        select(OutboundMessage).where(OutboundMessage.alert_id == alert.id,
+                                      OutboundMessage.template == "sos_alert"))}
+    deliveries = [AlarmDelivery(member_name=m.name, status=reach(first_send[m.id]),
+                                error=why_failed(first_send[m.id]))
+                  for m in members if m.id in first_send]
     return AlarmOut(id=alert.id, family_id=alert.family_id, parent_id=parent.id,
                     parent_name=parent.name, text=alert.details.get("text", ""),
                     source=alert.details.get("source", "telegram"),

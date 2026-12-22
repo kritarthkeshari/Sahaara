@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models import Family, FamilyMember, MemberRole, Parent, User
 
 ROLE_NAMES = {MemberRole.owner: "earner", MemberRole.caregiver: "caregiver"}
@@ -60,17 +61,23 @@ def roles_for(db: Session, user: User) -> list[Role]:
     return sorted(roles, key=lambda r: order[r.role])
 
 
+def can_reach(person: Parent | FamilyMember) -> bool:
+    """Is there somewhere to put this person's messages? In the app's chatbox, always.
+    On Telegram, only once they have connected it."""
+    return not get_settings().telegram_on or person.telegram_chat_id is not None
+
+
 def family_members(db: Session, family_id: uuid.UUID, owners_only: bool = False,
-                   linked_only: bool = False) -> list[FamilyMember]:
+                   reachable_only: bool = False) -> list[FamilyMember]:
     """The family's members, owner(s) first (they're messaged first when time matters).
 
-    `linked_only`: only those who connected Telegram (for repeats and notices,
-    so a member who never connected doesn't pile up failed sends).
+    `reachable_only`: for repeats and notices, so a member who never connected
+    Telegram doesn't pile up failed sends.
     """
     query = select(FamilyMember).where(FamilyMember.family_id == family_id)
     if owners_only:
         query = query.where(FamilyMember.role == MemberRole.owner)
-    if linked_only:
-        query = query.where(FamilyMember.telegram_chat_id.is_not(None))
     members = list(db.scalars(query.order_by(FamilyMember.created_at)))
+    if reachable_only:
+        members = [m for m in members if can_reach(m)]
     return sorted(members, key=lambda m: m.role != MemberRole.owner)

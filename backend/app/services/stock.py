@@ -127,7 +127,7 @@ def check_low_stock(db: Session, medicine: Medicine, now: datetime) -> Alert | N
     params = {"parent_name": parent.name, "medicine": label(medicine), "days_left": days,
               "units_left": f"{units:g}"}
     # Queued, not sent at once: it isn't urgent, and the worker sends it within a minute.
-    for member in family_members(db, parent.family_id, linked_only=True):
+    for member in family_members(db, parent.family_id, reachable_only=True):
         db.add(OutboundMessage(member_id=member.id, kind=MessageKind.alert,
                                template="low_stock_alert", params=params, alert_id=alert.id))
     return alert

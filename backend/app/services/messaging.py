@@ -3,11 +3,12 @@
 The reminder rules only call `send_template(...)`. Which gateway does the
 sending is a setting (`MESSAGING_BACKEND`):
 
+- "chat": the app's own chatbox. Nothing is sent anywhere: the message is a row
+  in the outbox and the chat page shows it from there (services/chatbox.py).
 - "telegram": the Telegram Bot API. Auth is the bot token (from .env / the
   host's secret variables). Rate limits (429) and server errors are retried
   with backoff; other errors (e.g. the user blocked the bot) are permanent.
-- "dry_run": records the send and returns a fake id. Nobody is contacted.
-  Used in tests and when no bot token is set.
+- "dry_run": the Telegram path with a fake send. Nobody is contacted. Used in tests.
 
 A gateway raises `GatewayError` when a send fails; `permanent=True` tells the
 outbox not to try again.
@@ -64,6 +65,20 @@ class DryRunGateway:
         # No chat id, text or params in the log: they're personal and health data.
         logger.info("dry-run send: template=%s id=%s", template, message_id)
         return message_id
+
+    def answer_callback(self, callback_id: str) -> None:
+        return None
+
+
+class ChatboxGateway:
+    """The app's own chatbox: the page reads the message from the outbox, so there's nothing
+    to send. Rendering it once here makes a broken message fail now, where it's counted,
+    instead of on someone's screen."""
+
+    def send_template(self, to: str, template: str, language: str, params: dict,
+                      ref: str | None = None) -> str:
+        render(template, language, params, ref)
+        return f"chatbox-{uuid.uuid4().hex}"
 
     def answer_callback(self, callback_id: str) -> None:
         return None
@@ -139,6 +154,8 @@ _telegram_gateways: dict[str, TelegramGateway] = {}
 
 def get_gateway() -> MessagingGateway:
     settings = get_settings()
+    if settings.messaging_backend == "chat":
+        return ChatboxGateway()
     if settings.messaging_backend == "dry_run":
         return DryRunGateway()
     if settings.messaging_backend == "telegram":

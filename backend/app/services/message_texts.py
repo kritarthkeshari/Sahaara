@@ -1,8 +1,9 @@
 """The words of every message, in one place (Hindi for the parent, English option).
 
 `render(template, language, params, ref)` returns the text and the buttons.
-A button is (label, callback_data). Telegram sends the callback_data back when
-the button is tapped, so it says what was tapped and which message it was on:
+A button is (label, callback_data). The app's chat and Telegram both send the
+callback_data back when the button is tapped, so it says what was tapped and
+which message it was on:
 
     "t:<message id>"  taken          "n:<message id>"  not yet
     "c:y" / "c:n"     consent yes / no
@@ -51,8 +52,9 @@ TEXTS: dict[str, dict[str, str]] = {
                               "Type STOP to turn them off."},
     "ack_consent_no": {"hi": "ठीक है, कोई संदेश नहीं भेजा जाएगा।",
                        "en": "Okay, no messages will be sent."},
-    "ack_stop": {"hi": "संदेश बंद कर दिए गए हैं। फिर से चालू करने के लिए परिवार से नया लिंक लें।",
-                 "en": "Messages are turned off. Ask your family for a new link to restart."},
+    # "Yes" works in both places: a button on the parent's screen, typed on Telegram.
+    "ack_stop": {"hi": "संदेश बंद कर दिए गए हैं। फिर से चालू करने के लिए हाँ कहें।",
+                 "en": "Messages are turned off. Say YES to turn them on again."},
     # To the family (English: the earner reads the dashboard in English).
     "member_linked": {"en": "Connected. CareBridge alerts for your family will come here."},
     "missed_dose_alert": {"en": "Missed dose: {parent_name} did not confirm the {time} dose "
@@ -85,8 +87,10 @@ BUTTONS["sos_repeat"] = BUTTONS["sos_alert"]
 RESOLUTION_TEXT = {"on_it": "they're on it", "false_alarm": "it was a false alarm"}
 
 
-def render(template: str, language: str, params: dict, ref: str | None = None
-           ) -> tuple[str, list[Button]]:
+def render(template: str, language: str, params: dict, ref: str | None = None,
+           strict: bool = True) -> tuple[str, list[Button]]:
+    """The words and buttons of a message. A detail missing from `params` is an error, or,
+    with strict=False, the line that needs it is left out."""
     texts = TEXTS[template]
     lang = language if language in texts else next(iter(texts))
     values = dict(params)
@@ -95,7 +99,24 @@ def render(template: str, language: str, params: dict, ref: str | None = None
         # Reminders list one medicine per line; alerts fit them on one line.
         values["medicines"] = ("\n".join(f"• {m}" for m in meds) if template.startswith("dose_")
                                else ", ".join(meds))
-    text = texts[lang].format(**values)
+    lines = []
+    for line in texts[lang].split("\n"):
+        try:
+            lines.append(line.format(**values))
+        except KeyError:
+            if strict:
+                raise
     buttons = [(label, data.format(ref=ref))
                for label, data in BUTTONS.get(template, {}).get(lang, [])]
-    return text, buttons
+    return "\n".join(lines), buttons
+
+
+def render_stored(template: str, language: str, params: dict, ref: str | None = None
+                  ) -> tuple[str, list[Button]]:
+    """`render` for a message read back from the database. The text may have gained a detail
+    since it was stored, so what can't be filled is left out. If nothing is left, or the
+    template is gone, its name is shown: an old message never breaks the page."""
+    if template not in TEXTS:
+        return f"({template})", []
+    text, buttons = render(template, language, params, ref, strict=False)
+    return text or f"({template})", buttons

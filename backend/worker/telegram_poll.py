@@ -2,6 +2,8 @@
 
     docker compose --profile telegram up bot
 
+It doesn't start while Telegram is switched off (MESSAGING_BACKEND=chat).
+
 In production Telegram calls the webhook instead (POST /api/v1/webhooks/telegram);
 both hand each update to the same `replies.handle_update`. Telegram refuses
 polling while a webhook is set, so use one or the other.
@@ -36,6 +38,8 @@ def poll_once(gateway: TelegramGateway, offset: int | None) -> int | None:
 def main() -> None:
     settings = get_settings()
     setup_logging(settings.log_level)
+    if not settings.telegram_on:
+        raise SystemExit("Telegram is switched off (MESSAGING_BACKEND=chat in .env)")
     if not settings.telegram_bot_token:
         raise SystemExit("TELEGRAM_BOT_TOKEN is not set (see .env.example)")
     gateway = TelegramGateway(settings.telegram_bot_token)

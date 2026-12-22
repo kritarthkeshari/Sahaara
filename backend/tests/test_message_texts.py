@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.services.message_texts import BUTTONS, TEXTS, render
+from app.services.message_texts import BUTTONS, TEXTS, render, render_stored
 
 
 def test_reminder_lists_medicines_one_per_line_with_buttons():
@@ -80,3 +80,28 @@ def test_the_parents_help_reply_is_fixed_text_that_says_to_call_112():
     english, _ = render("ack_help", "en", {})
 
     assert "112" in hindi and "112" in english
+
+
+def test_a_stored_message_from_an_old_template_still_shows_something():
+    assert render_stored("retired_template", "hi", {}) == ("(retired_template)", [])
+    assert render_stored("missed_dose_alert", "en", {})[0] == "(missed_dose_alert)"  # no details
+    assert render_stored("ack_taken", "en", {}) == render("ack_taken", "en", {})
+
+
+def test_a_stored_message_leaves_out_only_the_line_it_has_no_detail_for():
+    # The first SOS alerts were stored before their text had a phone number.
+    params = {"parent_name": "Sunita", "text": "chakkar aa raha hai"}
+
+    text, buttons = render_stored("sos_alert", "en", params, ref="m1")
+
+    assert text == ("🚨 SOS from Sunita: they asked for help.\n"
+                    'Their message: "chakkar aa raha hai"')
+    assert buttons == [("I've seen it ✅", "a:m1"), ("False alarm", "f:m1")]
+    with pytest.raises(KeyError):  # a new message must have every detail
+        render("sos_alert", "en", params, ref="m1")
+
+
+def test_no_message_names_telegram():
+    # The same words are used in the app's chat, where Telegram is hidden.
+    words = [text for by_language in TEXTS.values() for text in by_language.values()]
+    assert [text for text in words if "telegram" in text.lower()] == []

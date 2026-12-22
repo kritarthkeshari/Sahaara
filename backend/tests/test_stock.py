@@ -120,6 +120,16 @@ def test_low_stock_alert_is_raised_once_and_a_refill_closes_it(db_session):
     assert alert.status == AlertStatus.acknowledged and alert.resolution == "refilled"
 
 
+def test_low_stock_reaches_the_whole_family_in_the_apps_chat(db_session, chat_mode):
+    w = make_world(db_session, linked=False)  # nobody has Telegram
+    medicine = twice_daily(db_session, w)
+
+    stock.record_count(db_session, medicine, Decimal(4), w.user, NOW)  # 2 days: low
+
+    assert {m.member_id for m in db_session.query(OutboundMessage)
+            .filter_by(template="low_stock_alert")} == {w.owner.id, w.caregiver.id}
+
+
 def test_a_small_refill_does_not_close_the_low_stock_alert(db_session):
     w = make_world(db_session)
     medicine = twice_daily(db_session, w)

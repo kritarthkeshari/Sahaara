@@ -97,6 +97,19 @@ def test_strangers_get_404(client, db_session):
     assert response.status_code == 404
 
 
+def test_every_telegram_endpoint_is_gone_while_its_switched_off(client, db_session, chat_mode):
+    w = make_world(db_session)
+
+    webhook = client.post("/api/v1/webhooks/telegram", json=SOS,
+                          headers={"X-Telegram-Bot-Api-Secret-Token": SECRET})
+    links = [client.get(path, headers=OWNER)
+             for path in (f"/api/v1/parents/{w.parent.id}/telegram-link",
+                          f"/api/v1/families/{w.family.id}/telegram-link")]
+
+    assert [r.status_code for r in (webhook, *links)] == [404, 404, 404]
+    assert db_session.query(InboundMessage).count() == 0
+
+
 def test_missing_bot_username_is_503(client, db_session, monkeypatch):
     monkeypatch.setattr(get_settings(), "telegram_bot_username", "")
     w = make_world(db_session, linked=False)

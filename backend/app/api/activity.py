@@ -33,16 +33,10 @@ from app.models import (
     User,
 )
 from app.schemas import MessageLogItem, OpsMetrics
-from app.services.message_texts import render
+from app.services.message_texts import render_stored
+from app.services.outbox import reach, why_failed
 
 router = APIRouter(prefix="/api/v1", tags=["activity"])
-
-
-def message_text(template: str, language: str, params: dict) -> str:
-    try:
-        return render(template, language, params)[0]
-    except (KeyError, IndexError, ValueError):
-        return f"({template})"  # an old template name or missing params: still show something
 
 
 @router.get("/parents/{parent_id}/messages")
@@ -61,8 +55,8 @@ def parent_messages(parent_id: uuid.UUID, limit: int = 50,
     # reply always sorts after the message it answers. `at` shows the send time.
     rows = [(m.created_at, MessageLogItem(
                 direction="out", at=m.sent_at or m.created_at, kind=m.kind.value,
-                text=message_text(m.template, parent.language, m.params),
-                status=m.status.value, error=m.last_error))
+                text=render_stored(m.template, parent.language, m.params)[0],
+                status=reach(m), error=why_failed(m)))
             for m in sent]
     rows += [(m.created_at, MessageLogItem(direction="in", at=m.created_at, kind=m.kind.value,
                                            intent=m.intent, intent_source=m.intent_source))

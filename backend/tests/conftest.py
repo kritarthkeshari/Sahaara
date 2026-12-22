@@ -109,6 +109,14 @@ def client(db_session, tmp_path, monkeypatch):
     return TestClient(app)
 
 
+@pytest.fixture
+def chat_mode(monkeypatch):
+    """Telegram switched off, as the app runs now: messages go to its own chatbox (S19)."""
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "messaging_backend", "chat")
+
+
 def as_user(phone: str) -> dict:
     """Headers for the local-development login stand-in (see app/auth.py)."""
     return {"X-Dev-User": phone}

@@ -18,6 +18,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models import (
     Alert,
     ConsentStatus,
@@ -27,6 +28,7 @@ from app.models import (
     OutboundMessage,
     Parent,
 )
+from app.services.accounts import can_reach
 from app.services.messaging import GatewayError, MessagingGateway
 
 logger = logging.getLogger(__name__)
@@ -34,21 +36,49 @@ logger = logging.getLogger(__name__)
 MAX_SEND_ATTEMPTS = 3
 SEND_BATCH = 100
 NEEDS_CONSENT = {MessageKind.reminder, MessageKind.follow_up}
+CHATBOX = "chatbox"  # the "address" of every message while Telegram is off
 
 
 def recipient(db: Session, message: OutboundMessage) -> tuple[str | None, str, str | None]:
-    """(chat id, language, reason it can't be sent or None)."""
+    """(where it goes, language, reason it can't be sent or None).
+
+    With Telegram that's the person's chat id. The app's chatbox needs no address.
+    """
     if message.parent_id is not None:
-        parent = db.get(Parent, message.parent_id)
-        if message.kind in NEEDS_CONSENT and parent.consent_status != ConsentStatus.granted:
-            return None, parent.language, "parent has not given consent"
-        chat = parent.telegram_chat_id
-        return (str(chat) if chat else None), parent.language, \
-            (None if chat else "parent has not connected Telegram")
-    member = db.get(FamilyMember, message.member_id)
-    chat = member.telegram_chat_id
-    return (str(chat) if chat else None), "en", \
-        (None if chat else "family member has not connected Telegram")
+        person = db.get(Parent, message.parent_id)
+        who, language = "parent", person.language
+        if message.kind in NEEDS_CONSENT and person.consent_status != ConsentStatus.granted:
+            return None, language, "parent has not given consent"
+    else:
+        person = db.get(FamilyMember, message.member_id)
+        who, language = "family member", "en"
+    if not can_reach(person):
+        return None, language, f"{who} has not connected Telegram"
+    if not get_settings().telegram_on:
+        return CHATBOX, language, None
+    return str(person.telegram_chat_id), language, None
+
+
+def reach(message: OutboundMessage) -> str:
+    """How far a message got, in words the dashboard can show honestly.
+
+    On Telegram, "sent" means it went to the person's phone. The chatbox can't push to a
+    phone: the message waits there until they open the app, so "sent" would promise too
+    much. There it is "waiting", then "opened" (services/chatbox.py marks it).
+    """
+    if message.status == MessageStatus.delivered:
+        return "opened"
+    if message.status == MessageStatus.sent and not get_settings().telegram_on:
+        return "waiting"
+    return message.status.value  # queued, sent or failed
+
+
+def why_failed(message: OutboundMessage) -> str | None:
+    """The reason a send failed. Old Telegram reasons mean nothing while it's switched off."""
+    if message.last_error and "telegram" in message.last_error.lower() \
+            and not get_settings().telegram_on:
+        return None
+    return message.last_error
 
 
 def send_one(db: Session, gateway: MessagingGateway, message: OutboundMessage,

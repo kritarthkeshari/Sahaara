@@ -8,7 +8,13 @@ import httpx2
 import pytest
 
 from app.config import get_settings
-from app.services.messaging import DryRunGateway, GatewayError, TelegramGateway, get_gateway
+from app.services.messaging import (
+    ChatboxGateway,
+    DryRunGateway,
+    GatewayError,
+    TelegramGateway,
+    get_gateway,
+)
 
 TOKEN = "123456789:" + "A" * 35  # made-up, token-shaped
 
@@ -145,6 +151,18 @@ def test_failed_callback_answer_is_only_logged(caplog):
     assert "answerCallbackQuery failed" in caplog.text
 
 
+# --- The app's own chatbox ------------------------------------------------------------
+
+def test_the_chatbox_sends_nothing_but_refuses_a_broken_message():
+    gateway = ChatboxGateway()
+
+    ids = {gateway.send_template("chatbox", "ack_taken", "hi", {}) for _ in range(2)}
+
+    assert len(ids) == 2 and all(i.startswith("chatbox-") for i in ids)
+    with pytest.raises(KeyError):  # counted as a failed send, not a blank line in the chat
+        gateway.send_template("chatbox", "dose_reminder", "hi", {})
+
+
 # --- Choosing a gateway ---------------------------------------------------------------
 
 def test_gateway_comes_from_settings(monkeypatch):
@@ -158,6 +176,9 @@ def test_gateway_comes_from_settings(monkeypatch):
     monkeypatch.setattr(settings, "telegram_bot_token", TOKEN)
     assert isinstance(get_gateway(), TelegramGateway)
     assert get_gateway() is get_gateway()  # reused, not rebuilt every tick
+
+    monkeypatch.setattr(settings, "messaging_backend", "chat")
+    assert isinstance(get_gateway(), ChatboxGateway)
 
     monkeypatch.setattr(settings, "messaging_backend", "carrier_pigeon")
     with pytest.raises(ValueError):

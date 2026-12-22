@@ -1,5 +1,7 @@
 """The local long-polling runner (worker/telegram_poll.py)."""
 
+import pytest
+
 from worker import telegram_poll
 
 
@@ -38,3 +40,8 @@ def test_a_failing_update_does_not_stop_the_rest(db_session, monkeypatch, caplog
 
 def test_no_updates_keeps_the_offset(db_session):
     assert telegram_poll.poll_once(FakeGateway([]), offset=7) == 7
+
+
+def test_the_bot_does_not_start_while_telegram_is_switched_off(chat_mode):
+    with pytest.raises(SystemExit, match="switched off"):
+        telegram_poll.main()
