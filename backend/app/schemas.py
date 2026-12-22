@@ -560,3 +560,58 @@ class HistoryOut(BaseModel):
     profile: HealthProfileBody
     entries: list[HistoryEntryOut]
     medicines: list[HistoryMedicineOut]
+
+
+# --- Home remedies (S18) ----------------------------------------------------------
+
+class SourceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    url: str
+
+
+class RemedyOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str
+    icon: str
+    title: str
+    how: str
+    why: str
+    sources: list[SourceOut]
+
+
+class RemedyNoteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    because: str  # as it stands in the records: "Glimepiride", "High blood pressure"
+    reason: str
+    source: SourceOut | None
+
+
+class RemedySuggestionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    remedy: RemedyOut
+    helps: list[str]  # the parent's diagnoses it's for
+    status: Literal["good", "weak", "ask", "avoid"]
+    notes: list[RemedyNoteOut]
+
+
+class SeeDoctorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    condition: str
+    when: str
+    source: SourceOut
+
+
+class HomeRemediesOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    suggestions: list[RemedySuggestionOut]
+    see_doctor: list[SeeDoctorOut]
+    no_remedies_for: list[str]  # diagnoses the list has nothing for
+    medicines_without_rules: list[str]  # medicines the check doesn't know
+    pages_read_on: date

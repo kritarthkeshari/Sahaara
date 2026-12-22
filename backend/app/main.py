@@ -18,6 +18,7 @@ from app.api import (
     lab_reports,
     me,
     prescriptions,
+    remedies,
     reminders,
     stock,
     telegram,
@@ -40,6 +41,7 @@ app.include_router(stock.router)
 app.include_router(chat.router)
 app.include_router(lab_reports.router)
 app.include_router(history.router)
+app.include_router(remedies.router)
 
 
 @app.get("/api/v1/health")
