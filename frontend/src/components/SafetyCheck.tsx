@@ -1,6 +1,8 @@
+import { ShieldCheck, TriangleAlert } from "lucide-react";
 import type { PrescriptionCheck } from "../types";
+import { Card, Notice } from "../ui";
 
-// The safety check on the review screen (SCOPE S17): recorded allergies, and
+// The safety check on the review page (SCOPE S17): recorded allergies, and
 // each medicine the parent takes now next to the new prescription. The API
 // works it out with plain rules; the earner decides what to stop.
 
@@ -17,6 +19,12 @@ export function stopIds(check: PrescriptionCheck, choices: Record<string, boolea
   return check.current.filter((c) => choices[c.id] ?? stopsByDefault(c)).map((c) => c.id);
 }
 
+function explain(c: Current): string {
+  if (c.status === "same") return "Also on the new prescription, unchanged.";
+  if (c.status === "changed") return `Changed on the new prescription: ${c.changes.join("; ")}.`;
+  return "Not on the new prescription. Did the doctor stop it? Ask if you aren't sure.";
+}
+
 type Props = {
   check: PrescriptionCheck;
   choices: Record<string, boolean>; // the earner's own ticks, by medicine id
@@ -26,61 +34,57 @@ type Props = {
 };
 
 export default function SafetyCheck({ check, choices, onChoose, confirmed, onConfirm }: Props) {
-  const text = (c: Current) => {
-    if (c.status === "same") return "Also on the new prescription, unchanged.";
-    if (c.status === "changed") return `Changed on the new prescription: ${c.changes.join("; ")}.`;
-    return "Not on the new prescription. Did the doctor stop it? Ask if you aren't sure.";
-  };
-
   return (
-    <div className="card safety-check">
-      <h3>Safety check</h3>
-
-      <div className={`allergy-box${check.warnings.length ? " has" : ""}`}>
-        {check.warnings.length > 0 ? (
-          <div role="alert">
-            <b>⚠️ Recorded allergy</b>
-            {check.warnings.map((w) => <p key={w.medicine + w.allergy}>{w.reason}.</p>)}
-            <label>
-              <input type="checkbox" checked={confirmed} onChange={(e) => onConfirm(e.target.checked)} />{" "}
-              I checked this with the doctor
-            </label>
-          </div>
-        ) : (
+    <Card title="Safety check" hint="Recorded allergies, and what your parent takes now." icon={ShieldCheck}>
+      {check.warnings.length > 0 ? (
+        <Notice tone="bad" role="alert">
+          <b>Recorded allergy</b>
+          {check.warnings.map((w) => <p key={w.medicine + w.allergy}>{w.reason}.</p>)}
+          <label className="check">
+            <input type="checkbox" checked={confirmed} onChange={(e) => onConfirm(e.target.checked)} />
+            I checked this with the doctor
+          </label>
+        </Notice>
+      ) : (
+        <Notice>
           <b>{check.allergies.length
             ? `No match found with the recorded allergies (${check.allergies.join(", ")}).`
             : "No allergies are recorded, so none could be checked."}</b>
-        )}
-        <p className="small">
-          This check knows only a few drug families and brand names, and doesn&apos;t compare related
-          families. No match doesn&apos;t mean a medicine is safe: tell the doctor about every allergy.
-        </p>
-      </div>
+        </Notice>
+      )}
+      <p className="muted small">
+        This check knows only a few drug families and brand names, and doesn&apos;t compare related
+        families. No match doesn&apos;t mean a medicine is safe: tell the doctor about every allergy.
+      </p>
 
       {check.current.length > 0 && (
         <>
-          <h4>Taking now</h4>
+          <h3>Taking now</h3>
           <p className="muted small">Tick the medicines to stop. Their reminders end when you approve.</p>
-          <ul className="condition-list">
+          <ul className="rows">
             {check.current.map((c) => {
-              const name = `${c.name} ${c.strength ?? ""}`.trim();
               const stop = choices[c.id] ?? stopsByDefault(c);
               return (
-                <li key={c.id}>
-                  <label>
-                    <input type="checkbox" checked={stop} onChange={(e) => onChoose(c.id, e.target.checked)} />{" "}
-                    <b>Stop the old {name}</b>
-                  </label>
-                  <p className="small muted">{text(c)}</p>
-                  {c.status !== "missing" && !stop && (
-                    <p className="small warn-text">Both will send reminders, so a dose could be taken twice.</p>
-                  )}
+                <li key={c.id} className="row">
+                  <div>
+                    <label className="check">
+                      <input type="checkbox" checked={stop} onChange={(e) => onChoose(c.id, e.target.checked)} />
+                      Stop the old {`${c.name} ${c.strength ?? ""}`.trim()}
+                    </label>
+                    <p className="muted small">{explain(c)}</p>
+                    {c.status !== "missing" && !stop && (
+                      <p className="warn-text small">
+                        <TriangleAlert aria-hidden="true" />
+                        Both will send reminders, so a dose could be taken twice.
+                      </p>
+                    )}
+                  </div>
                 </li>
               );
             })}
           </ul>
         </>
       )}
-    </div>
+    </Card>
   );
 }

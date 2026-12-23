@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { TelegramOn } from "../telegram";
 import { fakeFetch } from "../test/fakeFetch";
@@ -36,7 +36,7 @@ test("shows the Start link and copies it", async () => {
 
   expect(await screen.findByText(URL_)).toBeTruthy();
   fireEvent.click(screen.getByText("Copy link"));
-  await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(URL_));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith(URL_));
   expect(await screen.findByText("Copied")).toBeTruthy();
 });
 

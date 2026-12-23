@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import { TelegramOn } from "../telegram";
 import type { TelegramLink } from "../types";
+import { Badge, Button, ErrorNote } from "../ui";
 
 // Shows whether someone has connected Telegram, and if not, their Start link.
 // The parent's link is sent to them (any way you like); opening it and tapping
@@ -22,10 +23,10 @@ export default function TelegramConnect({ path, who, instructions }: Props) {
   }, [path, telegramOn]);
 
   if (!telegramOn) return null;
-  if (error) return <p role="alert">Telegram: {error}</p>;
+  if (error) return <ErrorNote>Telegram: {error}</ErrorNote>;
   if (!link) return null;
   if (link.connected) {
-    return <p className="connect"><span className="badge ok">Telegram connected</span> {who}</p>;
+    return <p className="connect"><Badge tone="ok">Telegram connected</Badge> {who}</p>;
   }
 
   async function copy() {
@@ -34,10 +35,11 @@ export default function TelegramConnect({ path, who, instructions }: Props) {
   }
 
   return (
-    <p className="connect">
-      <span className="badge warn">Not connected</span> {who}: {instructions}{" "}
-      <a href={link.url} target="_blank" rel="noreferrer">{link.url}</a>{" "}
-      <button onClick={copy}>{copied ? "Copied" : "Copy link"}</button>
-    </p>
+    <div className="connect">
+      <Badge tone="warn">Not connected</Badge>
+      <span>{who}: {instructions}</span>
+      <a href={link.url} target="_blank" rel="noreferrer">{link.url}</a>
+      <Button size="sm" onClick={copy}>{copied ? "Copied" : "Copy link"}</Button>
+    </div>
   );
 }

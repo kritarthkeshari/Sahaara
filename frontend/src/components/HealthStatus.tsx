@@ -15,10 +15,10 @@ export default function HealthStatus() {
       .catch(() => setError("Can't reach the API"));
   }, []);
 
-  if (error) return <p>{error}</p>;
-  if (!health) return <p>Checking…</p>;
+  if (error) return <p className="health down">{error}</p>;
+  if (!health) return <p className="health">Checking…</p>;
   return (
-    <p>
+    <p className={health.status === "ok" ? "health up" : "health down"}>
       API: {health.status} · Database: {health.database ? "up" : "down"}
     </p>
   );

@@ -54,9 +54,9 @@ test("the earner invites a caregiver by phone", async () => {
   render(<CaregiversPanel familyId="f1" isOwner />);
   await screen.findByText("Rahul");
 
-  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Asha" } });
-  fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "+919800000003" } });
-  fireEvent.click(screen.getByText("Add caregiver"));
+  fireEvent.change(screen.getByLabelText("Caregiver's name"), { target: { value: "Asha" } });
+  fireEvent.change(screen.getByLabelText("Caregiver's phone number"), { target: { value: "+919800000003" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add caregiver" }));
 
   expect(await screen.findByText("Asha")).toBeTruthy();
   const post = calls.find((c) => c.method === "POST")!;
@@ -73,9 +73,9 @@ test("a phone already in the family is refused with the API's reason", async () 
   render(<CaregiversPanel familyId="f1" isOwner />);
   await screen.findByText("Rahul");
 
-  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rahul again" } });
-  fireEvent.change(screen.getByLabelText("Phone number"), { target: { value: "+919800000001" } });
-  fireEvent.click(screen.getByText("Add caregiver"));
+  fireEvent.change(screen.getByLabelText("Caregiver's name"), { target: { value: "Rahul again" } });
+  fireEvent.change(screen.getByLabelText("Caregiver's phone number"), { target: { value: "+919800000001" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add caregiver" }));
 
   expect(await screen.findByText("This phone number is already in the family")).toBeTruthy();
 });
