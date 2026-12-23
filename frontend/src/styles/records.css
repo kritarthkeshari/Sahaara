@@ -1,0 +1,95 @@
+/* One parent's records. */
+.record-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-3) var(--gap-4); }
+.record-head > div { display: grid; gap: var(--gap-1); flex: 1 1 200px; min-width: 0; }
+
+/* --- Today: a board with a dashed column for each time of day --- */
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-4); }
+.column { display: grid; align-content: start; gap: var(--gap-3); padding: var(--gap-3); background: var(--page); border: 1.5px dashed var(--line-strong); border-radius: 18px; }
+.column h3, .column-title { display: flex; align-items: center; gap: var(--gap-2); padding: var(--gap-1); font: 500 var(--text) / 1.4 var(--heading); }
+.column h3 svg, .column-title svg { color: var(--accent); }
+.column h3 span { color: var(--muted); font-weight: 400; }
+.column ul { display: grid; gap: var(--gap-2); }
+.column > p { padding: 0 var(--gap-1) var(--gap-1); }
+.dose-card { display: grid; justify-items: start; gap: 6px; padding: var(--gap-3) 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-sm); }
+.dose-card time, .dose-card small { color: var(--muted); font-size: var(--text-sm); }
+.dose-card .btn { width: 100%; margin-top: var(--gap-1); }
+
+/* --- Checking what the AI read: the photo beside the fields --- */
+.review { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: var(--gap-5); align-items: start; }
+.review-photo { position: sticky; top: var(--gap-4); overflow: hidden; background: var(--page); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.review-photo.skeleton { height: 380px; }
+.review-photo img { width: 100%; max-height: 72vh; object-fit: contain; }
+.review-photo figcaption { padding: var(--gap-2) var(--gap-4) var(--gap-3); font-size: var(--text-sm); color: var(--muted); text-align: center; }
+.review-rows { display: grid; gap: var(--gap-3); }
+.review-row { display: grid; gap: var(--gap-3); padding: var(--gap-4); background: var(--page); border: 1px solid var(--line); border-radius: var(--r); }
+.review-row[data-flagged="true"] { background: var(--warn-soft); border-color: var(--warn-line); }
+.review-row > header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2) var(--gap-3); min-height: 32px; }
+.review-row > header > .btn { margin-left: auto; }
+/* Two fields on a line. On a phone only the short ones: a lab value and its unit. */
+.review-row > .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 481px) { .review-row > .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.upload-choice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--gap-4); align-items: center; }
+
+/* --- Medical history --- */
+.allergies { display: grid; gap: var(--gap-2); padding: var(--gap-4); background: var(--page); border: 1px solid var(--line); border-radius: var(--r); }
+.allergies h3 { display: flex; align-items: center; gap: var(--gap-2); }
+.allergies.has { background: var(--bad-soft); border-color: var(--bad-line); }
+.allergies.has h3, .allergies.has > p { color: var(--bad); }
+.allergies > p svg { display: inline; vertical-align: -3px; margin-right: 6px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--gap-2); }
+.facts > div { padding: var(--gap-3) var(--gap-4); background: var(--page); border: 1px solid var(--line); border-radius: var(--r); }
+.facts dt { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--muted); }
+.facts dd { font-weight: 500; }
+.phone { display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); }
+.timeline { display: grid; }
+.timeline li { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: var(--gap-3); padding-bottom: var(--gap-4); }
+.timeline li:not(:last-child)::before { content: ""; position: absolute; top: 34px; bottom: 0; left: 16.5px; width: 1px; background: var(--line-strong); }
+.timeline-icon { display: grid; place-items: center; width: 34px; height: 34px; color: var(--accent); background: var(--accent-soft); border-radius: 50%; }
+.timeline-date, .timeline small { display: block; font-size: var(--text-sm); color: var(--muted); }
+.timeline li b { display: block; }
+
+/* --- Remedies and stock --- */
+.remedy { gap: var(--gap-2); }
+.remedy > b { font: 500 var(--text-md) / 1.35 var(--heading); }
+.remedy p { color: var(--ink-2); }
+.remedy-note { padding: var(--gap-2) var(--gap-3); background: var(--page); border-radius: var(--r-sm); font-size: var(--text-sm); }
+.remedy details { margin-top: auto; font-size: var(--text-sm); }
+.remedy details ul { display: grid; gap: var(--gap-1); margin-top: var(--gap-2); }
+.stock > header { min-height: 26px; }
+.stock-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-2); margin-top: auto; }
+.stock-form .field { grid-column: 1 / -1; }
+
+/* --- The doctor visit sheet, drawn like the paper it becomes --- */
+.doctor-sheet { display: grid; gap: var(--gap-3); max-width: 860px; margin-inline: auto; padding: 40px; background: #fff; border: 1px solid var(--line); border-radius: var(--gap-2); box-shadow: var(--shadow); }
+.doctor-sheet > * { min-width: 0; }
+.doctor-sheet > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-bottom: var(--gap-3); border-bottom: 2px solid var(--ink); }
+.doctor-sheet > header .logo-mark { grid-area: 1 / 2 / 3 / 3; width: 40px; height: 40px; }
+.doctor-sheet > header h2 { font-size: 25px; }
+.doctor-sheet > header p { grid-column: 1; }
+.doctor-sheet h3 { margin-top: var(--gap-2); }
+.doctor-sheet ul { padding-left: 18px; list-style: disc; }
+.write-line { height: 26px; border-bottom: 1px solid var(--line-strong); }
+
+/* On a tablet the facts go two by two, and an odd last one fills its line */
+@media (min-width: 481px) and (max-width: 1180px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 1080px) {
+  .review { grid-template-columns: minmax(0, 1fr); }
+  .review-photo { position: static; }
+  .review-photo img { max-height: 420px; }
+}
+@media (max-width: 640px) {
+  /* "Remove" stays beside the title; the note and the warning go under them */
+  .review-row > header > :is(.small, .badge) { order: 1; }
+  .review-row > header > .small { flex-basis: 100%; }
+}
+@media (max-width: 760px) {
+  .board, .upload-choice { grid-template-columns: minmax(0, 1fr); }
+  .record-head > .btn { width: 100%; }
+  .doctor-sheet { padding: var(--gap-5) var(--gap-4); }
+  /* Remedies swipe sideways, with the next one peeking in */
+  .remedy-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--gap-4)); padding: 2px var(--gap-4); }
+  .remedy-grid > * { flex: 0 0 82%; scroll-snap-align: center; }
+}

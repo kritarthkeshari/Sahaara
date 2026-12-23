@@ -1,0 +1,51 @@
+/* The theme in one place. Change --accent and its two shades, and the whole app follows. */
+:root {
+  color-scheme: light;
+
+  /* Surfaces, from back to front */
+  --page: #faf9f7;
+  --sunken: #f5f3ef;
+  --surface: #ffffff;
+  --line: #ebe9e5;
+  --line-strong: #d9d6cf;
+
+  /* Text */
+  --ink: #17181c;
+  --ink-2: #44464f;
+  --muted: #696b74;
+
+  /* The accent, and the dark of buttons and icon tiles */
+  --accent: #0f766e;
+  --accent-bright: #14b8a6;
+  --accent-soft: #e7f6f3;
+  --dark: #1c1d22;
+  --dark-top: #383a43;
+
+  /* States. Always shown with words or an icon too, never by colour alone. */
+  --ok: #166534;    --ok-soft: #e8f6ed;    --ok-line: #c3e6d0;
+  --warn: #92400e;  --warn-soft: #fef5e3;  --warn-line: #f3dcab;
+  --bad: #b42318;   --bad-soft: #fdeeec;   --bad-line: #f5cbc6;
+  --info: #1e4fbf;  --info-soft: #ecf2fe;  --info-line: #cbdafa;
+  --danger: #c4281b;
+
+  /* Chart series: the first three can be told apart by colour-blind readers. */
+  --taken: #0d9488;
+  --missed: #e5484d;
+  --not-sent: #8b7cf0;
+  --pending: #cfccc5;
+
+  /* One scale each for gaps, corners and text, so that everything lines up */
+  --gap-1: 4px;  --gap-2: 8px;  --gap-3: 12px; --gap-4: 16px;
+  --gap-5: 24px; --gap-6: 32px; --gap-7: 48px; --gap-8: 104px;
+  --r-sm: 10px;  --r: 14px;     --r-lg: 20px;  --r-xl: 32px;
+  --text-xs: 12px; --text-sm: 13.5px; --text: 15px;  --text-md: 17px;
+  --text-lg: 19px; --text-xl: 28px;   --text-2xl: 42px;
+  --control: 40px; /* the height of buttons and fields */
+
+  --shadow-sm: 0 1px 2px rgb(23 24 28 / 5%);
+  --shadow: 0 1px 2px rgb(23 24 28 / 4%), 0 12px 32px -16px rgb(23 24 28 / 14%);
+
+  /* Poppins also has the Hindi letters, which Inter doesn't. */
+  --heading: "Poppins", system-ui, sans-serif;
+  --body: "Inter Variable", "Poppins", system-ui, sans-serif;
+}

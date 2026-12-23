@@ -1,0 +1,59 @@
+/* The parent's own pages: the same parts with bigger text and bigger buttons. */
+.parent-app {
+  --text-xs: 15px; --text-sm: 16px; --text: 18px; --text-md: 20px; --text-lg: 21px; --text-xl: 32px; --control: 52px;
+  max-width: 1168px; margin-inline: auto; padding: var(--gap-4) var(--gap-5) var(--gap-7); font-size: var(--text);
+}
+.parent-app h1, .parent-app h2, .parent-app h3 { line-height: 1.4; letter-spacing: 0; }
+.parent-app > main { display: grid; gap: var(--gap-5); }
+.parent-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-3); min-height: 60px; margin-bottom: var(--gap-4); }
+.parent-bar > .logo { margin-right: auto; }
+.parent-bar .account { --control: 44px; display: flex; margin: 0; padding: 0; background: none; border: 0; }
+.parent-bar .account-who { display: none; }
+
+.parent-top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gap-4); padding: var(--gap-5);
+  background: var(--surface); border: 1px solid var(--line); border-top-color: #a9ded6; border-radius: var(--r-xl); box-shadow: 0 -18px 60px -34px rgb(20 184 166 / 55%), var(--shadow);
+}
+.help { display: grid; gap: var(--gap-3); }
+.help > .btn { min-height: 64px; padding-inline: var(--gap-6); font-size: 21px; font-weight: 600; border-radius: 16px; }
+.help > .btn svg { width: 26px; height: 26px; }
+.help .notice { max-width: 520px; }
+.help.counting { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: var(--gap-4); color: var(--bad); background: var(--bad-soft); border: 1px solid var(--bad-line); border-radius: var(--r-lg); }
+.help.counting b { display: block; font-size: 22px; }
+
+/* "हिंदी · English": long text always, and everything on a phone, has one line per language */
+.bilingual > i { font-style: normal; }
+.card-title p .bilingual > span { display: block; }
+.card-title p .bilingual > i { display: none; }
+
+.parent-menu { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-2); padding: var(--gap-2); background: var(--sunken); border-radius: var(--r-lg); }
+.parent-menu a { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: var(--gap-2); color: var(--ink-2); border: 1px solid transparent; border-radius: 14px; font-weight: 500; text-align: center; text-decoration: none; }
+.parent-menu a.active { color: var(--ink); background: var(--surface); border-color: var(--line); box-shadow: var(--shadow-sm); }
+.parent-menu a.active svg { color: var(--accent); }
+
+/* Two cards of the same height: "Stop reminders" stays at the bottom of the first one */
+.parent-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--gap-5); }
+.parent-columns > .card { display: flex; flex-direction: column; }
+.parent-columns > .card > .actions.last { margin-top: auto; padding-top: var(--gap-3); }
+.parent-app .chat-log { height: clamp(380px, 56dvh, 600px); }
+.slots { display: grid; gap: var(--gap-3); }
+.slot { background: var(--page); }
+.slot > header { justify-content: flex-start; }
+.slot > header svg { color: var(--accent); }
+.slot > header time { margin-left: auto; color: var(--muted); }
+.slot ul { display: grid; gap: var(--gap-1); font-size: var(--text-md); }
+.slot ul li { display: flex; align-items: center; gap: var(--gap-2); }
+.slot ul svg, .slot-done { color: var(--ok); }
+.slot > .btn { width: 100%; min-height: 60px; font-weight: 600; }
+.slot-done { display: flex; align-items: center; gap: var(--gap-2); font-weight: 600; }
+
+@media (max-width: 640px) {
+  .parent-app { --text-xl: 27px; padding: var(--gap-3) var(--gap-3) var(--gap-6); }
+  .parent-bar .account > .avatar { display: none; }
+  .parent-top { padding: var(--gap-4); border-radius: 24px; }
+  .help, .help.counting { grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .bilingual > span { display: block; }
+  .bilingual > i { display: none; }
+  .bubble { max-width: 94%; }
+  .parent-app .composer { flex-direction: column; align-items: stretch; }
+}

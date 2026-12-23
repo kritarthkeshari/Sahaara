@@ -1,0 +1,19 @@
+/* Printing: the doctor visit sheet on A4, without the app around it. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .no-print, .sidebar, .topbar, .record-head, .tabs, .connect, .sos-overlay { display: none !important; }
+  html, body { background: #fff; }
+  .shell, .panel > main, .stack { display: block; padding: 0; max-width: none; }
+  .panel { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .doctor-sheet { display: block; max-width: none; padding: 0; border: 0; box-shadow: none; font-size: 11.5px; line-height: 1.4; }
+  .doctor-sheet > * + * { margin-top: 6px; }
+  .doctor-sheet > header h2 { font-size: 20px; }
+  .doctor-sheet > header .logo-mark { width: 30px; height: 30px; }
+  .doctor-sheet h3 { margin-top: 9px; font-size: 13px; break-after: avoid; }
+  .doctor-sheet .small { font-size: 10px; }
+  .doctor-sheet th, .doctor-sheet td { padding: 3px 6px; }
+  .doctor-sheet th { font-size: 9.5px; }
+  .doctor-sheet .table-wrap { overflow: visible; }
+  .doctor-sheet .allergies { padding: 7px 10px; }
+  .doctor-sheet tr, .doctor-sheet li, .doctor-sheet .allergies { break-inside: avoid; }
+}

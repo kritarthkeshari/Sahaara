@@ -1,0 +1,22 @@
+/* The chat (ChatPanel.tsx, ChatBubble.tsx) and the message log (MessageLog.tsx). */
+.chat-log, .message-log { display: flex; flex-direction: column; gap: var(--gap-3); }
+/* As tall as the window allows, so that the box to type in stays on screen */
+.chat-log { height: clamp(300px, 100dvh - 504px, 640px); padding: var(--gap-4); overflow-y: auto; background: var(--page); border: 1px solid var(--line); border-radius: var(--r); }
+.chat-log > p.muted:only-child { margin: auto; }
+.message-log { max-height: clamp(360px, 100dvh - 400px, 720px); padding: var(--gap-4); overflow-y: auto; background: var(--page); border: 1px solid var(--line); border-radius: var(--r); }
+
+.bubble { max-width: min(84%, 560px); padding: 10px var(--gap-4); border: 1px solid var(--line); border-radius: 18px; overflow-wrap: anywhere; white-space: pre-line; }
+.bubble.bot { align-self: flex-start; background: var(--surface); border-bottom-left-radius: 6px; box-shadow: var(--shadow-sm); }
+.bubble.me { align-self: flex-end; color: #fff; background: var(--dark); border-color: var(--dark); border-bottom-right-radius: 6px; }
+.bubble.emergency, .bubble.failed { background: var(--bad-soft); border-color: var(--bad-line); }
+.bubble.see_doctor { background: var(--warn-soft); border-color: var(--warn-line); }
+.bubble > svg { float: left; margin: 2px 8px 0 0; color: var(--warn); } /* what the alert is about */
+.bubble.emergency > svg { color: var(--danger); }
+.bubble .meta { display: block; margin-top: var(--gap-1); font-size: var(--text-xs); color: var(--muted); white-space: normal; }
+.bubble.me .meta { color: #c3c4cb; }
+.bubble-actions { display: flex; flex-wrap: wrap; gap: var(--gap-2); margin-top: var(--gap-3); }
+.done { display: flex; align-items: center; gap: 6px; margin-top: var(--gap-2); color: var(--ok); font-weight: 600; white-space: normal; }
+
+.composer { display: flex; align-items: flex-end; gap: var(--gap-2); }
+.composer textarea { flex: 1; min-height: calc(var(--control) + 8px); max-height: 160px; padding-block: 11px; border-radius: 12px; resize: none; field-sizing: content; }
+.composer .btn { min-height: calc(var(--control) + 8px); border-radius: 12px; }

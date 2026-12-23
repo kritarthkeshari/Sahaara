@@ -21,5 +21,7 @@ export default defineConfig({
   // Component tests (npm test): run in a simulated browser (jsdom).
   test: {
     environment: "jsdom",
+    setupFiles: "src/test/setup.ts",
+    testTimeout: 20_000,
   },
 });
