@@ -10,8 +10,10 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5173,
-    // File-change detection inside Docker on Windows needs polling.
-    watch: { usePolling: true },
+    // File-change detection inside Docker on Windows needs polling. Once a second is
+    // enough: the default (ten times a second) kept the server so busy reading files that
+    // every call to the API had to wait for it.
+    watch: { usePolling: true, interval: 1000 },
     proxy: {
       "/api": process.env.API_PROXY_TARGET ?? "http://api:8000",
     },
