@@ -37,7 +37,7 @@ test("one chart per test in the app's order, and every value in the table, newes
     });
     render(<LabResults parentId="p1" />);
 
-    const headings = await screen.findAllByRole("heading", { level: 4 });
+    const headings = await screen.findAllByRole("heading", { level: 3 });
     expect(headings.map((h) => h.textContent)).toEqual(["HbA1c", "Fasting blood sugar"]);
 
     const rows = screen.getAllByRole("row").slice(1); // after the header

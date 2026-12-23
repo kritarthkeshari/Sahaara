@@ -24,7 +24,7 @@ test("shows the conversation oldest first, bot and parent", async () => {
 
   const bubbles = await screen.findAllByRole("listitem");
   expect(bubbles[0].textContent).toMatch(/दवाई का समय/);
-  expect(bubbles[0].textContent).toMatch(/Bot · 17 Dec 08:00 · sent/);
+  expect(bubbles[0].textContent).toMatch(/Bot · 17 Dec, 08:00 · sent/);
   expect(bubbles[1].textContent).toMatch(/Taken \(tapped a button\)/);
 });
 
@@ -48,6 +48,17 @@ test("reply labels say how the reply was understood", () => {
   expect(replyText({ ...ITEMS[0], intent: "unknown", intent_source: "llm_low_confidence" }))
     .toBe("Unclear: sent to family (AI unsure)");
   expect(replyText({ ...ITEMS[0], kind: "command" })).toBe("Connected their chat");
+});
+
+test("opens at the newest message", async () => {
+  // jsdom has no layout, so give the list a height to scroll to.
+  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(900);
+  fakeFetch({ "GET /parents/p1/messages?limit=30": { body: ITEMS } });
+
+  render(<MessageLog parentId="p1" />);
+
+  expect((await screen.findByRole("list")).scrollTop).toBe(900);
+  vi.restoreAllMocks();
 });
 
 test("empty history says so", async () => {

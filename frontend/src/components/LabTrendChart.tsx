@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type MouseEvent } from "react";
 import { describeResult, formatDate, formatValue, POSITION_TEXT, rangeText } from "../lab";
 import type { LabResult, LabTest } from "../types";
+import { Badge } from "../ui";
 
 // One tracked test over time (SCOPE S14): a line through the approved values,
 // with the lab's printed range as dashed reference lines. Like the adherence
@@ -75,12 +76,12 @@ export default function LabTrendChart({ test, results }: Props) {
   const otherUnit = results.length - charted.length;
 
   return (
-    <figure className="trend-cell">
-      <h4>{test.name}</h4>
+    <figure className="tile trend-cell">
+      <h3>{test.name}</h3>
       <p className="trend-latest">
         <b>{formatValue(latest.value)}</b>
         <span>{latest.unit} · {formatDate(latest.collected_on)}</span>
-        <span className="badge neutral">{POSITION_TEXT[latest.position]}</span>
+        <Badge>{POSITION_TEXT[latest.position]}</Badge>
       </p>
 
       {charted.length >= 2 ? (

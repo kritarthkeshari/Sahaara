@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api";
+import { whenText } from "../time";
 import type { MessageLogItem } from "../types";
-import { doseTime } from "./TodayDoses";
+import { ErrorNote, Loading } from "../ui";
 
 // The parent's conversation with the bot, like a chat: our messages on the
 // left (as the parent saw them), their replies on the right. Reply text is
@@ -43,14 +44,16 @@ export function replyText(item: MessageLogItem): string {
   return source ? `${intent} (${source})` : intent;
 }
 
-function when(iso: string): string {
-  const d = new Date(iso);
-  return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${doseTime(iso)}`;
-}
-
 export default function MessageLog({ parentId }: { parentId: string }) {
   const [items, setItems] = useState<MessageLogItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const log = useRef<HTMLUListElement>(null);
+
+  // Opens at the newest message, like a chat. This scrolls the list only, never the page.
+  const count = items?.length;
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [count]);
 
   useEffect(() => {
     const load = () => api<MessageLogItem[]>(`/parents/${parentId}/messages?limit=30`)
@@ -60,24 +63,24 @@ export default function MessageLog({ parentId }: { parentId: string }) {
     return () => clearInterval(timer);
   }, [parentId]);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!items) return <p>Loading…</p>;
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!items) return <Loading />;
   if (items.length === 0) return <p className="muted">No messages yet.</p>;
   // Oldest at the top, like a chat.
   return (
-    <ul className="chat">
+    <ul className="message-log" ref={log}>
       {[...items].reverse().map((item, i) => item.direction === "out" ? (
-        <li key={i} className={`bubble out${item.status === "failed" ? " failed" : ""}`}>
+        <li key={i} className={`bubble bot${item.status === "failed" ? " failed" : ""}`}>
           {item.text}
           <span className="meta">
-            Bot · {when(item.at)} · {STATUS_TEXT[item.status ?? ""] ?? item.status}
+            Bot · {whenText(item.at)} · {STATUS_TEXT[item.status ?? ""] ?? item.status}
             {item.error && `: ${item.error}`}
           </span>
         </li>
       ) : (
-        <li key={i} className="bubble in">
+        <li key={i} className="bubble me">
           {replyText(item)}
-          <span className="meta">Parent · {when(item.at)}</span>
+          <span className="meta">Parent · {whenText(item.at)}</span>
         </li>
       ))}
     </ul>

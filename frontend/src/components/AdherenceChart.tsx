@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { AdherenceDay } from "../types";
+import { ErrorNote, Loading, Stat, Stats, Table } from "../ui";
 
 // The last 14 days of doses for one parent, as stacked columns: taken, missed,
 // reminder not sent, and still to come. Plain HTML and CSS, no chart library.
@@ -13,7 +14,7 @@ import type { AdherenceDay } from "../types";
 
 type SeriesKey = "taken" | "missed" | "not_sent" | "pending";
 
-// Bottom to top. Colours are the chart palette's first four slots (styles.css).
+// Bottom to top. The colours (styles/charts.css) stay apart for colour-blind readers too.
 export const SERIES: { key: SeriesKey; label: string }[] = [
   { key: "taken", label: "Taken" },
   { key: "missed", label: "Missed" },
@@ -59,8 +60,8 @@ export default function AdherenceChart({ parentId, days = 14 }: { parentId: stri
       .catch((e: ApiError) => setError(e.detail));
   }, [parentId, days]);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p>Loading…</p>;
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!data) return <Loading />;
   if (data.every((d) => total(d) === 0)) {
     return <p className="muted">No doses in the last {days} days yet.</p>;
   }
@@ -69,14 +70,11 @@ export default function AdherenceChart({ parentId, days = 14 }: { parentId: stri
   const top = axisTop(data);
   return (
     <figure className="chart">
-      <div className="stats">
-        <div className="stat">
-          <b>{s.percent === null ? "–" : `${s.percent}%`}</b>
-          <span>taken ({s.taken} of {s.due} due)</span>
-        </div>
-        <div className="stat"><b>{s.missed}</b><span>missed</span></div>
-        <div className="stat"><b>{s.notSent}</b><span>reminder not sent</span></div>
-      </div>
+      <Stats>
+        <Stat value={s.percent === null ? "–" : `${s.percent}%`} label={`taken (${s.taken} of ${s.due} due)`} />
+        <Stat value={s.missed} label="missed" />
+        <Stat value={s.notSent} label="reminder not sent" />
+      </Stats>
 
       <ul className="legend" aria-label="Legend">
         {SERIES.map((x) => (
@@ -96,7 +94,7 @@ export default function AdherenceChart({ parentId, days = 14 }: { parentId: stri
           <div className="bars">
             {data.map((d, i) => (
               <div key={d.day} className="col" tabIndex={0} aria-label={describe(d)}>
-                <div className="stack">
+                <div className="stack-bar">
                   {SERIES.filter((x) => d[x.key] > 0).map((x) => (
                     <div key={x.key} className={`seg seg-${x.key}`}
                          style={{ height: `${(d[x.key] / top) * 100}%` }} />
@@ -107,7 +105,9 @@ export default function AdherenceChart({ parentId, days = 14 }: { parentId: stri
                 </span>
                 <div className="tip" role="tooltip">
                   <b>{dayLabel(d.day)}</b>
-                  {SERIES.map((x) => <span key={x.key}>{x.label}: {d[x.key]}</span>)}
+                  {SERIES.map((x) => (
+                    <span key={x.key}><i className={`key seg-${x.key}`} />{x.label}: {d[x.key]}</span>
+                  ))}
                 </div>
               </div>
             ))}
@@ -117,19 +117,8 @@ export default function AdherenceChart({ parentId, days = 14 }: { parentId: stri
 
       <details>
         <summary>Show as a table</summary>
-        <table>
-          <thead>
-            <tr><th>Day</th>{SERIES.map((x) => <th key={x.key}>{x.label}</th>)}</tr>
-          </thead>
-          <tbody>
-            {data.map((d) => (
-              <tr key={d.day}>
-                <td>{dayLabel(d.day)}</td>
-                {SERIES.map((x) => <td key={x.key}>{d[x.key]}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Table numbers heads={["Day", ...SERIES.map((x) => x.label)]}
+               rows={data.map((d) => ({ key: d.day, cells: [dayLabel(d.day), ...SERIES.map((x) => d[x.key])] }))} />
       </details>
     </figure>
   );

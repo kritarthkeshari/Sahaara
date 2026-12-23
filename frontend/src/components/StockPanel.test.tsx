@@ -40,7 +40,7 @@ test("shows what's left as a meter, and warns at 3 days or less", async () => {
   expect(screen.getByText(/runs out about 30 Dec/)).toBeTruthy();
   const meters = screen.getAllByRole("meter");
   expect((meters[0].firstChild as HTMLElement).style.width).toBe(`${(10 / 15) * 100}%`);
-  expect(screen.getAllByText("⚠ Low")).toHaveLength(1); // only Metformin
+  expect(screen.getAllByText("Low")).toHaveLength(1); // only Metformin
   expect((meters[1].firstChild as HTMLElement).className).toMatch(/low/);
   expect(screen.queryByText("Add refill")).toBeNull(); // read-only without canEdit
 });

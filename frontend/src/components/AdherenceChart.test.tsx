@@ -48,9 +48,9 @@ test("draws one column per day, with the counts in its label and in a table", as
   expect(screen.getByText("Today")).toBeTruthy(); // the last column
   expect(screen.getByText("Show as a table")).toBeTruthy();
   // 3 of 4 doses on the busiest day: the taken part is 3/4 of the axis
-  const taken = columns[0].querySelector(".seg-taken") as HTMLElement;
+  const taken = columns[0].querySelector(".seg.seg-taken") as HTMLElement;
   expect(taken.style.height).toBe("75%");
-  expect(columns[0].querySelector(".seg-pending")).toBeNull(); // zero draws nothing
+  expect(columns[0].querySelector(".seg.seg-pending")).toBeNull(); // zero draws nothing
 });
 
 test("says so when there are no doses yet", async () => {
