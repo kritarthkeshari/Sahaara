@@ -8,7 +8,7 @@ A parent gets a reminder at each dose time and answers with one tap, or types a 
 
 (Sahaara is the repository. The app itself is called CareBridge.)
 
-> **Status, 22 Dec 2026.** The app runs locally in Docker, and its tests run on every push. It is **not deployed yet**. The customer is **simulated**, and every person, message and document in this repo is made up. [What is done and what is open](#for-reviewers-what-to-check-and-where)
+> **Status, 23 Dec 2026.** The app runs locally in Docker, and its tests run on every push. It is **not deployed yet**. The customer is **simulated**, and every person, message and document in this repo is made up. [What is done and what is open](#for-reviewers-what-to-check-and-where)
 
 **Jump to:** [Problem](#the-problem) · [How it works](#how-it-works) · [Where AI is used](#where-ai-is-used-and-where-it-isnt) · [Results](#does-it-work) · [Safety](#safety) · [Architecture](#architecture) · [Run it](#run-it-locally) · [For reviewers](#for-reviewers-what-to-check-and-where) · [Limits](#known-limits)
 
@@ -179,7 +179,8 @@ flowchart LR
 - **Messages:** each one is saved in the database first, then delivered. For now that means the app's own chat, where an open page loads new messages every 5 seconds.
 - **Telegram:** built, tested, and tried live on 16 Dec 2026, but switched off since 22 Dec. Its token comes from the environment, rate limits and server errors are retried with growing waits, and incoming calls need a secret header. One setting turns it back on (`MESSAGING_BACKEND`).
 - **AI calls:** all go through [llm_client.py](backend/app/services/llm_client.py), which records the time, tokens, cost and result of each one. The earner's ops page shows the totals and the errors.
-- **Tests:** 893 for the backend and 221 for the web app on 22 Dec 2026. The AI is mocked in all of them, so they cost nothing.
+- **Web app:** separate pages, each with its own address, so Back, reload and bookmarks work. All of them are built from the same few parts ([frontend/src/ui](frontend/src/ui)) and one theme file ([tokens.css](frontend/src/styles/tokens.css)).
+- **Tests:** 902 for the backend and 355 for the web app on 23 Dec 2026. The AI is mocked in all of them, so they cost nothing.
 
 | Folder | What is in it |
 |---|---|
@@ -187,11 +188,13 @@ flowchart LR
 | [backend/app/services](backend/app/services) | The logic: reminders, replies, SOS, AI calls and checks |
 | [backend/worker](backend/worker) | The worker that runs every minute |
 | [backend/tests](backend/tests) | The backend tests |
-| [frontend/src](frontend/src) | The web app and its tests |
+| [frontend/src/pages](frontend/src/pages) | The web app's pages. [App.tsx](frontend/src/App.tsx) lists the address of each one. |
+| [frontend/src/components](frontend/src/components) | What the pages are made of: the dose board, the review screens, the chat, the SOS alarm. Each has its test beside it. |
+| [frontend/src/ui](frontend/src/ui) and [styles](frontend/src/styles) | The shared parts (buttons, cards, tables, badges) and the theme |
 | [evals](evals) | The test sets, the scoring scripts and every saved result |
 | [docs](docs) | Scope, discovery notes, guideline tracker and feedback log |
 
-**Built with:** FastAPI, SQLAlchemy, PostgreSQL 16, React, TypeScript, Vite, Docker and GitHub Actions. Planned for the deploy: Railway, Cloudflare R2 for files and Firebase phone login.
+**Built with:** FastAPI, SQLAlchemy, PostgreSQL 16, React, React Router, TypeScript, Vite, Docker and GitHub Actions. Planned for the deploy: Railway, Cloudflare R2 for files and Firebase phone login.
 
 ## Run it locally
 
@@ -211,7 +214,7 @@ On 22 Dec 2026 these steps took 62 seconds from a fresh clone, with no build cac
 
 ### Take the tour
 
-Pick a demo login on the first page. There is no password: this sign-in works only in local development.
+Choose **Try the demo family** on the first page and pick a login. Sign out to change to another. There is no password: this sign-in works only in local development.
 
 | Login | Phone (made up) |
 |---|---|
