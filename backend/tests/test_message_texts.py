@@ -10,7 +10,7 @@ def test_reminder_lists_medicines_one_per_line_with_buttons():
                                                    "medicines": ["A 5 mg", "B 500 mg"]}, ref="r1")
 
     assert "• A 5 mg\n• B 500 mg" in text
-    assert buttons == [("ले ली ✅", "t:r1"), ("अभी नहीं", "n:r1")]
+    assert buttons == [("ले ली", "t:r1"), ("अभी नहीं", "n:r1")]
 
 
 def test_alerts_put_medicines_on_one_line():
@@ -72,7 +72,7 @@ def test_sos_alert_has_the_phone_and_both_acknowledge_buttons():
     text, buttons = render("sos_alert", "en", ALL_PARAMS, ref="m1")
 
     assert "+919800000002" in text
-    assert buttons == [("I've seen it ✅", "a:m1"), ("False alarm", "f:m1")]
+    assert buttons == [("I've seen it", "a:m1"), ("False alarm", "f:m1")]
 
 
 def test_the_parents_help_reply_is_fixed_text_that_says_to_call_112():
@@ -94,9 +94,9 @@ def test_a_stored_message_leaves_out_only_the_line_it_has_no_detail_for():
 
     text, buttons = render_stored("sos_alert", "en", params, ref="m1")
 
-    assert text == ("🚨 SOS from Sunita: they asked for help.\n"
+    assert text == ("SOS from Sunita: they asked for help.\n"
                     'Their message: "chakkar aa raha hai"')
-    assert buttons == [("I've seen it ✅", "a:m1"), ("False alarm", "f:m1")]
+    assert buttons == [("I've seen it", "a:m1"), ("False alarm", "f:m1")]
     with pytest.raises(KeyError):  # a new message must have every detail
         render("sos_alert", "en", params, ref="m1")
 

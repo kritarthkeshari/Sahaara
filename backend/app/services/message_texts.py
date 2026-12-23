@@ -38,7 +38,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "hi": "क्या आपने यह दवाई ले ली?\n{medicines}",
         "en": "Did you take this medicine?\n{medicines}",
     },
-    "ack_taken": {"hi": "धन्यवाद! दर्ज कर लिया ✅", "en": "Thank you! Noted ✅"},
+    "ack_taken": {"hi": "धन्यवाद! दर्ज कर लिया", "en": "Thank you! Noted"},
     "ack_not_yet": {"hi": "ठीक है, थोड़ी देर में फिर पूछेंगे।",
                     "en": "Okay, we'll check again a little later."},
     "ack_help": {"hi": "आपके परिवार को खबर कर दी है। तकलीफ़ ज़्यादा हो तो 112 पर कॉल करें।",
@@ -59,11 +59,11 @@ TEXTS: dict[str, dict[str, str]] = {
     "member_linked": {"en": "Connected. CareBridge alerts for your family will come here."},
     "missed_dose_alert": {"en": "Missed dose: {parent_name} did not confirm the {time} dose "
                                 "({medicines}). Please check on them."},
-    "sos_alert": {"en": "🚨 SOS from {parent_name}: they asked for help.\nTheir message: "
+    "sos_alert": {"en": "SOS from {parent_name}: they asked for help.\nTheir message: "
                         "\"{text}\"\nPlease call them now: {phone}"},
-    "sos_repeat": {"en": "🚨 Still not acknowledged: SOS from {parent_name} at {time}.\n"
+    "sos_repeat": {"en": "Still not acknowledged: SOS from {parent_name} at {time}.\n"
                          "Their message: \"{text}\"\nPlease call them now: {phone}"},
-    "sos_acknowledged": {"en": "✅ {who} has seen the SOS from {parent_name}: {resolution}."},
+    "sos_acknowledged": {"en": "{who} has seen the SOS from {parent_name}: {resolution}."},
     "sos_ack_confirm": {"en": "Noted. Everyone else in the family has been told."},
     "low_stock_alert": {"en": "Running low: {parent_name}'s {medicine} has about {days_left} "
                               "day(s) left ({units_left} left). Please arrange a refill."},
@@ -76,11 +76,11 @@ TEXTS: dict[str, dict[str, str]] = {
 BUTTONS = {
     "consent_request": {"hi": [("हाँ", "c:y"), ("नहीं", "c:n")],
                         "en": [("Yes", "c:y"), ("No", "c:n")]},
-    "dose_reminder": {"hi": [("ले ली ✅", "t:{ref}"), ("अभी नहीं", "n:{ref}")],
-                      "en": [("Taken ✅", "t:{ref}"), ("Not yet", "n:{ref}")]},
+    "dose_reminder": {"hi": [("ले ली", "t:{ref}"), ("अभी नहीं", "n:{ref}")],
+                      "en": [("Taken", "t:{ref}"), ("Not yet", "n:{ref}")]},
 }
 BUTTONS["dose_follow_up"] = BUTTONS["dose_reminder"]
-BUTTONS["sos_alert"] = {"en": [("I've seen it ✅", "a:{ref}"), ("False alarm", "f:{ref}")]}
+BUTTONS["sos_alert"] = {"en": [("I've seen it", "a:{ref}"), ("False alarm", "f:{ref}")]}
 BUTTONS["sos_repeat"] = BUTTONS["sos_alert"]
 
 # How an acknowledgement is described to the rest of the family.

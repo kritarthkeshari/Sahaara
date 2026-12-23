@@ -50,7 +50,7 @@ def test_dry_run_records_sends_with_unique_ids():
     second = gateway.send_template("1002", "ack_taken", "hi", {})
 
     assert first != second and first.startswith("dryrun-")
-    assert gateway.sent[0]["text"] == "धन्यवाद! दर्ज कर लिया ✅"
+    assert gateway.sent[0]["text"] == "धन्यवाद! दर्ज कर लिया"
 
 
 def test_dry_run_log_has_no_chat_or_medicines(caplog):

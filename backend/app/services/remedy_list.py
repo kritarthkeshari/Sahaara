@@ -39,7 +39,6 @@ class Caution:
 @dataclass(frozen=True)
 class Remedy:
     key: str
-    icon: str
     title: str
     how: str
     why: str
@@ -107,7 +106,7 @@ FLUID_LIMIT = "there may be a daily limit on fluids, so ask how much is right."
 
 REMEDIES = (
     # More than one condition
-    Remedy("walk", "🚶", "A 30-minute walk, 5 days a week",
+    Remedy("walk", "A 30-minute walk, 5 days a week",
            "Brisk enough to be a little out of breath.",
            "The NHS advises 150 minutes a week for diabetes, blood pressure and cholesterol. A "
            "daily walk can help constipation, and regular exercise helps osteoarthritis.",
@@ -121,7 +120,7 @@ REMEDIES = (
                Caution(("joints",), "ask the doctor or a physiotherapist for a plan before "
                        "starting new exercise.", NHS_JOINTS),
            )),
-    Remedy("grains", "🍲", "Whole grains, dal and vegetables",
+    Remedy("grains", "Whole grains, dal and vegetables",
            "Whole-wheat roti, oats or dalia, with dal, chana or rajma and a sabzi. One small "
            "change a week is easier to keep.",
            "The NHS advises these foods for type 2 diabetes, and whole grains for high "
@@ -130,12 +129,12 @@ REMEDIES = (
            cautions=(KIDNEY_FOOD,),
            foods=("wheat", "gluten", "oats", "chickpea", "chickpeas", "chana", "lentil",
                   "lentils", "dal", "beans", "rajma")),
-    Remedy("chai", "☕", "Fewer cups of chai and coffee",
+    Remedy("chai", "Fewer cups of chai and coffee",
            "Count cola too: all three have caffeine.",
            "Too much caffeine isn't advised with high blood pressure. When iron is low, large "
            "amounts of tea, coffee or milk make it harder to take in.",
            ("bp", "anaemia"), (NHS_BP, NHS_ANAEMIA)),
-    Remedy("water", "💧", "Plenty of water through the day",
+    Remedy("water", "Plenty of water through the day",
            "Keep a filled bottle where it's easy to see.",
            "The NHS advises plenty of fluids for constipation and for a cough.",
            ("constipation", "cough"), (NHS_CONSTIPATION, NHS_COUGH),
@@ -143,7 +142,7 @@ REMEDIES = (
                      Caution(("kidney",), FLUID_LIMIT, NIH_KIDNEY))),
 
     # Diabetes
-    Remedy("fruit", "🍎", "Whole fruit, not juice, honey or mithai",
+    Remedy("fruit", "Whole fruit, not juice, honey or mithai",
            "Go easy on biscuits and fried snacks too.",
            "Honey and fruit juice count as the kind of sugar to cut down on, even though they're "
            "natural. The sugar in whole fruit doesn't.",
@@ -154,7 +153,7 @@ REMEDIES = (
                        "tip"),
                KIDNEY_FOOD,
            )),
-    Remedy("karela", "🥒", "Karela (bitter gourd) juice",
+    Remedy("karela", "Karela (bitter gourd) juice",
            "Never in place of a diabetes medicine.",
            "Often suggested for blood sugar, but the evidence is limited and of low quality.",
            ("diabetes",), (MSK_KARELA,), popular=True,
@@ -165,7 +164,7 @@ REMEDIES = (
                        "extracts.", MSK_KARELA, "avoid"),
            ),
            foods=("karela", "bitter gourd", "bitter melon")),
-    Remedy("methi", "🌱", "Methi (fenugreek) seeds",
+    Remedy("methi", "Methi (fenugreek) seeds",
            "The amounts used in cooking are believed to be safe.",
            "Often suggested for blood sugar. It may help a little, but many of the studies "
            "weren't good ones.",
@@ -175,12 +174,12 @@ REMEDIES = (
            foods=("methi", "fenugreek")),
 
     # High blood pressure
-    Remedy("salt", "🧂", "Less than a teaspoon of salt a day",
+    Remedy("salt", "Less than a teaspoon of salt a day",
            "Count the salt already in pickle, papad, namkeen and packet food.",
            "WHO advises adults to stay under 5 g a day, because too much salt raises blood "
            "pressure.",
            ("bp",), (WHO_SALT, NHS_BP)),
-    Remedy("low_sodium_salt", "🥄", "Low-sodium salt in place of normal salt",
+    Remedy("low_sodium_salt", "Low-sodium salt in place of normal salt",
            "Ask the doctor before switching. It has potassium in it, which is risky with weak "
            "kidneys and some blood pressure tablets.",
            "WHO suggests it for adults who use table salt, because it cuts sodium.",
@@ -193,18 +192,18 @@ REMEDIES = (
            )),
 
     # High cholesterol
-    Remedy("fats", "🧈", "Less ghee, butter and cream",
+    Remedy("fats", "Less ghee, butter and cream",
            "Cut down on cakes, biscuits and food made with palm or coconut oil too.",
            "The NHS lists all of these as foods to eat less of with high cholesterol.",
            ("cholesterol",), (NHS_CHOLESTEROL,)),
-    Remedy("nuts", "🥜", "Nuts and seeds as the snack",
+    Remedy("nuts", "Nuts and seeds as the snack",
            "Plain ones without salt, in place of fried snacks.",
            "The NHS lists them as foods to eat more of with high cholesterol.",
            ("cholesterol",), (NHS_CHOLESTEROL,), cautions=(KIDNEY_FOOD,),
            foods=("nut", "nuts", "peanut", "peanuts", "groundnut", "groundnuts", "almond",
                   "almonds", "cashew", "cashews", "walnut", "walnuts", "pistachio",
                   "pistachios", "sesame", "til", "seeds")),
-    Remedy("garlic", "🧄", "Lahsun (garlic)",
+    Remedy("garlic", "Lahsun (garlic)",
            "Garlic in cooking is food. Garlic tablets are a supplement, so ask before starting "
            "them.",
            "Often suggested for cholesterol and blood pressure. Garlic supplements may lower "
@@ -215,25 +214,25 @@ REMEDIES = (
            foods=("garlic", "lahsun", "lehsun")),
 
     # Acidity
-    Remedy("small_meals", "🍽️", "Smaller meals, more often",
+    Remedy("small_meals", "Smaller meals, more often",
            "Leave out the foods that set it off, often coffee, tomatoes, chocolate and fatty or "
            "spicy food.",
            "The NHS advises this for heartburn.",
            ("acidity",), (NHS_HEARTBURN,)),
-    Remedy("early_dinner", "🌙", "Dinner 3 to 4 hours before bed",
+    Remedy("early_dinner", "Dinner 3 to 4 hours before bed",
            "Plan the evening so the last meal is well before lying down.",
            "The NHS advises not eating in the 3 or 4 hours before bed.",
            ("acidity",), (NHS_HEARTBURN,),
            cautions=(Caution(("medicines that can drop sugar",), "a late or missed meal can drop "
                              "blood sugar, so ask before changing meal times.", NHS_LOW_SUGAR),)),
-    Remedy("raise_bed", "🛏️", "Raise the head of the bed by 10 to 20 cm",
+    Remedy("raise_bed", "Raise the head of the bed by 10 to 20 cm",
            "Put bricks, wood or books under the legs at the head end. Extra pillows can make it "
            "worse.",
            "Keeping the chest and head above the waist helps relieve heartburn.",
            ("acidity",), (NHS_HEARTBURN,)),
 
     # Constipation
-    Remedy("isabgol", "🥛", "Isabgol (psyllium husk)",
+    Remedy("isabgol", "Isabgol (psyllium husk)",
            "Stir it into at least 150 ml of water and drink it after a meal, not at bedtime. Keep "
            "it 30 minutes away from other medicines.",
            "The NHS lists it as a medicine for constipation. It can take 2 to 3 days to work "
@@ -248,29 +247,29 @@ REMEDIES = (
                Caution(("strong painkillers",), "the two may not mix well.", NHS_ISABGOL),
            ),
            foods=("isabgol", "psyllium", "ispaghula")),
-    Remedy("fibre", "🥣", "More fibre, a little at a time",
+    Remedy("fibre", "More fibre, a little at a time",
            "Add oats or wheat bran, and whole fruit such as apples.",
            "The NHS advises raising fibre gradually for constipation.",
            ("constipation",), (NHS_CONSTIPATION,), cautions=(KIDNEY_FOOD,),
            foods=("oats", "wheat", "gluten")),
-    Remedy("toilet", "🚽", "Same toilet time each day, feet on a low stool",
+    Remedy("toilet", "Same toilet time each day, feet on a low stool",
            "Give it time, and don't put it off when the urge comes.",
            "The NHS says a low stool can make it easier to go.",
            ("constipation",), (NHS_CONSTIPATION,)),
 
     # Joint pain
-    Remedy("packs", "♨️", "A warm or cold pack on the sore joint",
+    Remedy("packs", "A warm or cold pack on the sore joint",
            "A hot-water bottle filled with warm or cold water works. Wrap it in a towel.",
            "It relieves the pain of osteoarthritis for some people.",
            ("joints",), (NHS_JOINTS,),
            cautions=(Caution(("diabetes", "diabetes medicines"), "diabetes can dull the feeling "
                              "in the feet, so a burn can go unnoticed. Never put a hot pack on "
                              "the feet.", NIH_FEET),)),
-    Remedy("shoes", "👟", "Cushioned shoes, and a stick on the other side",
+    Remedy("shoes", "Cushioned shoes, and a stick on the other side",
            "Hold the stick in the hand opposite the sore leg, so it takes some of the weight.",
            "Soft soles take some of the pressure off the leg joints.",
            ("joints",), (NHS_JOINTS,)),
-    Remedy("haldi", "🧡", "Haldi (turmeric)",
+    Remedy("haldi", "Haldi (turmeric)",
            "This is about capsules and large daily amounts, not the pinch in cooking. Avoid "
            "“high absorption” curcumin: it may harm the liver.",
            "Often suggested for joint pain. Early studies on knee arthritis are positive, but "
@@ -286,7 +285,7 @@ REMEDIES = (
            foods=("turmeric", "haldi", "curcumin")),
 
     # Low iron
-    Remedy("greens", "🥬", "Palak, methi leaves, rajma and chana",
+    Remedy("greens", "Palak, methi leaves, rajma and chana",
            "Add dark green leaves and pulses to the day's meals.",
            "The NHS advises both when iron is low.",
            ("anaemia",), (NHS_ANAEMIA,),
@@ -298,7 +297,7 @@ REMEDIES = (
            foods=("spinach", "palak", "beans", "rajma", "chickpea", "chickpeas", "chana")),
 
     # Underactive thyroid
-    Remedy("thyroid_gap", "⏰", "First chai 30 to 60 minutes after the thyroid tablet",
+    Remedy("thyroid_gap", "First chai 30 to 60 minutes after the thyroid tablet",
            "Take the tablet with water on an empty stomach, then wait before breakfast, chai, "
            "coffee or any other medicine.",
            "That's how the NHS says to take levothyroxine. If the doctor said something else, "
@@ -306,14 +305,14 @@ REMEDIES = (
            ("thyroid",), (NHS_THYROXINE,)),
 
     # Cough
-    Remedy("lemon_honey", "🍋", "Warm lemon and honey water",
+    Remedy("lemon_honey", "Warm lemon and honey water",
            "Half a lemon in a mug of boiled water, with 1 to 2 teaspoons of honey.",
            "It can work like a cough syrup, though the evidence is limited.",
            ("cough",), (NHS_COUGH,),
            cautions=(Caution(("diabetes", "diabetes medicines"), "honey counts as sugar. Try it "
                              "without the honey.", NHS_SUGAR),),
            foods=("honey", "lemon")),
-    Remedy("mulethi", "🍵", "Mulethi (liquorice)",
+    Remedy("mulethi", "Mulethi (liquorice)",
            "Look for it on the label of kadha, herbal tea and cough syrup. It may be listed as "
            "yashtimadhu.",
            "Often taken for a cough or sore throat, but there isn't enough good evidence for any "
@@ -326,7 +325,7 @@ REMEDIES = (
            foods=("mulethi", "liquorice", "licorice")),
 
     # Popular, but for none of these diagnoses: shown only when it's risky for this parent.
-    Remedy("ashwagandha", "🌿", "Ashwagandha",
+    Remedy("ashwagandha", "Ashwagandha",
            "Its long-term safety isn't known.",
            "Often taken for stress and sleep, where it may help. There isn't enough evidence for "
            "diabetes.",

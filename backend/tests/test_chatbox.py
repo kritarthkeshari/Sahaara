@@ -91,7 +91,7 @@ def test_a_reminder_shows_in_the_chat_with_its_buttons(db_session, gateway):
 
     assert (line.sender, line.kind, line.taken) == ("bot", "reminder", False)
     assert "Amlodipine" in line.text and "Metformin" in line.text
-    assert line.buttons == [("ले ली ✅", f"t:{line.id}"), ("अभी नहीं", f"n:{line.id}")]
+    assert line.buttons == [("ले ली", f"t:{line.id}"), ("अभी नहीं", f"n:{line.id}")]
 
 
 def test_tapping_taken_marks_the_doses_and_the_buttons_go_away(db_session, gateway):
@@ -106,7 +106,7 @@ def test_tapping_taken_marks_the_doses_and_the_buttons_go_away(db_session, gatew
         ("button", "taken")]
     shown = {line.kind: line for line in bot_lines(db_session, w.parent)}
     assert (shown["reminder"].buttons, shown["reminder"].taken) == ([], True)
-    assert shown["ack"].text == "धन्यवाद! दर्ज कर लिया ✅"
+    assert shown["ack"].text == "धन्यवाद! दर्ज कर लिया"
 
 
 def test_not_yet_changes_nothing_so_the_follow_up_still_comes(db_session, gateway):
@@ -120,7 +120,7 @@ def test_not_yet_changes_nothing_so_the_follow_up_still_comes(db_session, gatewa
     lines = {line.kind: line for line in bot_lines(db_session, w.parent)}
     # Only the newest question about these doses can be answered.
     assert lines["reminder"].buttons == []
-    assert lines["follow_up"].buttons == [("ले ली ✅", f"t:{lines['follow_up'].id}"),
+    assert lines["follow_up"].buttons == [("ले ली", f"t:{lines['follow_up'].id}"),
                                           ("अभी नहीं", f"n:{lines['follow_up'].id}")]
 
 

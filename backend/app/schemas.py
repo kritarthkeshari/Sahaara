@@ -619,7 +619,6 @@ class RemedyOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     key: str
-    icon: str
     title: str
     how: str
     why: str

@@ -40,7 +40,7 @@ def test_it_only_names_groups_that_exist(remedy):
 
 @every_remedy
 def test_the_texts_are_complete_sentences(remedy):
-    assert remedy.title and remedy.icon
+    assert remedy.title
     for text in (remedy.how, remedy.why):
         assert text[0].isupper() and text.endswith(".")
     for caution in remedy.cautions:  # shown after "Because of Glimepiride:"

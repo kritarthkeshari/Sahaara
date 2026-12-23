@@ -218,7 +218,7 @@ def test_a_typed_reply_is_handled_by_the_bot_not_the_assistant(client, db_sessio
     # What was typed isn't in the answer; `message_id` says which line stands for it.
     mine = [m for m in r["messages"] if m["sender"] == "me"]
     assert [(m["id"], m["text"], m["intent"]) for m in mine] == [(r["message_id"], None, "taken")]
-    assert "धन्यवाद! दर्ज कर लिया ✅" in [m["text"] for m in r["messages"]]
+    assert "धन्यवाद! दर्ज कर लिया" in [m["text"] for m in r["messages"]]
     assert llm.requests == []  # the assistant wasn't asked
     turn = db_session.scalars(select(ChatTurn)).one()
     assert (turn.kind, turn.model_calls, llm.read) == ("reply", 1, [turn.id])
@@ -351,7 +351,7 @@ def test_a_tap_answers_the_reminder_and_returns_the_chat(client, db_session, cha
     lines = client.post("/api/v1/chat/tap", json=body, headers=as_user(PARENT_PHONE)).json()
 
     db_session.refresh(dose)
-    assert (label, dose.status, dose.confirmed_via) == ("ले ली ✅", DoseStatus.taken, "web_chat")
+    assert (label, dose.status, dose.confirmed_via) == ("ले ली", DoseStatus.taken, "web_chat")
     assert [(m["sender"], m["taken"]) for m in lines if m["kind"] == "reminder"] == [("bot", True)]
 
 

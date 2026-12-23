@@ -54,7 +54,7 @@ def test_an_sos_goes_to_everyone_with_buttons_and_the_parent_gets_fixed_text(db_
         (str(OWNER_CHAT), "sos_alert"), (str(CAREGIVER_CHAT), "sos_alert"),
         (str(w.parent.telegram_chat_id), "ack_help")]
     owner_message = first_send_to(db_session, alert, w.owner)
-    assert gateway.sent[0]["buttons"] == [("I've seen it ✅", f"a:{owner_message.id}"),
+    assert gateway.sent[0]["buttons"] == [("I've seen it", f"a:{owner_message.id}"),
                                           ("False alarm", f"f:{owner_message.id}")]
     assert "112" in gateway.sent[2]["text"]
     assert alert.details == {"text": "seene mein dard hai", "source": "telegram"}
