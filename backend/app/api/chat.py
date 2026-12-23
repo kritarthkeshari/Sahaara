@@ -1,7 +1,7 @@
 """The app's chat: the bot's messages (S19) and the chat assistant (S13).
 
   GET  /chat/messages  this login's own conversation with the bot
-  GET  /chat/unopened  how many of its messages wait (the number on the Chat tab)
+  GET  /chat/unopened  how many of its messages wait (the number in the menu)
   POST /chat/tap       a button under a reminder ("I took it", "Not yet")
   POST /chat           a typed message: a parent's reply, or a question for the assistant
 

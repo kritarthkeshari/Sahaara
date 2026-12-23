@@ -14,7 +14,7 @@ export const fromMe = (over: Partial<ChatMessage> = {}): ChatMessage =>
 
 // A reminder that can still be answered.
 export const asking = () =>
-  fromBot({ buttons: [["ले ली ✅", "t:m1"], ["अभी नहीं", "n:m1"]] });
+  fromBot({ buttons: [["ले ली", "t:m1"], ["अभी नहीं", "n:m1"]] });
 
 export const missedDose = (over: Partial<NonNullable<ChatMessage["alert"]>> = {}) => fromBot({
   id: "m2", kind: "alert", text: "Missed dose: Sunita did not confirm the 08:00 dose.",

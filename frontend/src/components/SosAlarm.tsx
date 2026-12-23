@@ -1,8 +1,12 @@
+import { BellOff, CircleAlert, CircleCheck, Phone, Siren } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError } from "../api";
+import { createPortal } from "react-dom";
 import { beep, soundOn, soundSupported, turnOnSound } from "../alarmSound";
+import { ALERTS_CHANGED, POLL_MS } from "../alerts";
+import { api, ApiError } from "../api";
+import { whenText } from "../time";
 import type { Alarm } from "../types";
-import { ALERTS_CHANGED } from "./AlertsPanel";
+import { Button, ErrorNote } from "../ui";
 
 // The SOS alarm for the earner and caregivers (SCOPE S12).
 //
@@ -13,12 +17,11 @@ import { ALERTS_CHANGED } from "./AlertsPanel";
 // (keyword safety net or the help button), never by the AI. The same SOS is also
 // in the chat (ChatPanel). It can ring only on a page that is open.
 //
-// Browsers block sound until the person clicks the page, so the header shows a
+// Browsers block sound until the person clicks the page, so the top bar shows a
 // "Turn on alarm sound" button until they do; any other click on the page turns
 // the sound on too. That button also asks for desktop notifications, which
 // still show when this tab is in the background.
 
-export const POLL_MS = 5000;
 const BEEP_MS = 2000;
 const SOUND_BUTTON = "sound-off";
 
@@ -28,21 +31,13 @@ const ROLE_TEXT: Record<Alarm["contacts"][number]["role"], string> = {
   caregiver: "caregiver",
 };
 
-// "22:20" for an SOS from today, "19 Dec, 22:20" for an older one (India time).
-export function whenText(iso: string, now: Date = new Date()): string {
-  const zone = { timeZone: "Asia/Kolkata" } as const;
-  const day = (d: Date) => d.toLocaleDateString("en-GB", { ...zone, day: "numeric", month: "short" });
-  const at = new Date(iso);
-  const time = at.toLocaleTimeString("en-GB", { ...zone, hour: "2-digit", minute: "2-digit" });
-  return day(at) === day(now) ? time : `${day(at)}, ${time}`;
-}
-
-function deliveryText({ member_name, status, error }: Alarm["deliveries"][number]): string {
-  if (status === "opened") return `✓ ${member_name}'s app has shown it`;
-  if (status === "waiting") return `⚠ ${member_name} hasn't opened the app yet, please call`;
-  if (status === "queued") return `Sending to ${member_name}…`;
-  if (status === "sent") return `✓ Sent to ${member_name}`;
-  return `⚠ Not delivered to ${member_name}${error ? ` (${error})` : ""}`;
+// How far the alert got with each member of the family.
+function deliveryText({ member_name, status, error }: Alarm["deliveries"][number]) {
+  if (status === "opened") return { ok: true, text: `${member_name}'s app has shown it` };
+  if (status === "waiting") return { ok: false, text: `${member_name} hasn't opened the app yet, please call` };
+  if (status === "queued") return { ok: true, text: `Sending to ${member_name}…` };
+  if (status === "sent") return { ok: true, text: `Sent to ${member_name}` };
+  return { ok: false, text: `Not delivered to ${member_name}${error ? ` (${error})` : ""}` };
 }
 
 export default function SosAlarm({ pollMs = POLL_MS }: { pollMs?: number }) {
@@ -120,63 +115,81 @@ export default function SosAlarm({ pollMs = POLL_MS }: { pollMs?: number }) {
     }
   }
 
-  const soundButton = soundSupported() && !soundReady && (
-    <button className={SOUND_BUTTON} onClick={turnOn}>🔕 Turn on alarm sound</button>
-  );
-  if (alarms.length === 0) return soundButton || null;
-
-  const alarm = alarms[0];
+  const silent = soundSupported() && !soundReady;
   return (
     <>
-      {soundButton}
-      <div className="sos-overlay">
-        <div className="sos-box" role="alertdialog" aria-modal="true"
-             aria-labelledby="sos-title" aria-describedby="sos-what">
-          <h2 id="sos-title">🚨 SOS: {alarm.parent_name} needs help</h2>
-          <p id="sos-what" className="sos-what">
+      {silent && <Button className={SOUND_BUTTON} icon={BellOff} onClick={turnOn}>Turn on alarm sound</Button>}
+      {/* Drawn straight into the body, so no page or menu can sit on top of it. */}
+      {ringing && createPortal(
+        <AlarmBox alarm={alarms[0]} others={alarms.length - 1} silent={silent} error={error}
+                  onAnswer={(resolution) => acknowledge(alarms[0].id, resolution)} />,
+        document.body,
+      )}
+    </>
+  );
+}
+
+type BoxProps = {
+  alarm: Alarm;
+  others: number; // more SOS calls waiting behind this one
+  silent: boolean; // the browser doesn't allow sound yet
+  error: string | null;
+  onAnswer: (resolution: "on_it" | "false_alarm") => void;
+};
+
+function AlarmBox({ alarm, others, silent, error, onAnswer }: BoxProps) {
+  return (
+    <div className="sos-overlay">
+      <div className="sos-box" role="alertdialog" aria-modal="true"
+           aria-labelledby="sos-title" aria-describedby="sos-what">
+        <header>
+          <span className="sos-icon"><Siren aria-hidden="true" /></span>
+          <h2 id="sos-title">SOS: {alarm.parent_name} needs help</h2>
+          <p id="sos-what">
             {alarm.source === "web_button"
               ? "Pressed the help button in the app."
               : <>Said {alarm.source === "web_chat" ? "in the chat" : "in a message"}:{" "}
                   <q>{alarm.text}</q></>}
           </p>
-          <p className="small">
+          <p className="muted small">
             At {whenText(alarm.created_at)}
             {alarm.notify_count > 0 && ` · alert repeated ${alarm.notify_count} times`}
           </p>
+        </header>
 
-          <h3>Call</h3>
-          <ul className="call-list">
-            {alarm.contacts.map((c) => (
-              <li key={`${c.role}-${c.phone}`}>
-                <a className="call" href={`tel:${c.phone}`}>
-                  📞 {c.name} <span className="small">({ROLE_TEXT[c.role]}) {c.phone}</span>
-                </a>
-              </li>
-            ))}
+        <h3>Call</h3>
+        <ul className="call-list">
+          {alarm.contacts.map((c) => (
+            <li key={`${c.role}-${c.phone}`}>
+              <a className="btn btn-secondary btn-lg" href={`tel:${c.phone}`}>
+                <Phone aria-hidden="true" />
+                {c.name} <small>({ROLE_TEXT[c.role]}) {c.phone}</small>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        {alarm.deliveries.length > 0 && (
+          <ul className="deliveries">
+            {alarm.deliveries.map((d, i) => {
+              const { ok, text } = deliveryText(d);
+              const Icon = ok ? CircleCheck : CircleAlert;
+              return <li key={i} className={ok ? "ok" : "warn"}><Icon aria-hidden="true" />{text}</li>;
+            })}
           </ul>
+        )}
 
-          {alarm.deliveries.length > 0 && (
-            <ul className="small delivery-list">
-              {alarm.deliveries.map((d, i) => <li key={i}>{deliveryText(d)}</li>)}
-            </ul>
-          )}
-
-          <div className="sos-actions">
-            <button className="primary big" autoFocus onClick={() => acknowledge(alarm.id, "on_it")}>
-              I'm on it
-            </button>
-            <button className="big" onClick={() => acknowledge(alarm.id, "false_alarm")}>
-              False alarm
-            </button>
-          </div>
-          <p className="muted small">
-            The rest of the family and {alarm.parent_name} are told who is handling it.
-          </p>
-          {soundSupported() && !soundReady && <p className="small">🔇 Tap anywhere to hear the alarm.</p>}
-          {alarms.length > 1 && <p className="small">{alarms.length - 1} more SOS waiting after this one.</p>}
-          {error && <p role="alert">{error}</p>}
+        <div className="sos-actions">
+          <Button variant="danger" size="lg" autoFocus onClick={() => onAnswer("on_it")}>I&apos;m on it</Button>
+          <Button size="lg" onClick={() => onAnswer("false_alarm")}>False alarm</Button>
         </div>
+        <ErrorNote>{error}</ErrorNote>
+        <p className="muted small">
+          The rest of the family and {alarm.parent_name} are told who is handling it.
+          {silent && " Tap anywhere to hear the alarm."}
+          {others > 0 && ` ${others} more SOS waiting after this one.`}
+        </p>
       </div>
-    </>
+    </div>
   );
 }

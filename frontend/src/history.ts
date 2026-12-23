@@ -1,4 +1,4 @@
-import type { HistoryEntry, HistoryMedicine, MedicalHistory } from "./types";
+import type { HistoryEntry, HistoryKind, HistoryMedicine, MedicalHistory } from "./types";
 
 // Display helpers for the medical history (SCOPE S15). Dates are kept as the
 // family remembers them ("2015" or "2015-03"), so these never show a month or
@@ -24,7 +24,7 @@ export function howLong(since: string, today: Date): string {
   return `${month ? "" : "about "}${years} year${years === 1 ? "" : "s"}`;
 }
 
-export function medicineName(m: HistoryMedicine): string {
+export function medicineName(m: { name: string; strength: string | null }): string {
   return `${m.name} ${m.strength ?? ""}`.trim();
 }
 
@@ -42,16 +42,16 @@ export function isCurrent(m: HistoryMedicine, today: string): boolean {
 export type TimelineItem = {
   key: string;
   date: string; // partial
-  icon: string;
+  kind: HistoryKind | "medicine";
   title: string;
   note: string | null;
 };
 
-const ENTRY_TEXT: Record<HistoryEntry["kind"], { icon: string; start: string; end: string }> = {
-  condition: { icon: "🩺", start: "Diagnosed: ", end: "No longer has: " },
-  allergy: { icon: "⚠️", start: "Allergy found: ", end: "Allergy ended: " },
-  surgery: { icon: "🏥", start: "", end: "Finished: " },
-  past_medicine: { icon: "💊", start: "Started ", end: "Stopped " },
+const ENTRY_TEXT: Record<HistoryEntry["kind"], { start: string; end: string }> = {
+  condition: { start: "Diagnosed: ", end: "No longer has: " },
+  allergy: { start: "Allergy found: ", end: "Allergy ended: " },
+  surgery: { start: "", end: "Finished: " },
+  past_medicine: { start: "Started ", end: "Stopped " },
 };
 
 // Everything with a known date, newest first. A medicine's start is only shown
@@ -61,12 +61,12 @@ export function timeline({ entries, medicines }: MedicalHistory, today: string):
   for (const e of entries) {
     const text = ENTRY_TEXT[e.kind];
     if (e.since) {
-      items.push({ key: `${e.id}-start`, date: e.since, icon: text.icon,
+      items.push({ key: `${e.id}-start`, date: e.since, kind: e.kind,
                    title: text.start + e.title, note: e.until ? null : e.details });
     }
     // An operation that started and ended together is one event.
     if (e.until && e.until !== e.since) {
-      items.push({ key: `${e.id}-end`, date: e.until, icon: text.icon,
+      items.push({ key: `${e.id}-end`, date: e.until, kind: e.kind,
                    title: text.end + e.title, note: e.details });
     } else if (e.until) {
       items[items.length - 1].note = e.details;
@@ -75,11 +75,11 @@ export function timeline({ entries, medicines }: MedicalHistory, today: string):
   for (const m of medicines) {
     const reason = entries.find((e) => e.id === m.condition_id);
     if (m.taking_since) {
-      items.push({ key: `${m.id}-start`, date: m.taking_since, icon: "💊",
+      items.push({ key: `${m.id}-start`, date: m.taking_since, kind: "medicine",
                    title: `Started ${medicineName(m)}`, note: reason ? `For ${reason.title}` : null });
     }
     if (m.end_date && !isCurrent(m, today)) {
-      items.push({ key: `${m.id}-end`, date: m.end_date, icon: "💊",
+      items.push({ key: `${m.id}-end`, date: m.end_date, kind: "medicine",
                    title: `Stopped ${medicineName(m)}`, note: null });
     }
   }

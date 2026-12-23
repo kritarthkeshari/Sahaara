@@ -336,7 +336,7 @@ export type RemedySource = { name: string; url: string };
 
 export type RemedySuggestion = {
   remedy: {
-    key: string; icon: string; title: string; how: string; why: string; sources: RemedySource[];
+    key: string; title: string; how: string; why: string; sources: RemedySource[];
   };
   helps: string[]; // the parent's diagnoses it's for
   status: "good" | "weak" | "ask" | "avoid";

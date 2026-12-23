@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { fakeFetch } from "../test/fakeFetch";
 import { LAB_TESTS } from "../test/labTests";
@@ -50,12 +50,12 @@ test("rows, flags and numbers come from the AI's reading", () => {
 
 test("shows the values next to the photo and highlights the flagged ones", async () => {
   fakeFetch(routes(report()));
-  render(<LabReviewScreen reportId="lr1" onDone={() => {}} />);
+  render(<LabReviewScreen reportId="lr1" parentId="p1" onDone={() => {}} />);
 
   const second = await screen.findByLabelText("Value 2");
   expect((second as HTMLInputElement).value).toBe("1260");
-  expect(second.closest("tr")?.dataset.flagged).toBe("true");
-  expect(screen.getByLabelText("Value 1").closest("tr")?.dataset.flagged).toBe("false");
+  expect(second.closest("li")?.dataset.flagged).toBe("true");
+  expect(screen.getByLabelText("Value 1").closest("li")?.dataset.flagged).toBe("false");
   expect((screen.getByLabelText(/Date the sample was taken/) as HTMLInputElement).value).toBe("2026-11-05");
   expect(await screen.findByAltText("Lab report photo")).toBeTruthy();
 });
@@ -63,12 +63,12 @@ test("shows the values next to the photo and highlights the flagged ones", async
 test("approving sends the date and the values as fixed, then returns", async () => {
   const onDone = vi.fn();
   const calls = fakeFetch(routes(report(), { "POST /lab-reports/lr1/approve": { body: [] } }));
-  render(<LabReviewScreen reportId="lr1" onDone={onDone} />);
+  render(<LabReviewScreen reportId="lr1" parentId="p1" onDone={onDone} />);
 
   fireEvent.change(await screen.findByLabelText("Value 2"), { target: { value: "126" } }); // slipped decimal
   fireEvent.click(screen.getByText("Approve and save values"));
 
-  await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
+  await waitFor(() => expect(onDone).toHaveBeenCalled());
   const sent = approveBody(calls);
   expect(sent.collected_on).toBe("2026-11-05");
   expect(sent.results).toEqual([
@@ -79,7 +79,7 @@ test("approving sends the date and the values as fixed, then returns", async () 
 
 test("removing a row and adding a test change what is sent", async () => {
   const calls = fakeFetch(routes(report(), { "POST /lab-reports/lr1/approve": { body: [] } }));
-  render(<LabReviewScreen reportId="lr1" onDone={() => {}} />);
+  render(<LabReviewScreen reportId="lr1" parentId="p1" onDone={() => {}} />);
 
   await screen.findByLabelText("Value 2");
   fireEvent.click(screen.getAllByText("Remove")[1]);
@@ -90,13 +90,13 @@ test("removing a row and adding a test change what is sent", async () => {
   fireEvent.change(screen.getByLabelText("Value 2"), { target: { value: "3.1" } });
   fireEvent.click(screen.getByText("Approve and save values"));
 
-  await vi.waitFor(() => expect(calls.some((c) => c.path.endsWith("/approve"))).toBe(true));
+  await waitFor(() => expect(calls.some((c) => c.path.endsWith("/approve"))).toBe(true));
   expect(approveBody(calls).results.map((r: { test: string }) => r.test)).toEqual(["hba1c", "tsh"]);
 });
 
 test("without a printed sample date, approval waits until one is typed", async () => {
   fakeFetch(routes(report({ collected_on: null })));
-  render(<LabReviewScreen reportId="lr1" onDone={() => {}} />);
+  render(<LabReviewScreen reportId="lr1" parentId="p1" onDone={() => {}} />);
 
   expect(await screen.findByText(/didn't find the sample date/)).toBeTruthy();
   const approveButton = screen.getByText("Approve and save values") as HTMLButtonElement;
@@ -107,7 +107,7 @@ test("without a printed sample date, approval waits until one is typed", async (
 
 test("a document that isn't a lab report starts with no rows", async () => {
   fakeFetch(routes(report({ is_lab_report: false, results: [], other_tests: [] })));
-  render(<LabReviewScreen reportId="lr1" onDone={() => {}} />);
+  render(<LabReviewScreen reportId="lr1" parentId="p1" onDone={() => {}} />);
 
   expect(await screen.findByText(/isn't a lab report/)).toBeTruthy();
   expect(screen.queryByLabelText("Value 1")).toBeNull();
@@ -115,7 +115,7 @@ test("a document that isn't a lab report starts with no rows", async () => {
 
 test("a failed reading asks for the values to be typed in", async () => {
   fakeFetch(routes(report({}, "failed")));
-  render(<LabReviewScreen reportId="lr1" onDone={() => {}} />);
+  render(<LabReviewScreen reportId="lr1" parentId="p1" onDone={() => {}} />);
 
   expect(await screen.findByText(/couldn't read this report/)).toBeTruthy();
   expect((screen.getByLabelText("Value 1") as HTMLInputElement).value).toBe("");
@@ -126,7 +126,7 @@ test("untracked tests are listed, and the API's refusal is shown", async () => {
   fakeFetch(routes(report({ other_tests: ["SGPT", "ESR"] }), {
     "POST /lab-reports/lr1/approve": { status: 409, body: { detail: "Already recorded for 05 Nov 2026: HbA1c" } },
   }));
-  render(<LabReviewScreen reportId="lr1" onDone={onDone} />);
+  render(<LabReviewScreen reportId="lr1" parentId="p1" onDone={onDone} />);
 
   expect(await screen.findByText(/not tracked by the app \(not saved\): SGPT, ESR/)).toBeTruthy();
   fireEvent.click(screen.getByText("Approve and save values"));
@@ -134,12 +134,28 @@ test("untracked tests are listed, and the API's refusal is shown", async () => {
   expect(onDone).not.toHaveBeenCalled();
 });
 
+test("another parent's report is refused, whatever the address says", async () => {
+  fakeFetch(routes({ ...report(), parent_id: "p2" }));
+  render(<LabReviewScreen reportId="lr1" parentId="p1" onDone={() => {}} />);
+
+  expect(await screen.findByText("This lab report isn't theirs")).toBeTruthy();
+  expect(screen.queryByText("Approve and save values")).toBeNull();
+});
+
+test("one that was already approved can't be approved again", async () => {
+  fakeFetch(routes(report({}, "approved")));
+  render(<LabReviewScreen reportId="lr1" parentId="p1" onDone={() => {}} />);
+
+  expect(await screen.findByText("This was already approved")).toBeTruthy();
+  expect(screen.queryByText("Approve and save values")).toBeNull();
+});
+
 test("rejecting saves nothing and returns", async () => {
   const onDone = vi.fn();
   const calls = fakeFetch(routes(report(), { "POST /lab-reports/lr1/reject": { body: report() } }));
-  render(<LabReviewScreen reportId="lr1" onDone={onDone} />);
+  render(<LabReviewScreen reportId="lr1" parentId="p1" onDone={onDone} />);
 
   fireEvent.click(await screen.findByText("Reject"));
-  await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
+  await waitFor(() => expect(onDone).toHaveBeenCalled());
   expect(calls.some((c) => c.path.endsWith("/approve"))).toBe(false);
 });

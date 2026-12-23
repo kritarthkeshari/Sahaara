@@ -36,7 +36,7 @@ const row = (text: string) => screen.getByText(text).closest("tr")!.textContent;
 
 test("puts the family's records on one sheet", async () => {
   fakeFetch(FULL);
-  render(<DoctorSheet parent={parent} onBack={() => {}} />);
+  render(<DoctorSheet parent={parent} />);
 
   expect((await screen.findByText(/Penicillin \(Rash\)/)).textContent).toContain("Allergies");
   expect(row("Metformin 500 mg")).toContain("1 per dose · 21:00 · every day");
@@ -50,7 +50,7 @@ test("puts the family's records on one sheet", async () => {
 
 test("a finished course is a past medicine, not a current one", async () => {
   fakeFetch(FULL);
-  render(<DoctorSheet parent={parent} onBack={() => {}} />);
+  render(<DoctorSheet parent={parent} />);
   const item = await screen.findByText(/Amoxicillin, ended 5 Jan 2020/);
   expect(item.closest("table")).toBeNull();
 });
@@ -58,7 +58,7 @@ test("a finished course is a past medicine, not a current one", async () => {
 test("empty records say 'not recorded', never 'none' as a fact", async () => {
   fakeFetch({ "GET /parents/p1/history": { body: EMPTY_HISTORY }, "GET /parents/p1/medicines": { body: [] },
               "GET /parents/p1/adherence?days=14": { body: [] }, "GET /parents/p1/lab-results": { body: [] } });
-  render(<DoctorSheet parent={parent} onBack={() => {}} />);
+  render(<DoctorSheet parent={parent} />);
   expect(await screen.findByText(/none recorded. Please ask/)).toBeTruthy();
   expect(screen.getByText("No doses recorded in this period.")).toBeTruthy();
   expect(screen.getByText(/Age not recorded · Blood group: not recorded/)).toBeTruthy();
@@ -68,7 +68,7 @@ test("prints only when everything has loaded; a failed part shows no sheet", asy
   const print = vi.fn();
   vi.stubGlobal("print", print);
   fakeFetch(FULL);
-  render(<DoctorSheet parent={parent} onBack={() => {}} />);
+  render(<DoctorSheet parent={parent} />);
   const button = screen.getByText("Print or save as PDF") as HTMLButtonElement;
   expect(button.disabled).toBe(true);
   await screen.findByText("Taking now");
@@ -77,7 +77,7 @@ test("prints only when everything has loaded; a failed part shows no sheet", asy
   cleanup();
 
   fakeFetch({ ...FULL, "GET /parents/p1/lab-results": { status: 500, body: { detail: "Server error" } } });
-  render(<DoctorSheet parent={parent} onBack={() => {}} />);
+  render(<DoctorSheet parent={parent} />);
   expect((await screen.findByRole("alert")).textContent).toBe("Server error");
   expect(screen.queryByText("Taking now")).toBeNull();
 });

@@ -1,11 +1,11 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { resetSound } from "../alarmSound";
+import { ALERTS_CHANGED } from "../alerts";
 import { answer, asking, fromBot, fromMe, missedDose, REMINDER } from "../test/chat";
 import { FakeAudioContext } from "../test/fakeAudio";
 import { fakeFetch, type Recorded } from "../test/fakeFetch";
 import type { ChatMessage, RoleName } from "../types";
-import { ALERTS_CHANGED } from "./AlertsPanel";
 import ChatPanel, { MAX_HISTORY, MAX_QUESTION, merge } from "./ChatPanel";
 
 afterEach(() => {
@@ -139,11 +139,11 @@ test("tapping 'I took it' under a reminder answers it", async () => {
   const onChanged = vi.fn();
   chat("parent", { onChanged });
 
-  fireEvent.click(await screen.findByRole("button", { name: "ले ली ✅" }));
+  fireEvent.click(await screen.findByRole("button", { name: "ले ली" }));
 
   expect(await screen.findByText("धन्यवाद!")).toBeTruthy();
-  expect(screen.getByText("✅ ले ली · Taken")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "ले ली ✅" })).toBeNull();
+  expect(screen.getByText("ले ली · Taken", { selector: ".done" })).toBeTruthy(); // under the reminder
+  expect(screen.queryByRole("button", { name: "ले ली" })).toBeNull();
   expect(sent(calls, "/chat/tap")).toEqual([{ role: "parent", family_id: "f1", data: "t:m1" }]);
   expect(onChanged).toHaveBeenCalledTimes(1); // the parent's screen reloads today's medicines
 });
@@ -169,8 +169,8 @@ test("a typed reply keeps the words, shows what they meant, and isn't sent as hi
 
   expect(await screen.findByText("धन्यवाद!")).toBeTruthy();
   const typed = screen.getByText("le li beta");
-  expect(typed.textContent).toContain("ले ली ✅ · Taken");
-  expect(document.querySelectorAll(".chat-line.user")).toHaveLength(1); // one line, not two
+  expect(typed.textContent).toContain("ले ली · Taken");
+  expect(document.querySelectorAll(".bubble.me")).toHaveLength(1); // one line, not two
   expect(onChanged).toHaveBeenCalledTimes(1);
 
   type("raat ko kya lena hai?");
@@ -190,22 +190,22 @@ test("a check already on its way doesn't bring an answered reminder's buttons ba
     return new Promise((resolve) => { finishOldCheck = () => resolve(response([asking()])); });
   }));
   chat("parent", { pollMs: 20 });
-  const button = await screen.findByRole("button", { name: "ले ली ✅" });
-  await vi.waitFor(() => expect(checks).toBeGreaterThan(1)); // the second one is slow
+  const button = await screen.findByRole("button", { name: "ले ली" });
+  await waitFor(() => expect(checks).toBeGreaterThan(1)); // the second one is slow
 
   fireEvent.click(button);
   await screen.findByText("धन्यवाद!");
   await act(async () => finishOldCheck());
 
-  expect(screen.getByText("✅ ले ली · Taken")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "ले ली ✅" })).toBeNull();
+  expect(screen.getByText("ले ली · Taken", { selector: ".done" })).toBeTruthy(); // under the reminder
+  expect(screen.queryByRole("button", { name: "ले ली" })).toBeNull();
 });
 
 test("a parent who hasn't said yes sees the chat only if something is in it", async () => {
   let now: ChatMessage[] = [];
   const calls = fakeFetch({ "GET /chat/messages?role=parent&family_id=f1": () => ({ body: now }) });
   const { container } = chat("parent", { canType: false, pollMs: 20 });
-  await vi.waitFor(() => expect(calls.length).toBeGreaterThan(1));
+  await waitFor(() => expect(calls.length).toBeGreaterThan(1));
   expect(container.textContent).toBe("");
 
   now = [fromBot({ kind: "ack", text: "Asha ने आपका संदेश देख लिया है।" })]; // after their SOS
@@ -221,7 +221,7 @@ test("the chat is checked at once when the parent says yes", async () => {
   let now: ChatMessage[] = [];
   const calls = fakeFetch({ "GET /chat/messages?role=parent&family_id=f1": () => ({ body: now }) });
   const { rerender } = chat("parent", { canType: false, pollMs: 60_000 });
-  await vi.waitFor(() => expect(calls).toHaveLength(1));
+  await waitFor(() => expect(calls).toHaveLength(1));
 
   now = [fromBot({ kind: "ack", text: "धन्यवाद!" })]; // the bot's answer to their yes
   rerender(<ChatPanel role="parent" familyId="f1" canType pollMs={60_000} />);
@@ -247,7 +247,7 @@ test("the earner marks a missed dose as seen from the chat", async () => {
 
   fireEvent.click(await screen.findByRole("button", { name: "I've seen it" }));
 
-  expect(await screen.findByText("✅ Rahul has seen it")).toBeTruthy();
+  expect(await screen.findByText("Rahul has seen it")).toBeTruthy();
   expect(sent(calls, "/alerts/a1/acknowledge")).toHaveLength(1);
   expect(reloads).toHaveBeenCalledTimes(1); // the alerts list on the page reloads too
   window.removeEventListener(ALERTS_CHANGED, reloads);
@@ -272,7 +272,7 @@ test("an SOS answered on the alarm shows here at once", async () => {
   alert = missedDose({ kind: "sos", status: "acknowledged", resolution: "on_it", seen_by: "Asha" });
   await act(async () => { window.dispatchEvent(new Event(ALERTS_CHANGED)); });
 
-  expect(await screen.findByText("✅ Asha is on it")).toBeTruthy();
+  expect(await screen.findByText("Asha is on it")).toBeTruthy();
 });
 
 // --- Checking for new messages --------------------------------------------------------------
@@ -283,7 +283,7 @@ test("a new message appears by itself with a chime; the first ones are silent", 
   const calls = fakeFetch({ "GET /chat/messages?role=parent&family_id=f1": () => ({ body: now }) });
   chat("parent", { pollMs: 20 });
   fireEvent.pointerDown(await screen.findByText("Good morning")); // any click allows sound
-  await vi.waitFor(() => expect(calls.length).toBeGreaterThan(2));
+  await waitFor(() => expect(calls.length).toBeGreaterThan(2));
   expect(FakeAudioContext.last!.tones).toEqual([]);
 
   now = [...now, asking()];

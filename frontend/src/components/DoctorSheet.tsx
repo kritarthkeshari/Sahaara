@@ -1,3 +1,4 @@
+import { Printer, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import { formatPartial, isCurrent, isoDay, medicineName } from "../history";
@@ -5,6 +6,7 @@ import { formatDate, formatValue, POSITION_TEXT, rangeText } from "../lab";
 import type { AdherenceDay, LabResult, MedicalHistory, Medicine, Parent } from "../types";
 import { dayLabel, summary } from "./AdherenceChart";
 import { scheduleText } from "./MedicineList";
+import { Button, ErrorNote, Loading, LogoMark, Table } from "../ui";
 
 // The doctor visit sheet (SCOPE S16): one page to print and hand to the doctor.
 // It only repeats what the app already has: the family's medical history, the
@@ -31,7 +33,7 @@ export function labRows(labs: LabResult[]): { latest: LabResult; earlier: LabRes
   });
 }
 
-export default function DoctorSheet({ parent, onBack }: { parent: Parent; onBack: () => void }) {
+export default function DoctorSheet({ parent }: { parent: Parent }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,15 +50,20 @@ export default function DoctorSheet({ parent, onBack }: { parent: Parent; onBack
   }, [parent.id]);
 
   return (
-    <section>
-      <div className="no-print sheet-actions">
-        <button className="link" onClick={onBack}>← {parent.name}</button>
-        <button className="primary" disabled={!data} onClick={() => window.print()}>Print or save as PDF</button>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {!data && !error && <p>Loading…</p>}
+    <div className="stack">
+      <header className="section-title no-print">
+        <div>
+          <h2>Doctor visit sheet</h2>
+          <p>One page to print and hand to the doctor. It only repeats your records: no AI writes it.</p>
+        </div>
+        <Button variant="primary" icon={Printer} disabled={!data} onClick={() => window.print()}>
+          Print or save as PDF
+        </Button>
+      </header>
+      <ErrorNote>{error}</ErrorNote>
+      {!data && !error && <Loading lines={8} />}
       {data && <Sheet parent={parent} {...data} />}
-    </section>
+    </div>
   );
 }
 
@@ -75,22 +82,26 @@ function Sheet({ parent, history, medicines, days, labs }: Data & { parent: Pare
   const missedDays = days.filter((d) => d.missed > 0);
 
   return (
-    <article className="card doctor-sheet">
+    <article className="doctor-sheet">
       <header>
+        <LogoMark />
         <h2>{parent.name}</h2>
         <p>
           {profile.birth_year ? `Age about ${now.getFullYear() - profile.birth_year}` : "Age not recorded"}
           {" · "}Blood group: {profile.blood_group ?? "not recorded"}
           {profile.doctor_name && ` · Regular doctor: ${profile.doctor_name}`}
         </p>
-        <p className="small muted">Doctor visit sheet, made with CareBridge on {formatDate(today)}</p>
+        <p className="muted small">Doctor visit sheet, made with CareBridge on {formatDate(today)}</p>
       </header>
 
-      <div className={`allergy-box${allergies.length ? " has" : ""}`}>
-        <b>Allergies: </b>
-        {allergies.length
-          ? allergies.map((a) => a.title + (a.details ? ` (${a.details})` : "")).join("; ")
-          : "none recorded. Please ask."}
+      <div className={allergies.length ? "allergies has" : "allergies"}>
+        <p>
+          {allergies.length > 0 && <TriangleAlert aria-hidden="true" />}
+          <b>Allergies: </b>
+          {allergies.length
+            ? allergies.map((a) => a.title + (a.details ? ` (${a.details})` : "")).join("; ")
+            : "none recorded. Please ask."}
+        </p>
       </div>
 
       <h3>Conditions</h3>
@@ -106,27 +117,24 @@ function Sheet({ parent, history, medicines, days, labs }: Data & { parent: Pare
 
       <h3>Taking now</h3>
       {current.length === 0 ? <p>No current medicines recorded.</p> : (
-        <table>
-          <thead><tr><th>Medicine</th><th>How it&apos;s taken</th><th>Since</th><th>For</th></tr></thead>
-          <tbody>
-            {current.map((m) => {
-              const schedule = medicines.find((x) => x.id === m.id);
-              const how = [
-                schedule?.units_per_dose && `${schedule.units_per_dose} per dose`,
-                schedule && scheduleText(schedule),
-                m.instructions,
-              ].filter(Boolean).join(" · ");
-              return (
-                <tr key={m.id}>
-                  <td><b>{medicineName(m)}</b></td>
-                  <td>{how || "–"}</td>
-                  <td>{m.taking_since ? formatPartial(m.taking_since) : "Not recorded"}</td>
-                  <td>{conditions.find((c) => c.id === m.condition_id)?.title ?? "Not recorded"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <Table heads={["Medicine", "How it's taken", "Since", "For"]}
+               rows={current.map((m) => {
+                 const schedule = medicines.find((x) => x.id === m.id);
+                 const how = [
+                   schedule?.units_per_dose && `${schedule.units_per_dose} per dose`,
+                   schedule && scheduleText(schedule),
+                   m.instructions,
+                 ].filter(Boolean).join(" · ");
+                 return {
+                   key: m.id,
+                   cells: [
+                     <b>{medicineName(m)}</b>,
+                     how || "–",
+                     m.taking_since ? formatPartial(m.taking_since) : "Not recorded",
+                     conditions.find((c) => c.id === m.condition_id)?.title ?? "Not recorded",
+                   ],
+                 };
+               })} />
       )}
 
       <h3>Doses in the last 14 days</h3>
@@ -136,32 +144,27 @@ function Sheet({ parent, history, medicines, days, labs }: Data & { parent: Pare
           {doses.notSent > 0 && `, ${doses.notSent} not asked (reminder not sent)`}.
           {missedDays.length > 0 &&
             ` Missed on: ${missedDays.map((d) => `${dayLabel(d.day)} (${d.missed})`).join(", ")}.`}
-          <span className="small muted"> Counted from replies and the family&apos;s marks.
+          <span className="muted small"> Counted from replies and the family&apos;s marks.
             &ldquo;Missed&rdquo; includes doses with no reply.</span>
         </p>
       )}
 
       <h3>Lab values</h3>
       {labs.length === 0 ? <p>None recorded.</p> : (
-        <table>
-          <thead><tr><th>Test</th><th>Latest</th><th>Lab&apos;s range</th><th>Earlier</th></tr></thead>
-          <tbody>
-            {labRows(labs).map(({ latest: r, earlier }) => (
-              <tr key={r.test}>
-                <td>{r.name}</td>
-                <td>
-                  <b>{formatValue(r.value)} {r.unit}</b> ({formatDate(r.collected_on)})
-                  {(r.position === "above" || r.position === "below") && <>, {POSITION_TEXT[r.position]}</>}
-                </td>
-                <td>{rangeText(r.ref_low, r.ref_high)}</td>
-                <td>
-                  {earlier.map((e) => `${formatValue(e.value)} ${e.unit} (${formatDate(e.collected_on)})`)
-                    .join(", ") || "–"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Table heads={["Test", "Latest", "Lab's range", "Earlier"]}
+               rows={labRows(labs).map(({ latest: r, earlier }) => ({
+                 key: r.test,
+                 cells: [
+                   r.name,
+                   <>
+                     <b>{formatValue(r.value)} {r.unit}</b> ({formatDate(r.collected_on)})
+                     {(r.position === "above" || r.position === "below") && <>, {POSITION_TEXT[r.position]}</>}
+                   </>,
+                   rangeText(r.ref_low, r.ref_high),
+                   earlier.map((e) => `${formatValue(e.value)} ${e.unit} (${formatDate(e.collected_on)})`)
+                     .join(", ") || "–",
+                 ],
+               }))} />
       )}
 
       {(surgeries.length > 0 || pastMedicines.length > 0 || stopped.length > 0) && (
@@ -188,7 +191,7 @@ function Sheet({ parent, history, medicines, days, labs }: Data & { parent: Pare
       <h3>Questions for the doctor</h3>
       <div className="write-line" /><div className="write-line" /><div className="write-line" />
 
-      <p className="small muted">
+      <p className="muted small">
         Written by the family and counted by the app; not checked by a doctor. Lab values were read
         from the reports and approved by the family: please check the original papers.
       </p>

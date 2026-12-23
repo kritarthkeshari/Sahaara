@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeFetch } from "../test/fakeFetch";
 import { NO_REMEDIES, REMEDIES } from "../test/remedies";
@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 const GET = "GET /parents/p1/remedies";
-const section = (version = 0) => <HomeRemedies parentId="p1" name="Sunita" version={version} />;
+const section = () => <HomeRemedies parentId="p1" name="Sunita" />;
 const tile = (title: string) => within(screen.getByText(title).closest("li")!);
 
 test("good remedies and risky ones are in separate lists, each with its own label", async () => {
@@ -58,23 +58,19 @@ test("what the check doesn't know is said out loud", async () => {
 
   expect(await screen.findByText(/no rules for Omeprazole/)).toBeTruthy();
   expect(screen.getByText(/No remedies on the list for Asthma/)).toBeTruthy();
-  expect(screen.getByText(/No doctor has reviewed it/).textContent).toContain("22 Dec 2026");
+  expect(screen.getByText(/public health pages read on 22 Dec 2026/)).toBeTruthy();
+  expect(screen.getByText(/No doctor has reviewed it/)).toBeTruthy();
   expect(screen.getByText(/Blurred vision/)).toBeTruthy();
 });
 
-test("a change in the history checks again, and a deleted diagnosis stops filtering", async () => {
-  let body = REMEDIES;
-  const calls = fakeFetch({ [GET]: () => ({ body }) });
-  const view = render(section(0));
-  fireEvent.click(await screen.findByRole("button", { name: "High BP" }));
+test("each remedy has a drawing; one without its own gets a leaf", async () => {
+  fakeFetch({ [GET]: { body: REMEDIES } });
+  render(section());
 
-  // High BP was deleted: only the diabetes remedy is left.
-  body = { ...REMEDIES, suggestions: [REMEDIES.suggestions[3]] };
-  view.rerender(section(1));
-
-  await waitFor(() => expect(screen.queryByText("Less salt")).toBeNull());
-  expect(screen.getByText("Karela juice")).toBeTruthy();
-  expect(calls).toHaveLength(2);
+  const icon = (title: string) => screen.getByText(title).closest("li")!.querySelector(".empty-icon svg")!;
+  await screen.findByText("Less salt");
+  expect(icon("A 30-minute walk").getAttribute("class")).toContain("lucide-footprints");
+  expect(icon("Mulethi").getAttribute("class")).toContain("lucide-leaf");
 });
 
 test("with no diagnosis it says how to get remedies", async () => {

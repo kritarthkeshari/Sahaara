@@ -1,6 +1,9 @@
+import { Pill, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api, apiImageUrl, ApiError } from "../api";
+import { api, ApiError } from "../api";
 import type { ExtractedMedicine, Frequency, Prescription, PrescriptionCheck, Slot } from "../types";
+import { Button, Card, ErrorNote, Field, Loading, Notice } from "../ui";
+import { canReview, NothingToReview, ReviewPhoto, ReviewRow } from "./ReviewParts";
 import SafetyCheck, { stopIds } from "./SafetyCheck";
 
 // The human approval step (guardrail): the earner checks what the AI read,
@@ -10,7 +13,7 @@ import SafetyCheck, { stopIds } from "./SafetyCheck";
 const SLOTS: Slot[] = ["morning", "afternoon", "night"];
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
-// One editable row. Numbers are kept as text while typing.
+// One editable medicine. Numbers are kept as text while typing.
 export type Row = {
   name: string;
   strength: string;
@@ -60,12 +63,15 @@ export function toPayload(row: Row) {
   };
 }
 
-type Props = { prescriptionId: string; onDone: () => void };
+type Props = {
+  prescriptionId: string;
+  parentId: string; // the parent whose page this is
+  onDone: () => void;
+};
 
-export default function ReviewScreen({ prescriptionId, onDone }: Props) {
+export default function ReviewScreen({ prescriptionId, parentId, onDone }: Props) {
   const [prescription, setPrescription] = useState<Prescription | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
-  const [photo, setPhoto] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [check, setCheck] = useState<PrescriptionCheck | null>(null); // null: not checked yet
@@ -75,18 +81,20 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
 
   useEffect(() => {
     api<Prescription>(`/prescriptions/${prescriptionId}`).then((p) => {
+      // An address can name one parent and another one's prescription. Approving that would
+      // give the medicines to the wrong person, so it's refused.
+      if (p.parent_id !== parentId) throw new ApiError(404, "This prescription isn't theirs");
       setPrescription(p);
       const meds = p.extracted?.medicines ?? [];
       setRows(meds.length ? meds.map(toRow) : [{ ...EMPTY_ROW }]);
     }).catch((e: ApiError) => setError(e.detail));
-    apiImageUrl(`/prescriptions/${prescriptionId}/file`).then(setPhoto).catch(() => {});
-  }, [prescriptionId]);
+  }, [prescriptionId, parentId]);
 
   // Check the list as it is now, a moment after each edit. Until the answer for
   // the latest edit is in, `check` is null and approving isn't possible.
   const named = JSON.stringify(rows.map(toPayload).filter((m) => m.name));
   useEffect(() => {
-    if (!prescription) return;
+    if (!prescription || !canReview(prescription.status)) return;
     let latest = true;
     setCheck(null);
     setError(null); // an old message no longer fits the edited list
@@ -106,13 +114,6 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
 
   function update(i: number, change: Partial<Row>) {
     setRows((current) => current.map((r, k) => (k === i ? { ...r, ...change } : r)));
-  }
-
-  function toggleSlot(i: number, slot: Slot) {
-    const timings = rows[i].timings;
-    update(i, {
-      timings: timings.includes(slot) ? timings.filter((s) => s !== slot) : [...timings, slot],
-    });
   }
 
   async function approve() {
@@ -136,104 +137,128 @@ export default function ReviewScreen({ prescriptionId, onDone }: Props) {
   }
 
   async function reject() {
-    await api(`/prescriptions/${prescriptionId}/reject`, { method: "POST" });
-    onDone();
+    setError(null);
+    try {
+      await api(`/prescriptions/${prescriptionId}/reject`, { method: "POST" });
+      onDone();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.detail : "Couldn't reject");
+    }
   }
 
-  if (!prescription) return <p>{error ?? "Loading…"}</p>;
+  if (!prescription) return error ? <ErrorNote>{error}</ErrorNote> : <Loading />;
+  if (!canReview(prescription.status)) return <NothingToReview status={prescription.status} onDone={onDone} />;
 
   return (
-    <section>
-      <h2>Check the prescription</h2>
-      <p>
-        Nothing is sent to your parent until you approve. Rows in yellow are ones the AI
-        wasn&apos;t sure about.
-      </p>
+    <div className="stack">
+      <header className="section-title">
+        <h2>Check the prescription</h2>
+        <p>
+          Nothing is sent to your parent until you approve. The AI wasn&apos;t sure about the
+          medicines in yellow, so compare those with the photo first.
+        </p>
+      </header>
       {prescription.status === "failed" && (
-        <p role="alert">The AI couldn&apos;t read this photo. Please type the medicines in.</p>
+        <Notice tone="bad" role="alert">The AI couldn&apos;t read this photo. Please type the medicines in.</Notice>
       )}
       {prescription.extracted?.multiple_patients && (
-        <p role="alert">This page seems to have more than one patient. Keep only this parent&apos;s medicines.</p>
+        <Notice tone="bad" role="alert">
+          This page seems to have more than one patient. Keep only this parent&apos;s medicines.
+        </Notice>
       )}
-      {prescription.extracted?.unreadable_parts.map((note) => (
-        <p key={note}>⚠ {note}</p>
-      ))}
+      {prescription.extracted?.unreadable_parts.map((note) => <Notice key={note} tone="warn">{note}</Notice>)}
 
-      <div className="card rx-review">
-        {photo && <img src={photo} alt="Prescription photo" />}
-        <table className="rx-table">
-          <thead>
-            <tr>
-              <th>Medicine</th><th>Strength</th><th>Dose</th><th>How often</th>
-              <th>When</th><th>Day</th><th>Days</th><th>Notes</th><th />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={i} data-flagged={row.flagged}>
-                <td data-label="Medicine"><input aria-label={`Name ${i + 1}`} value={row.name}
-                           onChange={(e) => update(i, { name: e.target.value })} /></td>
-                <td data-label="Strength"><input aria-label={`Strength ${i + 1}`} value={row.strength} size={8}
-                           onChange={(e) => update(i, { strength: e.target.value })} /></td>
-                <td data-label="Dose"><input aria-label={`Dose ${i + 1}`} value={row.units} size={3}
-                           onChange={(e) => update(i, { units: e.target.value })} /></td>
-                <td data-label="How often">
-                  <select aria-label={`Frequency ${i + 1}`} value={row.frequency}
-                          onChange={(e) => update(i, { frequency: e.target.value as Frequency })}>
-                    <option value="">choose…</option>
-                    <option value="daily">daily</option>
-                    <option value="weekly">weekly</option>
-                    <option value="as_needed">only when needed (no reminder)</option>
-                  </select>
-                </td>
-                <td data-label="When">
-                  {SLOTS.map((slot) => (
-                    <label key={slot}>
-                      <input type="checkbox" aria-label={`${slot} ${i + 1}`}
-                             checked={row.timings.includes(slot)}
-                             disabled={row.frequency === "as_needed"}
-                             onChange={() => toggleSlot(i, slot)} />
-                      {slot}
-                    </label>
-                  ))}
-                </td>
-                <td data-label="Day">
-                  {row.frequency === "weekly" && (
-                    <select aria-label={`Day ${i + 1}`} value={row.day}
-                            onChange={(e) => update(i, { day: e.target.value })}>
-                      <option value="">choose…</option>
-                      {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
-                    </select>
-                  )}
-                </td>
-                <td data-label="Days"><input aria-label={`Duration ${i + 1}`} value={row.duration} size={4}
-                           onChange={(e) => update(i, { duration: e.target.value })} /></td>
-                <td data-label="Notes"><input aria-label={`Notes ${i + 1}`} value={row.instructions}
-                           onChange={(e) => update(i, { instructions: e.target.value })} /></td>
-                <td><button onClick={() => setRows(rows.filter((_, k) => k !== i))}>Remove</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="review">
+        <ReviewPhoto path={`/prescriptions/${prescriptionId}/file`} alt="Prescription photo" />
+        <div className="stack">
+          <Card title="Medicines" hint="Correct anything that doesn't match the photo." icon={Pill}>
+            <ul className="review-rows">
+              {rows.map((row, i) => (
+                <ReviewRow key={i} title={`Medicine ${i + 1}`} flagged={row.flagged}
+                           onRemove={() => setRows(rows.filter((_, k) => k !== i))}>
+                  <MedicineFields row={row} n={i + 1} onChange={(change) => update(i, change)} />
+                </ReviewRow>
+              ))}
+            </ul>
+            <Button icon={Plus} onClick={() => setRows([...rows, { ...EMPTY_ROW }])}>Add medicine</Button>
+          </Card>
+
+          {check ? (
+            <SafetyCheck check={check} choices={choices} confirmed={confirmed}
+                         onChoose={(id, stop) => setChoices({ ...choices, [id]: stop })}
+                         onConfirm={(yes) => setConfirmedFor(yes ? warningsKey : "")} />
+          ) : (
+            !error && <p role="status" className="muted">Running the safety check…</p>
+          )}
+          <ErrorNote>{error}</ErrorNote>
+          <div className="actions">
+            <Button variant="primary" onClick={approve}
+                    disabled={saving || rows.length === 0 || !check || (warningsKey !== "" && !confirmed)}>
+              Approve and start reminders
+            </Button>
+            <Button onClick={reject}>Reject</Button>
+            <Button variant="ghost" onClick={onDone}>Back</Button>
+          </div>
+        </div>
       </div>
+    </div>
+  );
+}
 
-      <button onClick={() => setRows([...rows, { ...EMPTY_ROW }])}>Add medicine</button>
-      {check ? (
-        <SafetyCheck check={check} choices={choices} confirmed={confirmed}
-                     onChoose={(id, stop) => setChoices({ ...choices, [id]: stop })}
-                     onConfirm={(yes) => setConfirmedFor(yes ? warningsKey : "")} />
-      ) : (
-        !error && <p role="status">Running the safety check…</p>
+// The fields of one medicine. `n` keeps the labels apart for screen readers: "Name 2".
+function MedicineFields({ row, n, onChange }: { row: Row; n: number; onChange: (change: Partial<Row>) => void }) {
+  const toggle = (slot: Slot) => onChange({
+    timings: row.timings.includes(slot) ? row.timings.filter((s) => s !== slot) : [...row.timings, slot],
+  });
+  return (
+    <>
+      <Field label="Name" wide>
+        <input aria-label={`Name ${n}`} value={row.name} onChange={(e) => onChange({ name: e.target.value })} />
+      </Field>
+      <Field label="Strength">
+        <input aria-label={`Strength ${n}`} value={row.strength} onChange={(e) => onChange({ strength: e.target.value })} />
+      </Field>
+      <Field label="Dose each time">
+        <input aria-label={`Dose each time ${n}`} value={row.units} inputMode="decimal"
+               onChange={(e) => onChange({ units: e.target.value })} />
+      </Field>
+      <Field label="How often">
+        <select aria-label={`How often ${n}`} value={row.frequency}
+                onChange={(e) => onChange({ frequency: e.target.value as Frequency })}>
+          <option value="">Choose…</option>
+          <option value="daily">Every day</option>
+          <option value="weekly">Once a week</option>
+          <option value="as_needed">Only when needed (no reminder)</option>
+        </select>
+      </Field>
+      {row.frequency === "weekly" && (
+        <Field label="Day">
+          <select aria-label={`Day ${n}`} value={row.day} onChange={(e) => onChange({ day: e.target.value })}>
+            <option value="">Choose…</option>
+            {DAYS.map((d) => <option key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</option>)}
+          </select>
+        </Field>
       )}
-      {error && <p role="alert">{error}</p>}
-      <p>
-        <button className="primary" onClick={approve}
-                disabled={saving || rows.length === 0 || !check || (warningsKey !== "" && !confirmed)}>
-          Approve and start reminders
-        </button>{" "}
-        <button onClick={reject}>Reject</button>{" "}
-        <button onClick={onDone}>Back</button>
-      </p>
-    </section>
+      <Field label="For how many days">
+        <input aria-label={`For how many days ${n}`} value={row.duration} inputMode="numeric" placeholder="Ongoing"
+               onChange={(e) => onChange({ duration: e.target.value })} />
+      </Field>
+      <fieldset className="field wide">
+        <legend>Time of day</legend>
+        <div className="chips">
+          {SLOTS.map((slot) => (
+            <label key={slot} className="chip">
+              <input type="checkbox" aria-label={`${slot} ${n}`} checked={row.timings.includes(slot)}
+                     disabled={row.frequency === "as_needed"} onChange={() => toggle(slot)} />
+              {slot[0].toUpperCase() + slot.slice(1)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Field label="Notes" wide>
+        <input aria-label={`Notes ${n}`} value={row.instructions}
+               onChange={(e) => onChange({ instructions: e.target.value })} />
+      </Field>
+    </>
   );
 }

@@ -10,9 +10,7 @@ afterEach(() => {
 });
 
 const GET = "GET /parents/p1/history";
-const show = (isOwner = true, onMedicineStopped = () => {}, onChanged = () => {}) =>
-  render(<MedicalHistory parentId="p1" isOwner={isOwner} onChanged={onChanged}
-                         onMedicineStopped={onMedicineStopped} />);
+const show = (isOwner = true) => render(<MedicalHistory parentId="p1" isOwner={isOwner} />);
 const sent = (calls: ReturnType<typeof fakeFetch>, method: string) => {
   const call = calls.find((c) => c.method === method)!;
   return { path: call.path, body: call.init.body ? JSON.parse(String(call.init.body)) : null };
@@ -102,20 +100,43 @@ test("the earner edits the key facts", async () => {
 test("deleting and stopping ask first", async () => {
   const calls = fakeFetch({ [GET]: { body: HISTORY }, "DELETE /history/a1": { status: 204 },
                             "POST /medicines/m1/stop": { body: {} } });
-  const onStopped = vi.fn();
-  const onChanged = vi.fn();
-  show(true, onStopped, onChanged);
+  const loads = () => calls.filter((c) => c.method === "GET").length;
+  show();
 
   fireEvent.click(await screen.findByLabelText("Delete Penicillin"));
   expect(calls.some((c) => c.method === "DELETE")).toBe(false);
   fireEvent.click(screen.getByText("Yes, delete"));
   await waitFor(() => expect(sent(calls, "DELETE").path).toBe("/history/a1"));
-  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(loads()).toBe(2)); // and the history is loaded again
 
   fireEvent.click(screen.getByLabelText("Stop Metformin 500 mg"));
-  expect(onStopped).not.toHaveBeenCalled();
+  expect(calls.some((c) => c.method === "POST")).toBe(false);
   fireEvent.click(screen.getByText("Yes, stop it"));
-  await waitFor(() => expect(onStopped).toHaveBeenCalled());
-  expect(onChanged).toHaveBeenCalledTimes(2); // a stopped medicine changes the remedies too
+  await waitFor(() => expect(sent(calls, "POST").path).toBe("/medicines/m1/stop"));
+  await waitFor(() => expect(loads()).toBe(3));
   expect(screen.queryByRole("alert")).toBeNull(); // the empty 204 reply isn't an error
+});
+
+test("a correction opens in the row itself, one at a time, and Cancel puts the row back", async () => {
+  fakeFetch({ [GET]: { body: HISTORY } });
+  show();
+
+  fireEvent.click(await screen.findByLabelText("Edit Penicillin"));
+  const form = screen.getByText("Save").closest("form")!;
+  expect(form.closest(".allergies")).toBeTruthy(); // where the allergy was
+  fireEvent.click(screen.getByLabelText("Edit Type 2 diabetes"));
+  expect(screen.getAllByText("Save")).toHaveLength(1);
+
+  fireEvent.click(screen.getByText("Cancel"));
+  expect(screen.queryByText("Save")).toBeNull();
+  expect(screen.getByLabelText("Edit Type 2 diabetes")).toBeTruthy();
+});
+
+test("the earner can correct what shows only in the timeline", async () => {
+  fakeFetch({ [GET]: { body: HISTORY } });
+  show();
+
+  await screen.findByText("Correct past entries");
+  expect(screen.getByLabelText("Edit Cataract operation")).toBeTruthy();
+  expect(screen.getByLabelText("Edit Ramipril")).toBeTruthy();
 });

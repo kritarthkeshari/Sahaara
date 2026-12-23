@@ -159,7 +159,7 @@ def mark_opened(db: Session, *conditions) -> None:
 
 
 def unopened(db: Session, person: Parent | FamilyMember) -> int:
-    """How many messages wait for this person (the number on the Chat tab)."""
+    """How many messages wait for this person (the number in the menu)."""
     return db.scalar(select(func.count()).select_from(OutboundMessage)
                      .where(belongs_to(person), OutboundMessage.status == MessageStatus.sent))
 

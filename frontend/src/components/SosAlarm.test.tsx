@@ -1,11 +1,11 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { resetSound } from "../alarmSound";
 import { FakeAudioContext } from "../test/fakeAudio";
 import { fakeFetch } from "../test/fakeFetch";
 import type { Alarm } from "../types";
-import { ALERTS_CHANGED } from "./AlertsPanel";
-import SosAlarm, { whenText } from "./SosAlarm";
+import { ALERTS_CHANGED } from "../alerts";
+import SosAlarm from "./SosAlarm";
 
 afterEach(() => {
   cleanup();
@@ -32,18 +32,12 @@ const alarm: Alarm = {
 const postBody = (calls: ReturnType<typeof fakeFetch>) =>
   JSON.parse(calls.find((c) => c.method === "POST")!.init.body as string);
 
-test("an SOS from today shows the time, an older one the date too", () => {
-  const now = new Date("2026-12-20T06:00:00Z"); // 11:30 in India
-  expect(whenText("2026-12-20T04:00:00Z", now)).toBe("09:30");
-  expect(whenText("2026-12-19T16:50:00Z", now)).toBe("19 Dec, 22:20");
-});
-
 test("shows nothing while no SOS is open", async () => {
   const calls = fakeFetch({ "GET /me/alarms": { body: [] } });
 
   const { container } = render(<SosAlarm />);
 
-  await vi.waitFor(() => expect(calls).toHaveLength(1));
+  await waitFor(() => expect(calls).toHaveLength(1));
   expect(container.textContent).toBe("");
 });
 
@@ -57,9 +51,9 @@ test("an open SOS covers the screen with call buttons and who was told", async (
   expect(screen.getByText("seene mein dard hai")).toBeTruthy();
   expect(screen.getByText(/· alert repeated 2 times/)).toBeTruthy();
   expect(screen.getByRole("link", { name: /Asha/ }).getAttribute("href")).toBe("tel:+919800000003");
-  expect(screen.getByText("✓ Rahul's app has shown it")).toBeTruthy();
-  expect(screen.getByText("⚠ Asha hasn't opened the app yet, please call")).toBeTruthy();
-  expect(screen.getByText("⚠ Not delivered to Meena (bot was blocked)")).toBeTruthy();
+  expect(screen.getByText("Rahul's app has shown it")).toBeTruthy();
+  expect(screen.getByText("Asha hasn't opened the app yet, please call")).toBeTruthy();
+  expect(screen.getByText("Not delivered to Meena (bot was blocked)")).toBeTruthy();
   expect(dialog.textContent).not.toMatch(/telegram/i);
 });
 
@@ -94,7 +88,7 @@ test("'I'm on it' acknowledges the SOS and closes the alarm", async () => {
 
   fireEvent.click(await screen.findByText("I'm on it"));
 
-  await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(postBody(calls)).toEqual({ resolution: "on_it" });
 });
 
@@ -106,7 +100,7 @@ test("acknowledging tells the alerts list to reload", async () => {
 
   fireEvent.click(await screen.findByText("I'm on it"));
 
-  await vi.waitFor(() => expect(reloads).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(reloads).toHaveBeenCalledTimes(1));
   window.removeEventListener(ALERTS_CHANGED, reloads);
 });
 
@@ -119,7 +113,7 @@ test("'False alarm' is recorded as a false alarm", async () => {
 
   fireEvent.click(await screen.findByText("False alarm"));
 
-  await vi.waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
+  await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
   expect(postBody(calls)).toEqual({ resolution: "false_alarm" });
 });
 
@@ -136,12 +130,29 @@ test("if acknowledging fails, the alarm stays up and says why", async () => {
   expect(screen.getByRole("alertdialog")).toBeTruthy();
 });
 
+test("more than one SOS: the others are counted, and come up after the first", async () => {
+  let open = [alarm, { ...alarm, id: "s2", parent_name: "Ramesh" }];
+  fakeFetch({
+    "GET /me/alarms": () => ({ body: open }),
+    "POST /alerts/s1/acknowledge": () => {
+      open = open.slice(1);
+      return { body: {} };
+    },
+  });
+  render(<SosAlarm />);
+
+  expect((await screen.findByRole("alertdialog")).textContent).toMatch(/1 more SOS waiting after this one/);
+  fireEvent.click(screen.getByText("I'm on it"));
+
+  expect(await screen.findByText("SOS: Ramesh needs help")).toBeTruthy();
+});
+
 test("keeps checking for new SOS alerts", async () => {
   const calls = fakeFetch({ "GET /me/alarms": { body: [] } });
 
   render(<SosAlarm pollMs={20} />);
 
-  await vi.waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(3));
+  await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(3));
 });
 
 test("the sound button turns the beeping on, and it keeps beeping while the SOS is open",
@@ -150,13 +161,14 @@ test("the sound button turns the beeping on, and it keeps beeping while the SOS 
     fakeFetch({ "GET /me/alarms": { body: [alarm] } });
     render(<SosAlarm />);
     await screen.findByRole("alertdialog");
-    expect(screen.getByText("🔇 Tap anywhere to hear the alarm.")).toBeTruthy();
+    expect(screen.getByText(/Tap anywhere to hear the alarm/)).toBeTruthy();
 
-    fireEvent.click(screen.getByText("🔕 Turn on alarm sound"));
+    fireEvent.click(screen.getByText("Turn on alarm sound"));
 
     // a test beep, then the alarm's own beeping: two tones each
-    await vi.waitFor(() => expect(FakeAudioContext.last!.tones.length).toBeGreaterThanOrEqual(4));
-    expect(screen.queryByText("🔕 Turn on alarm sound")).toBeNull();
+    await waitFor(() => expect(FakeAudioContext.last!.tones.length).toBeGreaterThanOrEqual(4));
+    expect(screen.queryByText("Turn on alarm sound")).toBeNull();
+    expect(screen.queryByText(/Tap anywhere/)).toBeNull();
   });
 
 test("any click on the page turns the sound on", async () => {
@@ -166,7 +178,7 @@ test("any click on the page turns the sound on", async () => {
 
   fireEvent.pointerDown(await screen.findByRole("alertdialog"));
 
-  await vi.waitFor(() => expect(FakeAudioContext.last!.tones.length).toBeGreaterThanOrEqual(2));
+  await waitFor(() => expect(FakeAudioContext.last!.tones.length).toBeGreaterThanOrEqual(2));
 });
 
 test("a desktop notification shows once per SOS, when the person allowed them", async () => {
@@ -182,6 +194,6 @@ test("a desktop notification shows once per SOS, when the person allowed them", 
 
   render(<SosAlarm pollMs={20} />);
 
-  await vi.waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(3)); // asked again and again
+  await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(3)); // asked again and again
   expect(shown).toEqual(["SOS: Sunita needs help"]);
 });

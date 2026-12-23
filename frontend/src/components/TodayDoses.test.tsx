@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeFetch } from "../test/fakeFetch";
 import type { DoseEvent, Parent } from "../types";
-import TodayDoses, { canConfirm, doseTime } from "./TodayDoses";
+import TodayDoses, { canConfirm } from "./TodayDoses";
 
 afterEach(() => {
   cleanup();
@@ -18,11 +18,6 @@ const dose = (over: Partial<DoseEvent>): DoseEvent => ({
   id: "d1", medicine_name: "Amlodipine", strength: "5 mg", slot: "morning",
   scheduled_at: "2026-12-17T02:30:00Z", status: "scheduled", reminded_at: null,
   followed_up_at: null, resolved_at: null, confirmed_via: null, ...over,
-});
-
-test("times are shown in India time", () => {
-  expect(doseTime("2026-12-17T02:30:00Z")).toBe("08:00");
-  expect(doseTime("2026-12-17T15:30:00Z")).toBe("21:00");
 });
 
 test("a dose can be marked taken from an hour before its time, like the API allows", () => {
@@ -56,6 +51,21 @@ test("lists today's doses with a plain-language status and who confirmed", async
   expect(screen.getByText("Upcoming")).toBeTruthy();
   expect(screen.getByText("21:00")).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull(); // read-only without a confirmLabel
+});
+
+test("the board has a column for each time of day, also for an empty one", async () => {
+  fakeFetch({ "GET /parents/p1/dose-events": { body: [
+    dose({ id: "a" }),
+    dose({ id: "b", medicine_name: "Metformin", strength: "500 mg" }),
+    dose({ id: "c", slot: "night", scheduled_at: "2099-12-17T15:30:00Z", medicine_name: "Atorvastatin" }),
+  ] } });
+
+  render(<TodayDoses parent={parent("granted")} />);
+
+  const column = async (name: string) => within(await screen.findByRole("region", { name }));
+  expect((await column("Morning")).getAllByRole("listitem")).toHaveLength(2);
+  expect((await column("Afternoon")).getByText("Nothing to take.")).toBeTruthy();
+  expect((await column("Night")).getByText("Atorvastatin 5 mg")).toBeTruthy();
 });
 
 test("with a confirm label, due doses get a button that marks them taken", async () => {

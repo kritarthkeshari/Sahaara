@@ -1,4 +1,6 @@
+import { formatPartial, medicineName } from "../history";
 import type { Medicine } from "../types";
+import { Table } from "../ui";
 
 // Shows each approved medicine and when the reminders will go out.
 
@@ -11,22 +13,17 @@ export function scheduleText(m: Medicine): string {
 }
 
 export default function MedicineList({ medicines }: { medicines: Medicine[] }) {
-  if (medicines.length === 0) return <p>No medicines yet.</p>;
+  if (medicines.length === 0) return <p className="muted">No medicines yet.</p>;
   return (
-    <table>
-      <thead>
-        <tr><th>Medicine</th><th>Dose</th><th>Reminders</th><th>Until</th></tr>
-      </thead>
-      <tbody>
-        {medicines.map((m) => (
-          <tr key={m.id}>
-            <td>{m.name} {m.strength}</td>
-            <td>{m.units_per_dose ?? "–"}</td>
-            <td>{scheduleText(m)}</td>
-            <td>{m.end_date ?? "ongoing"}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <Table heads={["Medicine", "Dose", "Reminders", "Until"]}
+           rows={medicines.map((m) => ({
+             key: m.id,
+             cells: [
+               <b>{medicineName(m)}</b>,
+               m.units_per_dose ?? "–",
+               scheduleText(m),
+               m.end_date ? formatPartial(m.end_date) : "ongoing",
+             ],
+           }))} />
   );
 }

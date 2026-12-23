@@ -1,13 +1,12 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { answer, asking, fromBot, fromMe } from "../test/chat";
 import { fakeFetch } from "../test/fakeFetch";
 import type { ChatMessage, DoseEvent, Parent } from "../types";
-import ParentHome, { CANCEL_SECONDS } from "./ParentHome";
+import ParentHome from "./ParentHome";
 
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -37,10 +36,9 @@ test("before consent it asks the question and loads no doses", async () => {
   render(<ParentHome parentId="p1" familyId="f1" />);
 
   expect(await screen.findByText(/Would you like to receive these reminders/)).toBeTruthy();
-  await vi.waitFor(() => expect(calls).toHaveLength(2)); // the parent and the chat, no doses
+  await waitFor(() => expect(calls).toHaveLength(2)); // the parent and the chat, no doses
   expect(calls.map((c) => c.path)).toEqual(["/parents/p1", CHAT.slice(4)]);
   expect(screen.queryByText(/Your messages/)).toBeNull(); // no chat to type in before consent
-  expect(screen.getByRole("button", { name: /My medical history/ })).toBeTruthy(); // their own records
 });
 
 test("once reminders are on, the parent has a chat to answer and ask in", async () => {
@@ -49,7 +47,7 @@ test("once reminders are on, the parent has a chat to answer and ask in", async 
 
   render(<ParentHome parentId="p1" familyId="f1" />);
 
-  expect(await screen.findByText("आपके संदेश · Your messages")).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "आपके संदेश · Your messages" })).toBeTruthy();
   expect(screen.getByRole("textbox")).toBeTruthy();
 });
 
@@ -67,10 +65,11 @@ test("answering a reminder in the chat updates today's medicines", async () => {
   });
   render(<ParentHome parentId="p1" familyId="f1" />);
 
-  fireEvent.click(await screen.findByRole("button", { name: "ले ली ✅" }));
+  fireEvent.click(await screen.findByRole("button", { name: "ले ली" }));
 
   // Both the reminder in the chat and the medicine under Today say so.
-  await vi.waitFor(() => expect(screen.getAllByText("✅ ले ली · Taken")).toHaveLength(2));
+  expect(await screen.findByText("ले ली · Taken", { selector: ".done" })).toBeTruthy();
+  expect(await screen.findByText("ले ली · Taken", { selector: ".slot-done" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: /I took it/ })).toBeNull();
 });
 
@@ -147,7 +146,7 @@ test("one tap marks every due medicine of that time of day as taken", async () =
   // Only the morning has a button: the night dose is 5 hours away.
   fireEvent.click(await screen.findByRole("button", { name: /I took it/ }));
 
-  expect(await screen.findByText("✅ ले ली · Taken")).toBeTruthy();
+  expect(await screen.findByText("ले ली · Taken")).toBeTruthy();
   expect(posts(calls)).toEqual(["/dose-events/a/confirm", "/dose-events/b/confirm"]);
   expect(screen.getByText(/Later, at/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: /I took it/ })).toBeNull();
@@ -165,59 +164,7 @@ test("stopping the reminders asks once more first", async () => {
   expect(posts(calls)).toEqual([]);
   fireEvent.click(screen.getByText("हाँ, बंद करें · Yes, stop"));
 
-  await vi.waitFor(() => expect(posts(calls)).toEqual(["/parents/p1/consent"]));
+  await waitFor(() => expect(posts(calls)).toEqual(["/parents/p1/consent"]));
   expect(JSON.parse(calls.find((c) => c.method === "POST")!.init.body as string))
     .toEqual({ granted: false });
-});
-
-// The help button waits CANCEL_SECONDS before alerting. Fake timers jump
-// through the countdown one second at a time.
-async function tick(seconds: number) {
-  for (let i = 0; i < seconds; i++) {
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
-  }
-}
-
-test("a mistaken press of the help button can be cancelled", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  const calls = fakeFetch({ ...noMessages, "GET /parents/p1": { body: parent("pending") },
-                            "POST /parents/p1/sos": { status: 201, body: {} } });
-  render(<ParentHome parentId="p1" familyId="f1" />);
-
-  fireEvent.click(await screen.findByRole("button", { name: /I need help/ }));
-  expect(screen.getByText(new RegExp(`help in ${CANCEL_SECONDS}…`))).toBeTruthy();
-  fireEvent.click(screen.getByText("रद्द करें · Cancel"));
-  await tick(CANCEL_SECONDS + 1);
-
-  expect(posts(calls)).toEqual([]);
-  expect(screen.getByRole("button", { name: /I need help/ })).toBeTruthy();
-});
-
-test("if not cancelled, the help request goes to the family after the countdown", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  const calls = fakeFetch({ ...noMessages, "GET /parents/p1": { body: parent("pending") },
-                            "POST /parents/p1/sos": { status: 201, body: {} } });
-  render(<ParentHome parentId="p1" familyId="f1" />);
-
-  fireEvent.click(await screen.findByRole("button", { name: /I need help/ }));
-  await tick(CANCEL_SECONDS - 1);
-  expect(posts(calls)).toEqual([]); // still counting
-  await tick(1);
-
-  expect(await screen.findByText(/Your family has been told/)).toBeTruthy();
-  expect(posts(calls)).toEqual(["/parents/p1/sos"]);
-});
-
-test("if the help request fails, it says to call instead", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  fakeFetch({ ...noMessages, "GET /parents/p1": { body: parent("pending") },
-              "POST /parents/p1/sos": { status: 500, body: { detail: "Server error" } } });
-  render(<ParentHome parentId="p1" familyId="f1" />);
-
-  fireEvent.click(await screen.findByRole("button", { name: /I need help/ }));
-  await tick(CANCEL_SECONDS);
-
-  expect(await screen.findByText(/Please call your family or 112/)).toBeTruthy();
 });

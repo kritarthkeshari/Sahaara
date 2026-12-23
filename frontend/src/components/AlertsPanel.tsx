@@ -1,45 +1,48 @@
-import { useCallback, useEffect, useState } from "react";
+import { Bell, Check } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ALERTS_CHANGED, alertText, KIND_ICON } from "../alerts";
 import { api, ApiError } from "../api";
+import { whenText } from "../time";
 import type { Alert, Parent } from "../types";
+import { Button, Card, ErrorNote, Loading } from "../ui";
 
-// Open alerts for the family (decided by rules, never by the AI), with an "I've
-// seen it" button so the family knows someone has. The chat has the same alerts and
-// the same button (ChatBubble). An open SOS also
-// rings the full-screen alarm (SosAlarm); acknowledging here counts the same.
+// Open alerts for the family (decided by rules, never by the AI), with an "I've seen it"
+// button so the family knows someone has. The chat has the same alerts and the same button
+// (ChatBubble). An open SOS also rings the full-screen alarm (SosAlarm); answering it here
+// counts the same.
 
-// Sent by the SOS alarm after an acknowledge, so this list doesn't wait a minute.
-export const ALERTS_CHANGED = "carebridge:alerts-changed";
-
-const KIND_TEXT: Record<Alert["kind"], string> = {
-  missed_dose: "Missed dose",
-  sos: "SOS",
-  unknown_reply: "Reply needs a look",
-  low_stock: "Running low",
-};
-
-export function alertText(alert: Alert, parents: Parent[]): string {
-  const who = parents.find((p) => p.id === alert.parent_id)?.name ?? "Parent";
-  if (alert.kind === "low_stock") {
-    const days = alert.details.days_left;
-    const left = days === 0 ? "runs out today"
-      : days == null ? "running out" : `about ${days} day${days === 1 ? "" : "s"} left`;
-    return `${KIND_TEXT.low_stock}: ${who}'s ${alert.details.medicine ?? "medicine"} (${left})`;
-  }
-  const meds = alert.details.medicines?.join(", ");
-  const when = alert.details.local_time ? ` at ${alert.details.local_time}` : "";
-  return `${KIND_TEXT[alert.kind]}: ${who}${when}${meds ? ` (${meds})` : ""}`;
+// One alert, here and in the list of answered ones. `children` is what stands on the right.
+export function AlertRow({ alert, parents, children }: {
+  alert: Alert; parents: Parent[]; children: ReactNode;
+}) {
+  const Icon = KIND_ICON[alert.kind];
+  return (
+    <li className={`alert-row ${alert.kind} ${alert.status}`}>
+      <span className="icon-tile"><Icon aria-hidden="true" /></span>
+      <div>
+        <b>{alertText(alert, parents)}</b>
+        {alert.details.text && <q>{alert.details.text}</q>}
+        <small>{whenText(alert.created_at)}</small>
+      </div>
+      {children}
+    </li>
+  );
 }
 
-type Props = { familyId: string; parents: Parent[] };
+type Props = {
+  familyId: string;
+  parents: Parent[];
+  whenEmpty?: ReactNode; // without it, nothing is shown when there are no open alerts
+};
 
-export default function AlertsPanel({ familyId, parents }: Props) {
-  const [alerts, setAlerts] = useState<Alert[]>([]);
+export default function AlertsPanel({ familyId, parents, whenEmpty }: Props) {
+  const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api<Alert[]>(`/families/${familyId}/alerts?only_open=true`)
-      .then(setAlerts)
-      .catch((e: ApiError) => setError(e.detail));
+      .then((open) => { setAlerts(open); setError(null); })
+      .catch((e) => setError(e instanceof ApiError ? e.detail : "Couldn't load the alerts"));
   }, [familyId]);
 
   useEffect(() => {
@@ -53,27 +56,29 @@ export default function AlertsPanel({ familyId, parents }: Props) {
   }, [load]);
 
   async function acknowledge(id: string) {
-    await api(`/alerts/${id}/acknowledge`, { method: "POST" });
-    load();
+    try {
+      await api(`/alerts/${id}/acknowledge`, { method: "POST" });
+      window.dispatchEvent(new Event(ALERTS_CHANGED)); // reloads this list, the menu and the chat
+    } catch (e) {
+      setError(e instanceof ApiError ? e.detail : "Couldn't save");
+    }
   }
 
-  if (error) return <p role="alert">{error}</p>;
-  if (alerts.length === 0) return null;
+  if (!alerts?.length) {
+    if (error) return <ErrorNote>{error}</ErrorNote>;
+    if (!whenEmpty) return null;
+    return alerts ? whenEmpty : <Loading />;
+  }
   return (
-    <section className="card">
-      <h3>Alerts</h3>
-      <ul className="alert-list">
+    <Card title="Needs an answer" hint="Tell the family you've seen it." icon={Bell} className="alerts-card">
+      <ErrorNote>{error}</ErrorNote>
+      <ul className="rows">
         {alerts.map((a) => (
-          <li key={a.id} className={`alert-item ${a.kind}`}>
-            <div>
-              <b>{alertText(a, parents)}</b>
-              {a.details.text && <q>{a.details.text}</q>}
-              <span className="muted small">{new Date(a.created_at).toLocaleString("en-GB")}</span>
-            </div>
-            <button onClick={() => acknowledge(a.id)}>I've seen it</button>
-          </li>
+          <AlertRow key={a.id} alert={a} parents={parents}>
+            <Button icon={Check} onClick={() => acknowledge(a.id)}>I&apos;ve seen it</Button>
+          </AlertRow>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

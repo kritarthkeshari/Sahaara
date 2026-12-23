@@ -16,10 +16,10 @@ const button = (name: string) => screen.getByRole("button", { name }) as HTMLBut
 test("a reminder shows its text, the India time and its buttons", () => {
   const { onTap, bubble } = show({ message: asking() });
 
-  expect(bubble.className).toContain("assistant");
+  expect(bubble.className).toContain("bot");
   expect(bubble.textContent).toContain(REMINDER);
   expect(bubble.textContent).toContain("17 Dec, 08:00");
-  fireEvent.click(button("ले ली ✅"));
+  fireEvent.click(button("ले ली"));
   fireEvent.click(button("अभी नहीं"));
   expect(onTap.mock.calls).toEqual([["t:m1"], ["n:m1"]]);
 });
@@ -27,27 +27,27 @@ test("a reminder shows its text, the India time and its buttons", () => {
 test("a taken reminder says so and has no buttons", () => {
   show({ message: fromBot({ taken: true }) });
 
-  expect(screen.getByText("✅ ले ली · Taken")).toBeTruthy();
+  expect(screen.getByText("ले ली · Taken")).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
 });
 
 test("the buttons wait while something is being sent", () => {
   show({ message: asking() }, true);
 
-  expect(button("ले ली ✅").disabled).toBe(true);
+  expect(button("ले ली").disabled).toBe(true);
 });
 
 test("a stored answer shows what it was understood as", () => {
   const { bubble } = show({ message: fromMe({ intent: "not_yet" }) });
 
-  expect(bubble.className).toContain("user");
+  expect(bubble.className).toContain("me");
   expect(bubble.textContent).toMatch(/^अभी नहीं · Not yet/);
 });
 
 test("words typed in this browser stay, with their meaning under them", () => {
   const { bubble } = show({ role: "user", text: "le li beta", message: fromMe() });
 
-  expect(bubble.textContent).toMatch(/^le li betaले ली ✅ · Taken/);
+  expect(bubble.textContent).toMatch(/^le li betaले ली · Taken/);
 });
 
 test("the assistant's answer keeps the kind of answer for its colour", () => {
@@ -76,11 +76,11 @@ test("an open SOS stands out and can be a false alarm", () => {
 });
 
 test.each([
-  [{ seen_by: "Asha" }, "✅ Asha has seen it · 17 Dec, 09:40"],
-  [{ seen_by: "Asha", resolution: "on_it" as const }, "✅ Asha is on it · 17 Dec, 09:40"],
-  [{ seen_by: "Asha", resolution: "false_alarm" as const }, "✅ Asha: false alarm · 17 Dec, 09:40"],
-  [{ resolution: "refilled" as const }, "✅ Refilled · 17 Dec, 09:40"],
-  [{}, "✅ Someone has seen it · 17 Dec, 09:40"],
+  [{ seen_by: "Asha" }, "Asha has seen it · 17 Dec, 09:40"],
+  [{ seen_by: "Asha", resolution: "on_it" as const }, "Asha is on it · 17 Dec, 09:40"],
+  [{ seen_by: "Asha", resolution: "false_alarm" as const }, "Asha: false alarm · 17 Dec, 09:40"],
+  [{ resolution: "refilled" as const }, "Refilled · 17 Dec, 09:40"],
+  [{}, "Someone has seen it · 17 Dec, 09:40"],
 ])("an answered alert says who answered: %o", (over, text) => {
   const { bubble } = show({
     message: missedDose({ status: "acknowledged", seen_at: "2026-12-17T04:10:00Z", ...over }),

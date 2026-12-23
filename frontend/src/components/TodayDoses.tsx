@@ -1,10 +1,20 @@
+import { Check, Moon, Sun, Sunrise, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api";
-import type { ConfirmedVia, DoseEvent, DoseStatus, Parent } from "../types";
+import { doseTime } from "../time";
+import type { ConfirmedVia, DoseEvent, DoseStatus, Parent, Slot } from "../types";
+import { Badge, Button, ErrorNote, Loading, Notice, type Tone } from "../ui";
 
-// Today's doses for one parent, with what happened to each. Given a
-// `confirmLabel`, doses that can be marked taken get a button ("I gave it" for
-// a caregiver, "Mark taken" for the earner).
+// Today's doses for one parent as a board: a column for the morning, the afternoon and
+// the night, and a card for each dose with what happened to it. Given a `confirmLabel`,
+// doses that can be marked taken get a button ("I gave it" for a caregiver, "Mark taken"
+// for the earner).
+
+const COLUMNS: { slot: Slot; text: string; icon: LucideIcon }[] = [
+  { slot: "morning", text: "Morning", icon: Sunrise },
+  { slot: "afternoon", text: "Afternoon", icon: Sun },
+  { slot: "night", text: "Night", icon: Moon },
+];
 
 export const STATUS_TEXT: Record<DoseStatus, string> = {
   scheduled: "Upcoming",
@@ -15,7 +25,7 @@ export const STATUS_TEXT: Record<DoseStatus, string> = {
   skipped: "Reminder not sent (too late)",
 };
 
-const STATUS_TONE: Record<DoseStatus, string> = {
+const STATUS_TONE: Record<DoseStatus, Tone> = {
   scheduled: "neutral",
   reminded: "info",
   taken: "ok",
@@ -31,12 +41,6 @@ export const VIA_TEXT: Record<ConfirmedVia, string> = {
   web_caregiver: "by the caregiver",
   web_earner: "by the earner",
 };
-
-export function doseTime(iso: string, timeZone = "Asia/Kolkata"): string {
-  return new Date(iso).toLocaleTimeString("en-GB", {
-    hour: "2-digit", minute: "2-digit", timeZone,
-  });
-}
 
 // The same rule as can_confirm in backend/app/services/doses.py: a dose can be
 // marked taken from 1 hour before its time, and once its reminder went out, got
@@ -81,44 +85,50 @@ export default function TodayDoses({ parent, confirmLabel }: Props) {
 
   if (!consented) {
     return (
-      <p role="status" className="notice">
+      <Notice role="status">
         Reminders start once {parent.name} signs in and taps &quot;हाँ · Yes&quot; on their own
         screen. Nothing is sent before that.
-      </p>
+      </Notice>
     );
   }
-  if (!doses) return error ? <p role="alert">{error}</p> : <p>Loading…</p>;
+  if (!doses) return error ? <ErrorNote>{error}</ErrorNote> : <Loading />;
   return (
     <>
-      {error && <p role="alert">{error}</p>}
-      {doses.length === 0 ? <p>No doses today.</p> : (
-        <table>
-          <thead>
-            <tr><th>Time</th><th>Medicine</th><th>Status</th>{confirmLabel && <th />}</tr>
-          </thead>
-          <tbody>
-            {doses.map((d) => (
-              <tr key={d.id} data-status={d.status}>
-                <td>{doseTime(d.scheduled_at)}</td>
-                <td>{d.medicine_name} {d.strength}</td>
-                <td>
-                  <span className={`badge ${STATUS_TONE[d.status]}`}>{STATUS_TEXT[d.status]}</span>
-                  {d.status === "taken" && d.confirmed_via && (
-                    <span className="muted small"> {VIA_TEXT[d.confirmed_via]}</span>
-                  )}
-                </td>
-                {confirmLabel && (
-                  <td>
-                    {d.status !== "taken" && canConfirm(d) && (
-                      <button onClick={() => confirm(d.id)}>{confirmLabel}</button>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <ErrorNote>{error}</ErrorNote>
+      {doses.length === 0 ? <p className="muted">No doses today.</p> : (
+        <div className="board">
+          {COLUMNS.map(({ slot, text, icon: Icon }) => {
+            const inSlot = doses.filter((d) => d.slot === slot);
+            return (
+              <section key={slot} className="column" aria-label={text}>
+                <h3><Icon aria-hidden="true" />{text} <span>({inSlot.length})</span></h3>
+                {inSlot.length === 0 && <p className="muted small">Nothing to take.</p>}
+                <ul>
+                  {inSlot.map((d) => (
+                    <DoseCard key={d.id} dose={d} confirmLabel={confirmLabel} onConfirm={confirm} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       )}
     </>
+  );
+}
+
+type CardProps = { dose: DoseEvent; confirmLabel?: string; onConfirm: (id: string) => void };
+
+function DoseCard({ dose, confirmLabel, onConfirm }: CardProps) {
+  return (
+    <li className="dose-card">
+      <time>{doseTime(dose.scheduled_at)}</time>
+      <b>{`${dose.medicine_name} ${dose.strength ?? ""}`.trim()}</b>
+      <Badge tone={STATUS_TONE[dose.status]}>{STATUS_TEXT[dose.status]}</Badge>
+      {dose.status === "taken" && dose.confirmed_via && <small>{VIA_TEXT[dose.confirmed_via]}</small>}
+      {confirmLabel && dose.status !== "taken" && canConfirm(dose) && (
+        <Button size="sm" icon={Check} onClick={() => onConfirm(dose.id)}>{confirmLabel}</Button>
+      )}
+    </li>
   );
 }

@@ -42,12 +42,13 @@ test("shows the AI's medicines and highlights the unsure ones", async () => {
     "POST /prescriptions/rx1/check": { body: NOTHING_TO_CHECK },
   });
 
-  render(<ReviewScreen prescriptionId="rx1" onDone={() => {}} />);
+  render(<ReviewScreen prescriptionId="rx1" parentId="p1" onDone={() => {}} />);
 
   const second = await screen.findByLabelText("Name 2");
   expect((second as HTMLInputElement).value).toBe("Paracetamol");
-  expect(second.closest("tr")?.dataset.flagged).toBe("true");
-  expect(screen.getByLabelText("Name 1").closest("tr")?.dataset.flagged).toBe("false");
+  expect(second.closest("li")?.dataset.flagged).toBe("true");
+  expect(screen.getByLabelText("Name 1").closest("li")?.dataset.flagged).toBe("false");
+  expect(screen.getAllByText("Check this one")).toHaveLength(1); // in words, not only in yellow
   expect(await screen.findByAltText("Prescription photo")).toBeTruthy();
 });
 
@@ -59,13 +60,13 @@ test("approving sends the edited list, then returns", async () => {
     "POST /prescriptions/rx1/check": { body: NOTHING_TO_CHECK },
     "POST /prescriptions/rx1/approve": { body: [] },
   });
-  render(<ReviewScreen prescriptionId="rx1" onDone={onDone} />);
+  render(<ReviewScreen prescriptionId="rx1" parentId="p1" onDone={onDone} />);
 
   fireEvent.change(await screen.findByLabelText("Name 1"), { target: { value: "Amlodipine besylate" } });
   fireEvent.click(screen.getByLabelText("night 1")); // the AI left the time blank
   await clickApprove();
 
-  await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
+  await waitFor(() => expect(onDone).toHaveBeenCalled());
   const sent = JSON.parse(calls.find((c) => c.path.endsWith("/approve"))!.init.body as string);
   expect(sent.medicines[0]).toMatchObject({ name: "Amlodipine besylate", timings: ["night"] });
 });
@@ -79,7 +80,7 @@ test("shows the server's reason when approval is refused", async () => {
       status: 422, body: { detail: [{ msg: "Value error, Amlodipine: choose at least one time of day" }] },
     },
   });
-  render(<ReviewScreen prescriptionId="rx1" onDone={() => {}} />);
+  render(<ReviewScreen prescriptionId="rx1" parentId="p1" onDone={() => {}} />);
 
   await clickApprove();
 
@@ -93,7 +94,7 @@ test("a failed reading starts with one empty row to type into", async () => {
     "POST /prescriptions/rx1/check": { body: NOTHING_TO_CHECK },
   });
 
-  render(<ReviewScreen prescriptionId="rx1" onDone={() => {}} />);
+  render(<ReviewScreen prescriptionId="rx1" parentId="p1" onDone={() => {}} />);
 
   expect(await screen.findByText(/couldn't read this photo/)).toBeTruthy();
   expect((screen.getByLabelText("Name 1") as HTMLInputElement).value).toBe("");
@@ -107,12 +108,51 @@ test("reject calls the reject endpoint", async () => {
     "POST /prescriptions/rx1/check": { body: NOTHING_TO_CHECK },
     "POST /prescriptions/rx1/reject": { body: {} },
   });
-  render(<ReviewScreen prescriptionId="rx1" onDone={onDone} />);
+  render(<ReviewScreen prescriptionId="rx1" parentId="p1" onDone={onDone} />);
 
   fireEvent.click(await screen.findByText("Reject"));
 
-  await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
+  await waitFor(() => expect(onDone).toHaveBeenCalled());
   expect(calls.some((c) => c.method === "POST" && c.path === "/prescriptions/rx1/reject")).toBe(true);
+});
+
+test("another parent's prescription is refused, whatever the address says", async () => {
+  const calls = fakeFetch({ "GET /prescriptions/rx1": { body: { ...prescription([med()]), parent_id: "p2" } } });
+
+  render(<ReviewScreen prescriptionId="rx1" parentId="p1" onDone={() => {}} />);
+
+  expect(await screen.findByText("This prescription isn't theirs")).toBeTruthy();
+  expect(screen.queryByText("Approve and start reminders")).toBeNull();
+  expect(calls).toHaveLength(1); // no photo and no check either
+});
+
+test("one that was already approved can't be approved again", async () => {
+  const onDone = vi.fn();
+  const calls = fakeFetch({ "GET /prescriptions/rx1": { body: prescription([med()], "approved") } });
+
+  render(<ReviewScreen prescriptionId="rx1" parentId="p1" onDone={onDone} />);
+
+  expect(await screen.findByText("This was already approved")).toBeTruthy();
+  expect(screen.queryByText("Approve and start reminders")).toBeNull();
+  expect(calls).toHaveLength(1);
+  fireEvent.click(screen.getByText("Back to the list"));
+  expect(onDone).toHaveBeenCalled();
+});
+
+test("a weekly medicine asks for its day, and a medicine can be added or removed", async () => {
+  const { approved } = open(NOTHING_TO_CHECK);
+  fireEvent.change(await screen.findByLabelText("How often 1"), { target: { value: "weekly" } });
+  fireEvent.change(screen.getByLabelText("Day 1"), { target: { value: "sunday" } });
+  fireEvent.click(screen.getByText("Add medicine"));
+  fireEvent.change(screen.getByLabelText("Name 2"), { target: { value: "Vitamin D3" } });
+  fireEvent.click(screen.getByText("Add medicine"));
+  fireEvent.click(screen.getAllByText("Remove")[2]);
+
+  await clickApprove();
+
+  const { medicines } = await approved();
+  expect(medicines.map((m: { name: string }) => m.name)).toEqual(["Amlodipine", "Vitamin D3"]);
+  expect(medicines[0]).toMatchObject({ frequency: "weekly", days_of_week: ["sunday"] });
 });
 
 test("payload drops times for SOS and keeps the day only for weekly", () => {
@@ -151,7 +191,7 @@ function open(check: PrescriptionCheck | (() => { body: PrescriptionCheck })) {
     "POST /prescriptions/rx1/approve": { body: [] },
   });
   const onDone = vi.fn();
-  render(<ReviewScreen prescriptionId="rx1" onDone={onDone} />);
+  render(<ReviewScreen prescriptionId="rx1" parentId="p1" onDone={onDone} />);
   const approved = async () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     return JSON.parse(calls.find((c) => c.path.endsWith("/approve"))!.init.body as string);
@@ -208,7 +248,7 @@ test("if the check fails, approving isn't possible", async () => {
     "GET /prescriptions/rx1/file": { body: null },
     "POST /prescriptions/rx1/check": { status: 500, body: { detail: "Server error" } },
   });
-  render(<ReviewScreen prescriptionId="rx1" onDone={() => {}} />);
-  expect((await screen.findByText("Server error")).getAttribute("role")).toBe("alert");
+  render(<ReviewScreen prescriptionId="rx1" parentId="p1" onDone={() => {}} />);
+  expect((await screen.findByRole("alert")).textContent).toBe("Server error");
   expect((screen.getByText("Approve and start reminders") as HTMLButtonElement).disabled).toBe(true);
 });

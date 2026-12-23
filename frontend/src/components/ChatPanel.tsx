@@ -1,10 +1,11 @@
+import { MessageCircle, Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError } from "../api";
 import { chime, turnOnSound } from "../alarmSound";
+import { ALERTS_CHANGED, POLL_MS } from "../alerts";
+import { api, ApiError } from "../api";
 import type { ChatMessage, ChatReply, RoleName } from "../types";
-import { ALERTS_CHANGED } from "./AlertsPanel";
+import { Bilingual, Button, Card, ErrorNote } from "../ui";
 import ChatBubble, { type Line, type Resolution } from "./ChatBubble";
-import { POLL_MS } from "./SosAlarm";
 
 // The chat (SCOPE S19), where the bot and the family talk:
 //
@@ -20,7 +21,7 @@ export const MAX_QUESTION = 500; // characters; the API refuses longer messages
 export const MAX_HISTORY = 10; // lines sent with each question, the new one included
 
 const FAMILY_TEXT = {
-  title: "Chat",
+  title: "CareBridge bot",
   note: "Alerts about your parents come here. You can also ask about their medicines: "
     + "answers come only from your family's records and aren't medical advice. "
     + "In an emergency, call 112.",
@@ -185,38 +186,34 @@ export default function ChatPanel({ role, familyId, canType, onChanged, pollMs =
   const last = lines?.at(-1);
   const answering = busy && last?.role === "user" && !last.message; // typed, no answer yet
   return (
-    <section className={`card chat-panel ${role}`}>
-      <h3>{text.title}</h3>
-      <p className="small muted">
-        {role === "parent" && !canType ? REMINDERS_OFF : text.note}
-      </p>
-
+    <Card title={<Bilingual>{text.title}</Bilingual>} icon={MessageCircle} className="chat"
+          hint={<Bilingual>{role === "parent" && !canType ? REMINDERS_OFF : text.note}</Bilingual>}>
       <div className="chat-log" role="log" aria-live="polite" ref={log}>
         {!lines?.length && <p className="muted">{lines ? text.empty : text.loading}</p>}
         {/* Lines are only ever added at the end, so the index is a stable key. */}
         {lines?.map((line, i) => (
           <ChatBubble key={i} line={line} busy={busy} onTap={tap} onSeen={seen} />
         ))}
-        {answering && <p className="chat-line assistant muted">{text.busy}</p>}
+        {answering && <p className="bubble bot muted">{text.busy}</p>}
       </div>
-      {error && <p role="alert">{error}</p>}
+      <ErrorNote>{error}</ErrorNote>
 
       {canType && (
         <>
           {lines && !lines.some((l) => l.role) && (
-            <div className="chat-examples">
+            <div className="chips">
               {text.examples.map((q) => (
-                <button key={q} type="button" disabled={busy} onClick={() => send(q)}>{q}</button>
+                <button key={q} type="button" className="chip" disabled={busy} onClick={() => send(q)}>{q}</button>
               ))}
             </div>
           )}
-          <form className="chat-form" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
+          <form className="composer" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
             <textarea
               aria-label={text.placeholder}
               placeholder={text.placeholder}
               value={draft}
               maxLength={MAX_QUESTION}
-              rows={2}
+              rows={1}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) { // Enter sends; Shift+Enter is a new line
@@ -225,14 +222,14 @@ export default function ChatPanel({ role, familyId, canType, onChanged, pollMs =
                 }
               }}
             />
-            <button type="submit" disabled={busy || !draft.trim()}>{text.ask}</button>
+            <Button type="submit" variant="primary" icon={Send} disabled={busy || !draft.trim()}>{text.ask}</Button>
           </form>
           {draft.length > MAX_QUESTION - 100 && (
-            <p className="small muted">{draft.length}/{MAX_QUESTION}</p>
+            <p className="muted small">{draft.length}/{MAX_QUESTION}</p>
           )}
         </>
       )}
-    </section>
+    </Card>
   );
 }
 

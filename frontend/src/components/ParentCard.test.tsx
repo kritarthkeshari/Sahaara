@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { renderWithLinks } from "../test/app";
 import { fakeFetch } from "../test/fakeFetch";
 import type { DoseEvent, Parent } from "../types";
 import ParentCard, { summarise } from "./ParentCard";
@@ -26,25 +27,38 @@ test("summary counts each kind of dose", () => {
     .toEqual({ taken: 2, waiting: 1, missed: 2, upcoming: 1 });
 });
 
-test("shows today's numbers and opens the parent", async () => {
-  fakeFetch({ "GET /parents/p1/dose-events": { body: [dose("taken"), dose("scheduled")] } });
-  const onOpen = vi.fn();
+const show = (consent: string) =>
+  renderWithLinks(<ParentCard parent={parent(consent)} to="/family/f1/parents/p1" />);
+const link = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
 
-  render(<ParentCard parent={parent("granted")} onOpen={onOpen} />);
+test("shows today's numbers and leads to the parent's records", async () => {
+  fakeFetch({ "GET /parents/p1/dose-events": { body: [dose("taken"), dose("scheduled")] } });
+
+  show("granted");
 
   expect(screen.getByText("Reminders on")).toBeTruthy();
-  await vi.waitFor(() =>
+  await waitFor(() =>
     expect(screen.getByText("taken").previousSibling?.textContent).toBe("1"));
-  fireEvent.click(screen.getByText("Sunita"));
-  expect(onOpen).toHaveBeenCalled();
+  expect(screen.getByText("1 of 2 doses taken today")).toBeTruthy();
+  expect(link("Sunita")).toBe("/family/f1/parents/p1");
+  expect(link("Lab results")).toBe("/family/f1/parents/p1/labs");
 });
 
 test("before consent: no numbers and no API call", () => {
   const calls = fakeFetch({});
 
-  render(<ParentCard parent={parent("pending")} onOpen={() => {}} />);
+  show("pending");
 
   expect(screen.getByText("Waiting for consent")).toBeTruthy();
+  expect(screen.getByText("Nothing is sent until they say yes.")).toBeTruthy();
   expect(screen.queryByLabelText("Today")).toBeNull();
   expect(calls).toHaveLength(0);
+});
+
+test("until the doses are loaded it shows dashes, not zeros", async () => {
+  fakeFetch({ "GET /parents/p1/dose-events": { status: 500, body: { detail: "Server error" } } });
+
+  show("granted");
+
+  expect(screen.getAllByText("–")).toHaveLength(4);
 });

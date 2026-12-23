@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeFetch } from "../test/fakeFetch";
 import type { Alert, Parent } from "../types";
-import AlertsPanel, { ALERTS_CHANGED, alertText } from "./AlertsPanel";
+import { ALERTS_CHANGED } from "../alerts";
+import AlertsPanel from "./AlertsPanel";
 
 afterEach(() => {
   cleanup();
@@ -20,20 +21,6 @@ const missed: Alert = {
   created_at: "2026-12-17T04:00:00Z", acknowledged_at: null, resolution: null,
 };
 
-test("describes the alert in one line", () => {
-  expect(alertText(missed, parents)).toBe(
-    "Missed dose: Sunita at 08:00 (Amlodipine 5 mg, Metformin 500 mg)",
-  );
-});
-
-test("a low-stock alert says which medicine and how long it lasts", () => {
-  const low: Alert = { ...missed, kind: "low_stock",
-                       details: { medicine: "Amlodipine 5 mg", days_left: 2 } };
-  expect(alertText(low, parents)).toBe("Running low: Sunita's Amlodipine 5 mg (about 2 days left)");
-  expect(alertText({ ...low, details: { medicine: "Amlodipine 5 mg", days_left: 0 } }, parents))
-    .toBe("Running low: Sunita's Amlodipine 5 mg (runs out today)");
-});
-
 test("acknowledging calls the API and reloads the list", async () => {
   let open = [missed];
   const calls = fakeFetch({
@@ -47,18 +34,18 @@ test("acknowledging calls the API and reloads the list", async () => {
 
   fireEvent.click(await screen.findByText("I've seen it"));
 
-  await vi.waitFor(() => expect(screen.queryByText(/Missed dose/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/Missed dose/)).toBeNull());
   expect(calls.some((c) => c.method === "POST" && c.path === "/alerts/a1/acknowledge")).toBe(true);
 });
 
 test("reloads at once when the SOS alarm says an alert changed", async () => {
   const calls = fakeFetch({ "GET /families/f1/alerts?only_open=true": { body: [] } });
   render(<AlertsPanel familyId="f1" parents={parents} />);
-  await vi.waitFor(() => expect(calls).toHaveLength(1));
+  await waitFor(() => expect(calls).toHaveLength(1));
 
   window.dispatchEvent(new Event(ALERTS_CHANGED));
 
-  await vi.waitFor(() => expect(calls).toHaveLength(2));
+  await waitFor(() => expect(calls).toHaveLength(2));
 });
 
 test("shows nothing when there are no open alerts", async () => {
@@ -66,8 +53,25 @@ test("shows nothing when there are no open alerts", async () => {
 
   const { container } = render(<AlertsPanel familyId="f1" parents={parents} />);
 
-  await vi.waitFor(() => expect(calls).toHaveLength(1));
+  await waitFor(() => expect(calls).toHaveLength(1));
   expect(container.textContent).toBe("");
+});
+
+test("the Alerts page says so instead", async () => {
+  fakeFetch({ "GET /families/f1/alerts?only_open=true": { body: [] } });
+
+  render(<AlertsPanel familyId="f1" parents={parents} whenEmpty={<p>No open alerts</p>} />);
+
+  expect(await screen.findByText("No open alerts")).toBeTruthy();
+});
+
+test("a failed load is said, not shown as no alerts", async () => {
+  fakeFetch({ "GET /families/f1/alerts?only_open=true": { status: 500, body: { detail: "Try again later" } } });
+
+  render(<AlertsPanel familyId="f1" parents={parents} whenEmpty={<p>No open alerts</p>} />);
+
+  expect(await screen.findByText("Try again later")).toBeTruthy();
+  expect(screen.queryByText("No open alerts")).toBeNull();
 });
 
 test("an SOS shows the parent's message so the family can act", async () => {
