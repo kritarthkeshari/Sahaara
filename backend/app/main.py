@@ -8,7 +8,6 @@ from pathlib import Path
 
 from fastapi import FastAPI, Response, status
 from fastapi.responses import RedirectResponse
-from fastapi.staticfiles import StaticFiles
 
 from app.api import (
     activity,
@@ -26,6 +25,7 @@ from app.api import (
 from app.config import get_settings
 from app.db import database_is_up
 from app.logging_config import setup_logging
+from app.web_app import WebApp
 
 settings = get_settings()
 setup_logging(settings.log_level)
@@ -57,12 +57,12 @@ def health(response: Response) -> dict:
 
 
 # In production the built React app is copied into app/static (see Dockerfile)
-# and served from the same address as the API. In development the folder
+# and served from the same address as the API (web_app.py). In development the folder
 # doesn't exist and Vite serves the dashboard instead. Mounted last, so the
 # /api routes above always take priority.
 _static_dir = Path(__file__).parent / "static"
 if _static_dir.is_dir():
-    app.mount("/", StaticFiles(directory=_static_dir, html=True), name="dashboard")
+    app.mount("/", WebApp(directory=_static_dir, html=True), name="web_app")
 else:
     @app.get("/", include_in_schema=False)
     def to_dashboard() -> RedirectResponse:
