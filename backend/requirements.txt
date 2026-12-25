@@ -1,4 +1,5 @@
-# Runtime
+# What the app needs to run, and the versions it can work with.
+-c versions.txt  # the exact ones
 fastapi>=0.115,<1
 uvicorn[standard]>=0.30,<1
 pydantic>=2.7,<3

@@ -1,0 +1,44 @@
+# Security scans: on every push, and once a week, because a package that was fine when we
+# chose it can turn out to have a hole later. What to do when one fails: docs/runbook.md.
+name: Security
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "30 3 * * 1" # Mondays, 9:00 in India
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: No keys in the code or its history
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history: a key that was deleted later is still public
+      - name: gitleaks
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner
+
+  hidden-code:
+    name: No hidden code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for it in every file that can run
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo python:3.12-slim python backend/tools/hidden_code.py
+
+  packages:
+    name: No packages with known holes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python (what production runs)
+        run: >
+          docker run --rm -v "$PWD/backend:/backend:ro" python:3.12-slim
+          sh -c "pip install -q pip-audit==2.10.1 && pip-audit -r /backend/requirements.txt"
+      # Only what ends up in the web app. The test tools never leave the developer's computer.
+      - name: JavaScript (what the web app contains)
+        run: docker run --rm -v "$PWD/frontend:/frontend:ro" -w /frontend node:22-slim npm audit --omit=dev

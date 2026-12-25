@@ -6,6 +6,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read # the jobs only read the code
+
 jobs:
   backend:
     name: Backend lint and tests
@@ -36,6 +39,36 @@ jobs:
       # package-lock.json says.
       - name: Component tests (vitest)
         run: docker compose run --rm --no-deps frontend sh -c "npm ci && npm test"
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
+
+  backup:
+    name: Backup and restore
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: A database with the made-up demo family
+        run: docker compose run --rm api sh -c "alembic upgrade head && python -m app.services.demo_seed"
+
+      - name: Save it (this also restores the copy to prove it)
+        run: mkdir -p backups && docker compose run --rm backup
+
+      - name: A damaged file changes nothing, and a good one brings lost data back
+        run: |
+          doses() { docker compose exec -T db psql -U carebridge -Atc "SELECT count(*) FROM dose_events"; }
+          good=$(ls backups)
+          before=$(doses)
+          test "$before" -gt 0
+          head -c $(($(wc -c < "backups/$good") / 2)) "backups/$good" > backups/damaged.dump
+          if docker compose run --rm restore damaged.dump; then exit 1; fi
+          test "$(doses)" = "$before"
+          docker compose exec -T db psql -U carebridge -c "TRUNCATE families CASCADE"
+          test "$(doses)" = 0
+          docker compose run --rm restore "$good"
+          test "$(doses)" = "$before"
 
       - name: Stop containers
         if: always()

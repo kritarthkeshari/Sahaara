@@ -14,3 +14,6 @@ private
 real-data
 uploads
 recordings
+backups
+*.dump
+*.sql.gz

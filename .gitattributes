@@ -1,0 +1,2 @@
+# These run inside Linux containers, where the line endings of Windows break them.
+*.sh text eol=lf

@@ -2,6 +2,7 @@
 #
 #   docker compose up --build          start db, api, worker and frontend
 #   docker compose run --rm api pytest run the tests
+#   docker compose run --rm backup     save the database in backups/, and check the copy
 #   docker compose down                stop (add -v to also delete the database)
 #
 # Open http://localhost:5173 (dashboard) and http://localhost:8000/docs (API docs).
@@ -27,7 +28,7 @@ x-backend: &backend
 
 services:
   db:
-    image: postgres:16
+    image: postgres:16.16
     environment:
       POSTGRES_USER: carebridge
       POSTGRES_PASSWORD: carebridge # local development only
@@ -48,6 +49,11 @@ services:
   worker:
     <<: *backend
     command: ["python", "-m", "worker.main"]
+    healthcheck: # the same command Railway uses; "docker compose ps" shows the result
+      test: ["CMD", "python", "-m", "worker.healthcheck"]
+      interval: 2m
+      timeout: 30s # it needs about a second, but a busy computer mustn't look like a stuck worker
+      start_period: 30s
 
   # Telegram replies in local development (long polling, no public URL needed).
   # Start it with:  docker compose --profile telegram up -d bot
@@ -56,8 +62,27 @@ services:
     command: ["python", "-m", "worker.telegram_poll"]
     profiles: ["telegram"]
 
+  # Started by hand only (docs/runbook.md). To save another database than the local one, set
+  # DATABASE_URL first.
+  backup: &on-the-database
+    image: postgres:16.16
+    profiles: ["tools"]
+    entrypoint: ["sh", "/scripts/backup.sh"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://carebridge:carebridge@db:5432/carebridge}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
+  restore:
+    <<: *on-the-database
+    entrypoint: ["sh", "/scripts/restore.sh"]
+
   frontend:
-    image: node:22-slim
+    image: node:22.24.0-slim
     working_dir: /frontend
     command: ["sh", "-c", "npm install && npm run dev"]
     volumes:

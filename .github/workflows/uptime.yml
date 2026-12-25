@@ -1,0 +1,31 @@
+# Is the live app up, and do the reminders still go out? Runs every 15 minutes once the
+# app is deployed. When it fails, GitHub emails the owner of the repository.
+#
+# To switch it on: Settings > Secrets and variables > Actions > Variables, add APP_URL with
+# the address of the live app, without a slash at the end.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *" # not on the hour, when GitHub is busiest
+  workflow_dispatch: # or by hand
+
+permissions: {} # it needs nothing from the repository
+
+jobs:
+  check:
+    name: The live app answers
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+      # Three more tries, 20 seconds apart, so a release in progress isn't an alarm.
+      CURL: curl --fail --silent --show-error --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors
+    steps:
+      - name: The API and its database
+        run: $CURL "$APP_URL/api/v1/health"
+
+      - name: The reminders (the worker did its round in the last 3 minutes)
+        if: always() # also when the first check failed, to see what is still working
+        run: $CURL "$APP_URL/api/v1/health/worker"
