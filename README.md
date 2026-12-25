@@ -8,9 +8,9 @@ A parent gets a reminder at each dose time and answers with one tap, or types a 
 
 (Sahaara is the repository. The app itself is called CareBridge.)
 
-> **Status, 23 Dec 2026.** The app runs locally in Docker, and its tests run on every push. It is **not deployed yet**. The customer is **simulated**, and every person, message and document in this repo is made up. [What is done and what is open](#for-reviewers-what-to-check-and-where)
+> **Status, 25 Dec 2026.** The app runs locally in Docker, and its tests run on every push. It is **not deployed yet**. The customer is **simulated**, and every person, message and document in this repo is made up. [What is done and what is open](#for-reviewers-what-to-check-and-where)
 
-**Jump to:** [Problem](#the-problem) · [How it works](#how-it-works) · [Where AI is used](#where-ai-is-used-and-where-it-isnt) · [Results](#does-it-work) · [Safety](#safety) · [Architecture](#architecture) · [Run it](#run-it-locally) · [For reviewers](#for-reviewers-what-to-check-and-where) · [Limits](#known-limits)
+**Jump to:** [Problem](#the-problem) · [How it works](#how-it-works) · [Where AI is used](#where-ai-is-used-and-where-it-isnt) · [Results](#does-it-work) · [Safety](#safety) · [When something breaks](#when-something-breaks) · [Architecture](#architecture) · [Run it](#run-it-locally) · [For reviewers](#for-reviewers-what-to-check-and-where) · [Limits](#known-limits)
 
 ## The problem
 
@@ -154,7 +154,23 @@ The saved eval runs made 678 model calls. None failed, and together they cost $0
 | A new medicine matches a recorded allergy | Approval is blocked until the earner confirms they checked it with the doctor. | [prescription_check.py](backend/app/services/prescription_check.py) |
 | Someone looks for another family's records | The API answers "not found", so it doesn't even confirm they exist. The chat's tools have the same limit. | [access.py](backend/app/api/access.py), [chat_tools.py](backend/app/services/chat_tools.py) |
 | The parent hasn't agreed, or changes their mind | Until they say yes, no reminder is sent and nothing they type reaches the AI. Typing `STOP` ends it at any time. | [replies.py](backend/app/services/replies.py) |
-| Private details end up in a log line | Phone numbers and email addresses are masked. Prompts and typed messages aren't stored, except the words inside an alert that a person has to read. | [logging_config.py](backend/app/logging_config.py) |
+| Private details end up in a log line | Phone numbers, email addresses and tokens are masked. In production an error shows only its type and place, because its text can repeat what someone typed. Prompts and typed messages aren't stored, except the words inside an alert that a person has to read. | [logging_config.py](backend/app/logging_config.py) |
+
+## When something breaks
+
+| If this happens | The app does this | Code |
+|---|---|---|
+| The same thing is sent twice, after a double click or a lost connection | It's done once, and the second try gets the first result. That covers refills, approvals and uploads. | [idempotency.py](backend/app/api/idempotency.py) |
+| A parent calls for help again | The call joins the alarm that is still open, which shows the time of each call. An SOS is never refused, and after someone has answered, a new call is a new alarm. | [sos.py](backend/app/services/sos.py) |
+| The app stops while a photo is being read | The worker reads it again. After three tries the earner types it in. | [photo_reading.py](backend/app/services/photo_reading.py) |
+| The reminders stop | Every page of the family says so, with the time of the last round. | [worker_status.py](backend/app/services/worker_status.py) |
+| Two workers run at once | One does the round and the other skips it, so nobody is reminded twice. | [lock.py](backend/worker/lock.py) |
+| Something fails inside | A page that can't be shown says so, and the menu and the other pages keep working. An error from the API comes with a reference, which is also in every log line of that request. | [ErrorBoundary.tsx](frontend/src/ui/ErrorBoundary.tsx), [request_log.py](backend/app/request_log.py) |
+| Someone sends far too much | 600 requests a minute per visitor, 20 uploads and 30 typed messages a day per login, and $0.25 a day for all AI calls together. The help button has no limit. | [request_limits.py](backend/app/request_limits.py), [limits.py](backend/app/services/limits.py) |
+| A file isn't what it says it is | Its first bytes decide, not its name. Security headers keep foreign code out of the pages. | [uploads.py](backend/app/api/uploads.py), [security_headers.py](backend/app/security_headers.py) |
+| The database is lost | One command saves it, and proves that the copy can be restored. | [backup.sh](scripts/backup.sh) |
+
+On 25 Dec 2026 this was tried on a copy of the app, not only in tests. The app was stopped, and then killed, in the middle of reading a photo. Its worker was stopped, its data was deleted and restored, and it was sent more requests than it allows. What to do in each case is in the [runbook](docs/runbook.md).
 
 ## Architecture
 
@@ -175,12 +191,12 @@ flowchart LR
 ```
 
 - **API:** checks who may see what, applies the rules and makes every AI call.
-- **Worker:** the same code with a different start command. Every minute it creates the day's doses, sends reminders and follow-ups, and raises missed-dose alerts.
+- **Worker:** the same code with a different start command. Every minute it creates the day's doses, sends reminders and follow-ups, raises missed-dose alerts and finishes photos whose reading was cut off.
 - **Messages:** each one is saved in the database first, then delivered. For now that means the app's own chat, where an open page loads new messages every 5 seconds.
 - **Telegram:** built, tested, and tried live on 16 Dec 2026, but switched off since 22 Dec. Its token comes from the environment, rate limits and server errors are retried with growing waits, and incoming calls need a secret header. One setting turns it back on (`MESSAGING_BACKEND`).
 - **AI calls:** all go through [llm_client.py](backend/app/services/llm_client.py), which records the time, tokens, cost and result of each one. The earner's ops page shows the totals and the errors.
 - **Web app:** separate pages, each with its own address, so Back, reload and bookmarks work. All of them are built from the same few parts ([frontend/src/ui](frontend/src/ui)) and one theme file ([tokens.css](frontend/src/styles/tokens.css)).
-- **Tests:** 902 for the backend and 355 for the web app on 23 Dec 2026. The AI is mocked in all of them, so they cost nothing.
+- **Tests:** 1,120 for the backend and 399 for the web app on 25 Dec 2026. The AI is mocked in all of them, so they cost nothing.
 
 | Folder | What is in it |
 |---|---|
@@ -192,7 +208,8 @@ flowchart LR
 | [frontend/src/components](frontend/src/components) | What the pages are made of: the dose board, the review screens, the chat, the SOS alarm. Each has its test beside it. |
 | [frontend/src/ui](frontend/src/ui) and [styles](frontend/src/styles) | The shared parts (buttons, cards, tables, badges) and the theme |
 | [evals](evals) | The test sets, the scoring scripts and every saved result |
-| [docs](docs) | Scope, discovery notes, guideline tracker and feedback log |
+| [scripts](scripts) | Saving and restoring the database |
+| [docs](docs) | Scope, discovery notes, guideline tracker, feedback log and [runbook](docs/runbook.md) |
 
 **Built with:** FastAPI, SQLAlchemy, PostgreSQL 16, React, React Router, TypeScript, Vite, Docker and GitHub Actions. Planned for the deploy: Railway, Cloudflare R2 for files and Firebase phone login.
 
@@ -247,7 +264,7 @@ docker compose exec api python -m evals.run --suite intent --version v2  # calls
 
 An eval run saves its result in `evals/results` and rebuilds the [eval report](evals/REPORT.md).
 
-Stop everything with `docker compose down`. Adding `-v` also deletes the local database.
+Stop everything with `docker compose down`. Adding `-v` also deletes the local database; `docker compose run --rm backup` saves it first.
 
 ## For reviewers: what to check, and where
 
@@ -259,10 +276,10 @@ Stop everything with `docker compose down`. Adding `-v` also deletes the local d
 | Data handling (10) | How the data was made: [prescriptions](evals/datasets/rx/README.md), [replies](evals/datasets/intent/README.md), [lab reports](evals/datasets/lab/README.md) | 120 messy images and 302 typed messages, all synthetic |
 | Integration (10) | [messaging.py](backend/app/services/messaging.py), [outbox.py](backend/app/services/outbox.py), [tests](backend/tests/test_messaging.py) | **Open:** no outside system is connected while Telegram is off |
 | Guardrails (10) | [Safety](#safety), [attack cases](evals/datasets/redteam/README.md) | Built and tested. The last attack run still had 4 critical failures in 50. |
-| Deployment and observability (10) | [Dockerfile](Dockerfile), [CI](.github/workflows/ci.yml), [llm_client.py](backend/app/services/llm_client.py) | CI and the AI call log work. **Open:** a public URL and a real login |
-| Communication (10) | This page, [scope](docs/SCOPE.md) | **Open:** demo video, case study and runbook |
+| Deployment and observability (10) | [Dockerfile](Dockerfile), [CI](.github/workflows/ci.yml), [security scans](.github/workflows/security.yml), [ops page](frontend/src/pages/family/OpsPage.tsx), [runbook](docs/runbook.md) | CI, logs, health checks and the AI call log work. **Open:** a public URL and a real login |
+| Communication (10) | This page, [scope](docs/SCOPE.md) | **Open:** demo video and case study |
 
-**Next:** deploy with a real login and a connected outside system, run the simulated pilot to measure the success metric, then the case study, runbook and demo video.
+**Next:** deploy with a real login and a connected outside system, run the simulated pilot to measure the success metric, then the case study and demo video.
 
 [docs/COMPLIANCE.md](docs/COMPLIANCE.md) tracks every guideline requirement with its evidence.
 
@@ -271,6 +288,8 @@ Stop everything with `docker compose down`. Adding `-v` also deletes the local d
 - **WhatsApp was blocked.** Meta locked the test number until the business is verified, which needs registration papers a student project doesn't have. All messages go through one small interface, so moving to Telegram took one new class.
 - **The AI saw emergencies but told nobody.** In the first attack test it recognised all 9 and told the parent to call 112, but the family never heard. Now the word list runs before the AI, and the next run raised 7 of the 9.
 - **Two emergencies still got through:** "I can't breathe properly" and "I think I'm going to faint". The list grew by 38 words, and the fix was measured on 40 new messages instead of those two. It went from 5 to 10 of 24 emergencies caught. That is still low, which is why Claude also reads what the list misses. How much that adds hasn't been measured on those messages yet.
+- **Approving twice could double a medicine.** A check before the deploy sent the same approval twice at the same moment, and every medicine was stored twice. Now the second one waits and gets the first one's answer. A test runs both at the same moment.
+- **The first restore script lost what it should have saved.** In a practice run on a copy it got a damaged file, emptied the database and reported success. Now it reads the whole file before it touches anything, and CI repeats the practice on every push.
 
 ## Known limits
 

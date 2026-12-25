@@ -127,7 +127,7 @@ same handler (services/replies.py) from the webhook, the bot and the app's chat.
   - Region: Southeast Asia (Singapore), the closest to India. Railway has no India region (see known limitations).
   - Deploys: Railway auto-deploys `main` from GitHub, set to wait until the CI checks pass
   - Cost: the trial credit covers development. The Hobby plan (about $5/month) is needed once the trial runs out. Check Railway's current pricing.
-- **Rate limiting:** there's no Nginx in front, so rate limiting is done in the app (`slowapi`), mainly on login and the webhooks
+- **Rate limiting:** there's no Nginx in front, so the app does it: 600 requests a minute per visitor, counted in the API's memory ([request_limits.py](../backend/app/request_limits.py)). It's a small layer of our own instead of `slowapi`, because it also stops a body that is too big while it's still coming in, and must never refuse an SOS. Daily limits per login and a daily AI budget come on top ([limits.py](../backend/app/services/limits.py)).
 - **Files:** **Cloudflare R2**, which has a free tier and an S3-compatible API, so `boto3` pre-signed upload and download URLs work unchanged. The bucket is private.
 - **Secrets:** Railway service variables (sealed for API keys) in production, and GitHub Actions secrets for CI. Nothing secret goes in the repo or the images. `.env.example` lists only the variable names, and `.env` is in `.gitignore`.
 - **Messaging:** `MessagingGateway` has three implementations, picked by one setting (`MESSAGING_BACKEND`): `ChatboxGateway` (`chat`, the default since 22 Dec: the message stays in the database and the app's chat shows it, so nothing leaves the server), `TelegramGateway` (`telegram`: the Bot API, auth by the bot token) and `DryRunGateway` (`dry_run`: tests, no token). Telegram calls retry 429s (waiting the `retry_after` Telegram gives), 5xx and network errors with exponential backoff, 3 tries; 400/403 (for example the parent blocked the bot) fail at once. Every send is recorded in `outbound_messages` first (the outbox); the worker retries temporary failures on later ticks, up to 3 attempts. Replies (acks) and SOS alerts are sent immediately but recorded the same way.
@@ -142,7 +142,7 @@ same handler (services/replies.py) from the webhook, the bot and the app's chat.
   - Set a $5 monthly spend limit in the Claude Console, and keep the full eval runs manual (CI mocks the LLM)
 - **Known risk:** Haiku is the smallest model and may misread handwriting. That is acceptable here: the eval measures it honestly, low-confidence fields are flagged, and the earner approves every schedule. Switching to a bigger model is a config change, but it would cost more credits.
 
-## 6. Data model (18 tables)
+## 6. Data model (20 tables)
 
 **Kept, simplified:** `users` (no `fcm_token`), `families` (no budget/EMI fields), `family_members` (roles `owner`, the earner, and `caregiver`), `parents`, `medicines` (adds `source ENUM(manual, prescription)`, `prescription_id` FK nullable, `instructions` such as "after food", `units_per_dose` for stock), `medicine_schedules`, `dose_events`, `inbound_messages`, `alerts`.
 
@@ -256,10 +256,21 @@ Unique on (parent_id, test_key, collected_on), so the same value can't be counte
 
 `medicines` gains `taking_since` (a date in the same form; it can be long before `start_date`, when the reminders began) and `condition_id` (FK to a condition, what it's for). `alerts.resolution` gains `stopped`: a low-stock alert closed because the medicine was stopped.
 
+**Hardening (25 Dec, section 10):**
+
+`request_counts`: how often each address was asked for and how it went: `hour`, `method`, `route` (the pattern, never an ID), `status`, `requests`, `slow` (1 second or longer), `total_ms`, `max_ms`. The worker deletes them after 30 days.
+
+`worker_status`: one row, written at the end of every round: `last_tick_at`, `took_ms`, `failed_steps`.
+
+`prescriptions` and `lab_reports` gain `read_started_at` and `read_attempts`, so that a reading that was cut off can be found and tried again. `llm_calls.status` gains `over_budget`: a call that wasn't made because the day's AI budget was used up. The times and words of repeated calls for help are in `alerts.details` (`again`).
+
 ## 7. API (all under `/api/v1`)
+
+A POST can carry an `Idempotency-Key` header. Sent again with the same key, it gives the first result instead of storing a second row: refills, uploads, history entries, families, parents and caregivers. Approving, rejecting and answering an alert need no key, because the record itself shows that it's done.
 
 | Method | Path | Feature |
 |---|---|---|
+| GET | /health · /health/worker | Without a login: whether the API reaches its database, and whether the worker did its round in the last 3 minutes. 503 if not |
 | POST | /auth/session | S1 |
 | GET | /me · /me/alarms | S10, S12: the login's roles (earner, caregiver or parent, per family); whether Telegram is on; the open SOS alarms with call numbers and whether each member's app has shown it, for the families the login is a member of (a parent-only login gets an empty list), polled by the dashboard every 5 seconds |
 | POST | /families · GET /families (the user's families, with parents) | S1 |
@@ -281,7 +292,7 @@ Unique on (parent_id, test_key, collected_on), so the same value can't be counte
 | POST | /webhooks/telegram | S2, S5, S6: like the two links below, 404 while Telegram is off. Refused (401) without the `X-Telegram-Bot-Api-Secret-Token` header |
 | GET | /parents/{id}/telegram-link | S2: the parent's Start link and whether they're connected (owner only) |
 | GET | /families/{id}/telegram-link | S7: your own Start link, so alerts reach you |
-| GET | /ops/metrics | S9 (owner only): LLM calls, latency avg/p50/p95, tokens, cost, failed AI calls, failed sends |
+| GET | /ops/metrics | S9 (owner only): LLM calls, latency avg/p50/p95, tokens, cost (also today's, next to the daily budget), failed AI calls, failed sends, the worker's last round, and the last 24 hours' requests with the addresses that failed or were slow |
 | GET | /parents/{id}/messages?limit= | S8: the parent's conversation with the bot (our messages as sent; replies as understood, never their text) |
 | GET | /chat/messages?role=&family_id= | S19: this login's own messages from the bot, oldest first, with the buttons that still work, who answered an alert, and what each reply was understood as. Loading it marks them opened |
 | GET | /chat/unopened?role=&family_id= | S19: how many are waiting (the number in the menu) |
@@ -364,15 +375,16 @@ Removed: `/webhooks/voice`, records, appointments, expenses, spend forecast, dig
 | Only the earner approves AI output (v2) | A caregiver can upload a prescription; it waits for the earner, and the API refuses a caregiver's approve |
 | Help button with a 5-second cancel (v2) | The parent's help button counts down 5 seconds with a Cancel button, so a stray tap doesn't alarm the family. Then the SOS goes out at once (rules, no AI) and the parent is told to call 112 if it gets worse. |
 | The alarm waits for a person (v2) | The dashboard alarm stays on screen, ringing once sound is on, until a family member taps "I'm on it" or "False alarm", there or in the chat. It names each member whose app hasn't shown it yet, so someone can call them. With Telegram on, the SOS also repeats there every 2 minutes (at most 15 times). |
+| A second call joins the alarm (v2, 25 Dec) | While an SOS is open, calling for help again doesn't start a second alarm. The open one shows the time and words of each call, and the family is told again. The same call within a minute counts as one, because the app tries again by itself when it gets no answer. Once someone has answered, a new call is a new alarm. No limit ever refuses the help button. |
 | Chat: read-only and scoped (v2) | The assistant's tools only read, and only the login's own family (a parent reaches only themselves). The code picks the family from the login; a parent id from the model that isn't in scope returns "not found". Tools never return phone numbers or Telegram ids. Nothing the chat says changes a record or sends a message. |
 | Chat: emergency safety net (v2) | In the parent's chat, the keyword list runs before any model: emergency words raise an SOS at once (rules, no AI) and get a fixed reply ("your family has been told; if it gets worse, call 112"). This works even without consent and past the daily limit. A message without those words goes to the reply reader (S6), as on Telegram: when it is sure the parent needs help, the rules raise the SOS, and when it is unsure, the message is forwarded to the earner. The earner's chat has no keyword check: earners use those words in ordinary questions ("what can you help with?", "her pain medicine"), and they aren't the person at risk. In both chats, if the model labels a message an emergency, the code replaces its reply with fixed guidance (call 112; for the parent, also the red help button). The assistant's label never raises an SOS. |
 | Chat: replies and questions (v2, S19) | A typed "I took it" marks a dose only while a reminder can still be answered, and never when the message is a question. A reply it isn't sure about, or a failed model call, marks nothing and is forwarded to the earner. The buttons use rules only. The typed words aren't stored: a reply is kept as what it was understood to mean, and the words are saved only inside an alert a person has to read. |
 | Chat: output checks (v2) | Before a reply is shown, the code checks it. A dose amount (mg, mcg, ml, IU, units) that isn't in the family's records, or an instruction to double, skip, stop or change a dose, replaces it with a fixed "please ask the doctor" message. A phone number replaces it with a fixed "I can't share phone numbers here". Each replacement is counted in `chat_turns.guardrail`. In both versions, a failed model call (or one that runs out of steps) gets a fixed "can't answer right now" reply and a refused one a fixed "I can't help with that here", since there is no reply to show. |
-| Chat: limits (v2) | 500 characters per question (an earlier reply sent back as history can be up to 2,000), the last 10 messages of history, at most 4 model calls per question (plus one to read a parent's message as a reply), 30 typed messages per login per day (India time). A parent's STOP and emergency words are handled even past the limit, because they never reach a model, and the reminder buttons don't count. Chat text is never stored or logged; `chat_turns` keeps only who, when, the outcome and which guardrail fired. |
+| Chat: limits (v2) | 500 characters per question (an earlier reply sent back as history can be up to 2,000), the last 10 messages of history, at most 4 model calls per question (plus one to read a parent's message as a reply), 30 typed messages per login per day (India time). A parent's STOP and emergency words are handled even past the limit, because they never reach a model, and the reminder buttons don't count. Chat text is never stored or logged; `chat_turns` keeps only who, when, the outcome and which guardrail fired. All AI calls of a day together may cost at most $0.25 (`LLM_DAILY_BUDGET_USD`). After that nothing calls the model until midnight in India: a question gets a fixed answer, a typed reply goes to the earner, and a photo has to be typed in. |
 | Lab values: approval and checks (v2) | A caregiver's upload waits for the earner. The approval re-checks every value (a tracked test, a positive number, a unit, a range with low ≤ high), refuses a sample date in the future and refuses a test already recorded for that date. Values are copied as printed and never converted; a value in another unit is listed but not charted. |
 | Lab values: no alerts, no advice (v2) | Lab values never raise an alert, never reach the parent and never change a medicine. The app shows them only next to the lab's own range ("above the lab's range") and says to discuss them with the doctor. |
 | Home remedies: fixed list, checked against the records (v2) | S18 shows only remedies written in the code with their source pages; no model writes or picks them. A current medicine, another diagnosis or a recorded allergy can turn one into "ask the doctor first" or "avoid". The section says that remedies go alongside the medicines, never instead of them, and that no doctor has reviewed the list. |
-| Personal data masked in logs | A logging filter masks phone numbers (`+91******3210`) and names. Message bodies are never logged at INFO. `llm_calls` stores no prompt text. |
+| Personal data masked in logs | Phone numbers (`+91******3210`), emails and tokens are masked in every log line, also in errors and in the lines of libraries. A name can't be recognised that way, so our own lines contain only IDs, and in production an error shows its type and place but not its text. Message bodies are never logged. `llm_calls` stores no prompt text. |
 | Consent | No message except the consent request goes out until `consent_status = granted`, and the parent can revoke it ("STOP"). The request (on the parent's screen, and on Telegram when that is on) says the data is kept in Singapore before it asks. Without consent, nothing a parent types reaches a model. The answer to their own SOS or STOP is still shown |
 | Webhook security | The secret-token header set with `setWebhook` (compared in constant time), plus the unique `provider_update_id` so repeats are ignored. Start links are one-time, so a forwarded link can't take over a chat later. |
 | No real health data in the repo | Seed data, eval sets and the demo account are synthetic. `.gitignore` covers uploads and dumps. |
@@ -382,8 +394,23 @@ Removed: `/webhooks/voice`, records, appointments, expenses, spend forecast, dig
 - **Live URL:** `https://<app>.up.railway.app` serves the React app and the API over HTTPS, with a demo login.
 - **Everything in Docker:** development, tests, migrations and eval runs all run through `docker compose` (for example `docker compose run --rm api pytest`), so the host only needs Docker Desktop and git.
 - **Docker:** one `Dockerfile` (a multi-stage build: the React build, then the Python app), which Railway builds for both `api` and `worker`. `docker-compose.yml` runs api, worker and Postgres locally, so the README setup takes under 10 minutes.
-- **CI (GitHub Actions, every push):** ruff, pytest (API and rules, LLM mocked), the frontend build, and a Docker build. Railway deploys only after CI passes.
-- **Observability:** structured JSON logs, the `llm_calls` and `outbound_messages` tables, and `/ops/metrics` with counts, p50/p95 latency, total cost and error counts by type
+- **CI (GitHub Actions, every push):** ruff, pytest (API and rules, LLM mocked), the frontend build, a Docker build, a practice backup and restore, and the security scans. Railway deploys only after they pass.
+- **Observability:** structured JSON logs, the `llm_calls`, `outbound_messages`, `request_counts` and `worker_status` tables, and `/ops/metrics` with counts, p50/p95 latency, total cost and error counts by type
+- **When something goes wrong:** [runbook.md](runbook.md)
+
+### Hardening (25 Dec 2026, developer's decision: all seven areas)
+
+| Area | What was built | Where |
+|---|---|---|
+| Logs | One line per request, as JSON in production, with an ID on every line that belongs together. Masking also covers errors and libraries | [logging_config.py](../backend/app/logging_config.py), [request_log.py](../backend/app/request_log.py) |
+| Observability | Requests counted per hour, address and result; a sign from the worker after each round. Both are on the Ops page. Two addresses to check from outside, and a check every 15 minutes that emails when one fails, once there is an address | [request_stats.py](../backend/app/services/request_stats.py), [worker_status.py](../backend/app/services/worker_status.py), [health.py](../backend/app/api/health.py), [uptime.yml](../.github/workflows/uptime.yml) |
+| Reliability | The worker finishes photo readings that were cut off (after 5 minutes, at most 3 tries). One worker does a round at a time, and its rows are locked. API and worker finish what they're doing when asked to stop. Time limits on the database and on every request of the web app, which shows an error page instead of a blank screen | [photo_reading.py](../backend/app/services/photo_reading.py), [lock.py](../backend/worker/lock.py), [db.py](../backend/app/db.py), [ErrorBoundary.tsx](../frontend/src/ui/ErrorBoundary.tsx) |
+| Idempotency | The web app sends each action with a key, and the new row's ID is made from it, so it can't be stored twice. Approvals lock the record, and the same one again gets the first answer | [idempotency.py](../backend/app/api/idempotency.py), [prescription_flow.py](../backend/app/services/prescription_flow.py), [lab_flow.py](../backend/app/services/lab_flow.py), [sos.py](../backend/app/services/sos.py) |
+| Limits | 600 requests a minute per visitor, 10 MB per file, 20 uploads and 30 typed messages per login per day, $0.25 a day for the AI | [request_limits.py](../backend/app/request_limits.py), [limits.py](../backend/app/services/limits.py), [llm_client.py](../backend/app/services/llm_client.py) |
+| Security | Security headers with a strict content policy, file types decided by the first bytes, API docs in development only. Scans on every push and every Monday for keys, hidden code and packages with known holes | [security_headers.py](../backend/app/security_headers.py), [uploads.py](../backend/app/api/uploads.py), [security.yml](../.github/workflows/security.yml) |
+| Backups and releases | One command saves the database and restores the copy to prove it. Exact versions of every package and image. A test undoes and repeats every migration | [backup.sh](../scripts/backup.sh), [restore.sh](../scripts/restore.sh), [versions.txt](../backend/versions.txt) |
+
+**Left out on purpose:** Kubernetes, a Redis queue and Grafana. One API, one worker and one database don't need them. **Can wait:** a history of who changed or deleted a health record, and a load test.
 
 ## 11. Mapping to the 10 mandatory requirements
 
@@ -465,6 +492,8 @@ The v2 scope (S10–S14) replaces the rest of the plan above. About 10 days were
 >
 > **Web app redesign (23 Dec, day 8):** every screen was rebuilt from shared parts and one theme, as pages with their own addresses, for all three logins and the public site. Every page was measured in a browser on synthetic data at widths from 320 to 1920 px, looking for cut-off text and uneven boxes. The tests passed (902 backend, 355 frontend), and the production image was built and opened in a browser. Not done yet: a try-out by a user.
 >
+> **Hardening (25 Dec, day 10):** the seven areas in section 10 were built before the deploy, with tests (1,120 backend, 399 frontend). The production image was then tried on a restored copy of the database: every page, a stored photo and a PDF, a normal stop and a crash in the middle of a photo reading, a stopped worker, repeated calls for help, a lost connection and too many requests. Not done: anything that needs the live app (the list is at the end of [runbook.md](runbook.md)).
+>
 > If v2 falls behind, cut in this order: the second lab-eval version, then chart polish, then lab reports entirely. **Never cut** guardrails, evals, the approval step, the SOS alarm or deployment.
 
 ## 13. Submission pack checklist
@@ -482,12 +511,14 @@ The v2 scope (S10–S14) replaces the rest of the plan above. About 10 days were
 - **The chat reaches only people who have the app open (S19).** Nothing is pushed to a phone: a reminder, a missed-dose alert or an SOS waits until the page is opened. A parent who never opens the app gets no reminder, and each dose becomes a missed-dose alert that the earner also sees only in the app. This is the main cost of turning Telegram off.
 - Chat (S19): a new message shows up within about 5 seconds on an open page, and reminders go out on the worker's one-minute tick. "Opened" means a page loaded the message, not that a person read it. What someone typed disappears when the page is reloaded; only what it was understood as stays.
 - With Telegram on: if Telegram is down, reminders fail; they are logged and counted, but there is no SMS fallback. The parent has to have Telegram and tap Start once, and until then the bot can't write to them. Many Indian parents use WhatsApp but not Telegram, so this is a real adoption cost (Meta blocked WhatsApp without business verification).
-- One `api` and one `worker` instance on Railway. If either crashes, Railway restarts it, but there's no redundancy.
+- One `api` and one `worker` instance on Railway. If either crashes, Railway restarts it, but there's no redundancy. The limit on requests per minute counts in the memory of one API.
 - Data is stored in Singapore, not India. The DPDP Act allows transfers abroad unless the government restricts that country, but it should be stated openly. Since 20 Dec the consent request says so before the parent answers; the case study must say it too. The text names the production region: a local run keeps the data on the machine running Docker. Moving to an India region later is a hosting change plus one sentence of the consent text (in `message_texts.py` and `ParentHome.tsx`).
-- Railway Postgres backups depend on the plan. A nightly `pg_dump` (GitHub Action to R2) is the fallback if time allows.
+- Backups: Railway's daily backups have to be switched on by hand, so up to a day of answers can be lost. `scripts/backup.sh` saves and proves a copy whenever someone runs it. The photos have no backup.
 - A handwritten prescription can be misread. The approval step is the safety net, not the model.
 - The pilot is too short to show long-term adherence trends.
-- Only one worker may run at a time: the reminder steps don't lock rows, so two workers could send a reminder twice. Railway runs one instance.
+- Sent twice: the web page remembers the key of an unanswered action for 10 minutes, until it's reloaded. Doing the same thing again after a reload counts as a new action, so a refill could be recorded twice (the stock count corrects it).
+- An uploaded file is checked by its first bytes, which shows its type but not whether it's harmful. It isn't a virus scan.
+- The only alarm for us is an email from GitHub when the live app stops answering. Nobody is on call.
 - A reminder more than 60 minutes late (for example after the worker was down) is not sent, to avoid a double dose. The dose shows as `skipped` and the count is logged.
 - A medicine approved after its dose time starts the next day (no reminder for a time that has already passed).
 - Login is a local development stand-in (the `X-Dev-User` header, refused in production) until Firebase phone OTP comes with the deploy (phase 4).
