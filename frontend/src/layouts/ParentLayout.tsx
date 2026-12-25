@@ -4,7 +4,7 @@ import HelpButton from "../components/HelpButton";
 import NotYoursPage from "../pages/NotYoursPage";
 import { homeOf, useMe } from "../session";
 import type { Role } from "../types";
-import { Bilingual, Logo } from "../ui";
+import { Bilingual, ErrorBoundary, Logo } from "../ui";
 import Account from "./Account";
 import { useUnopenedChat } from "./counts";
 import MemberAlarm from "./MemberAlarm";
@@ -50,7 +50,9 @@ function Frame({ role, parentId }: { role: Role; parentId: string }) {
             <HeartPulse aria-hidden="true" /><Bilingual>मेरी सेहत · My health</Bilingual>
           </NavLink>
         </nav>
-        <Outlet context={{ parentId, familyId: role.family_id } satisfies ParentContext} />
+        <ErrorBoundary at={pathname} inHindi>
+          <Outlet context={{ parentId, familyId: role.family_id } satisfies ParentContext} />
+        </ErrorBoundary>
       </main>
     </div>
   );

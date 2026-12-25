@@ -108,6 +108,13 @@ export type AdherenceDay = {
   pending: number; // still to come, or waiting for a reply
 };
 
+// One time the parent asked for help.
+export type SosCall = {
+  text: string; // their own words, or which button they pressed
+  source: "telegram" | "web_button" | "web_chat"; // where they asked
+  at: string;
+};
+
 export type Alert = {
   id: string;
   parent_id: string;
@@ -117,7 +124,8 @@ export type Alert = {
     medicines?: string[];
     local_time?: string;
     text?: string; // sos and unknown_reply: the parent's own words
-    source?: "telegram" | "web_button" | "web_chat"; // sos only
+    source?: SosCall["source"]; // sos only
+    again?: SosCall[]; // sos only: they asked again while it was open
     medicine?: string; // low_stock
     days_left?: number | null;
   };
@@ -133,8 +141,9 @@ export type Alarm = {
   parent_id: string;
   parent_name: string;
   text: string;
-  source: "telegram" | "web_button" | "web_chat"; // where the parent asked for help
+  source: SosCall["source"];
   created_at: string;
+  again: SosCall[]; // they asked again since then, the latest last
   notify_count: number; // how many times the alert was sent again (only on Telegram)
   contacts: { name: string; role: "parent" | "owner" | "caregiver"; phone: string }[];
   // status: queued, waiting (not opened in the app yet), opened, sent or failed
@@ -170,6 +179,16 @@ export type MessageLogItem = {
   intent_source: string | null;
 };
 
+// One route of the API over the last 24 hours, or all of them together.
+export type RouteStats = {
+  route: string;
+  requests: number;
+  errors: number; // answered with 500 or higher
+  slow: number; // took a second or longer
+  avg_ms: number;
+  max_ms: number;
+};
+
 export type OpsMetrics = {
   llm_calls: number;
   llm_by_purpose: Record<string, number>;
@@ -180,10 +199,20 @@ export type OpsMetrics = {
   input_tokens: number;
   output_tokens: number;
   cost_usd: number;
+  cost_today_usd: number; // since midnight, India time
+  daily_budget_usd: number | null; // at this point nothing calls the AI until midnight
   messages_by_status: Record<string, number>;
   inbound_messages: number;
   llm_errors: number;
   failed_sends: number;
+  all_requests: RouteStats;
+  routes: RouteStats[]; // the 10 that need a look first
+  worker: {
+    running: boolean;
+    last_round_at: string | null;
+    took_ms: number | null;
+    failed_steps: string[];
+  };
 };
 
 // The alert a chat message is about, and who has already seen it.

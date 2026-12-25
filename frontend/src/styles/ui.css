@@ -114,7 +114,7 @@
 
 /* --- Numbers --- */
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-2); }
-.stats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats:has(> :nth-child(4n):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } /* 4 or 8 */
 .stat { display: grid; align-content: start; padding: var(--gap-3) var(--gap-4); background: var(--page); border: 1px solid var(--line); border-radius: var(--r); }
 .stat b { font: 500 22px / 1.35 var(--heading); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .stat span { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; }
@@ -177,6 +177,7 @@ input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: va
 .upload-text { flex: 1 1 180px; min-width: 0; }
 .upload-text b, .upload-text small { display: block; }
 .upload-text small { color: var(--muted); }
+.upload-text small[role="alert"] { color: var(--danger); }
 .upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
 /* --- Tables and tabs --- */
@@ -227,7 +228,7 @@ input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: va
   .btn-sm { min-height: 40px; } /* big enough for a thumb */
   .add-person { grid-template-columns: minmax(0, 1fr); }
   .card { padding: var(--gap-4); }
-  .stats:has(> :nth-child(4)), .stats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats:has(> :nth-child(4)), .stats:has(> :nth-child(4n):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat { padding: var(--gap-3); }
 
   /* Buttons fill the line they are on, so a list of them has straight edges */

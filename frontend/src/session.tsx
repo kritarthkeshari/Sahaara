@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, getDevPhone, setDevPhone } from "./api";
+import { api, type ApiError, getDevPhone, setDevPhone } from "./api";
 import { TelegramOn } from "./telegram";
 import type { Me, Role, RoleName } from "./types";
 
@@ -51,7 +51,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const found = await api<Me>("/me");
       if (getDevPhone() === asked) setMe(found); // not if someone else signed in meanwhile
     } catch (e) {
-      setError(e instanceof ApiError ? e.detail : "Can't reach CareBridge. Check your connection.");
+      setError((e as ApiError).detail);
     }
   }, []);
 

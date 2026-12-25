@@ -45,7 +45,7 @@ test("a failed load says so and can be tried again", async () => {
   let up = false;
   fakeFetch({ [GET]: () => (up ? { body: HISTORY } : { status: 500, body: { detail: "Server error" } }) });
   render(<ParentHistory parentId="p1" />);
-  expect((await screen.findByRole("alert")).textContent).toBe("Server error");
+  expect((await screen.findByRole("alert")).textContent).toBe("कुछ गड़बड़ हुई · Something went wrong");
 
   up = true;
   fireEvent.click(screen.getByRole("button", { name: "फिर से कोशिश करें · Try again" }));

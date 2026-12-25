@@ -137,7 +137,7 @@ export default function ChatPanel({ role, familyId, canType, onChanged, pollMs =
       await action();
       return null;
     } catch (e) {
-      setError(e instanceof ApiError && e.status < 500 ? e.detail : text.failed);
+      setError(e instanceof ApiError && e.refused ? e.detail : text.failed);
       return e;
     } finally {
       setBusy(false);
@@ -169,6 +169,7 @@ export default function ChatPanel({ role, familyId, canType, onChanged, pollMs =
     const failed = await run(async () => {
       const reply = await api<ChatReply>("/chat", {
         json: { role, family_id: familyId, messages: history },
+        seconds: 90, // the assistant looks things up and may need a few steps
       });
       setLines((shown) => settle(shown ?? [], typed, reply));
       show(reply.messages);

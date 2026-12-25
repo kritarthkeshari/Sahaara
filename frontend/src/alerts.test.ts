@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { alertText, KIND_ICON, KIND_TEXT } from "./alerts";
+import { alertText, KIND_ICON, KIND_TEXT, wordsOf } from "./alerts";
 import type { Alert, Parent } from "./types";
 
 const parents: Parent[] = [{
@@ -32,6 +32,16 @@ test("a low-stock alert says which medicine and how long it lasts", () => {
 
 test("a parent who isn't in the list is still an alert", () => {
   expect(alertText({ ...missed, parent_id: "p9" }, parents)).toMatch(/^Missed dose: Parent at 08:00/);
+});
+
+test("the parent's words: everything they said, each thing once", () => {
+  const press = { source: "web_button" as const, at: "2026-12-17T04:01:00Z", text: "Pressed the help button" };
+  const sos = (details: Alert["details"]): Alert => ({ ...missed, kind: "sos", details });
+
+  expect(wordsOf(missed)).toEqual([]);
+  expect(wordsOf(sos({ text: "gir gayi" }))).toEqual(["gir gayi"]);
+  expect(wordsOf(sos({ text: press.text, again: [press, { ...press, text: "gir gayi" }, press] })))
+    .toEqual([press.text, "gir gayi"]);
 });
 
 test("every kind of alert has words and an icon", () => {

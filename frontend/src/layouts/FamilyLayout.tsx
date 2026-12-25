@@ -2,11 +2,12 @@ import { Activity, Bell, CalendarDays, LayoutGrid, MessageCircle, Users, type Lu
 import { useCallback, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useOutletContext, useParams } from "react-router";
 import { api, ApiError } from "../api";
+import RemindersPaused from "../components/RemindersPaused";
 import SosAlarm from "../components/SosAlarm";
 import NotYoursPage from "../pages/NotYoursPage";
 import { homeOf, useMe } from "../session";
 import type { Family, Role } from "../types";
-import { Avatar, ErrorNote, Loading, Logo } from "../ui";
+import { Avatar, ErrorBoundary, ErrorNote, Loading, Logo } from "../ui";
 import Account from "./Account";
 import { useOpenAlerts, useUnopenedChat } from "./counts";
 
@@ -84,9 +85,12 @@ function Frame({ role }: { role: Role }) {
       <div className="panel">
         <TopBar />
         <main>
-          {family
-            ? <Outlet context={{ family, isOwner, reload: load } satisfies FamilyContext} />
-            : error ? <ErrorNote>{error}</ErrorNote> : <Loading />}
+          <RemindersPaused />
+          <ErrorBoundary at={pathname}>
+            {family
+              ? <Outlet context={{ family, isOwner, reload: load } satisfies FamilyContext} />
+              : error ? <ErrorNote>{error}</ErrorNote> : <Loading />}
+          </ErrorBoundary>
         </main>
       </div>
     </div>

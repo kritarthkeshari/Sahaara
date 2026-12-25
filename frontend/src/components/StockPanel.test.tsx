@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeFetch } from "../test/fakeFetch";
 import type { Stock } from "../types";
@@ -78,6 +78,24 @@ test("a refill is recorded and the stock reloads", async () => {
   expect(await screen.findByText(/32 left/)).toBeTruthy();
   const post = calls.find((c) => c.method === "POST")!;
   expect(JSON.parse(post.init.body as string)).toEqual({ units: 30 });
+});
+
+test("a refill can't be sent twice by pressing twice", async () => {
+  const calls = fakeFetch({
+    "GET /parents/p1/stock": { body: [stock({})] },
+    "POST /medicines/m1/refills": { status: 201, body: {} },
+  });
+  render(<StockPanel parentId="p1" canEdit />);
+  await screen.findByText(/10 left/);
+  fireEvent.change(screen.getByLabelText("Tablets"), { target: { value: "30" } });
+
+  fireEvent.click(screen.getByText("Add refill"));
+  expect((screen.getByText("Add refill") as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByText("Set count") as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByText("Add refill"));
+
+  await waitFor(() => expect((screen.getByLabelText("Tablets") as HTMLInputElement).value).toBe(""));
+  expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
 });
 
 test("a count sets the number left, and the API's error is shown", async () => {

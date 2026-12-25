@@ -1,6 +1,6 @@
 import { BellRing, Check, CircleCheck, Moon, Pill, Sun, Sunrise, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError } from "../api";
+import { api, errorForParent } from "../api";
 import { doseTime } from "../time";
 import type { DoseEvent, Parent, Slot } from "../types";
 import { Bilingual, Button, Card, ErrorNote, Loading, Notice } from "../ui";
@@ -33,10 +33,11 @@ export default function ParentHome({ parentId, familyId }: { parentId: string; f
     setDoses(found.consent_status === "granted"
       ? await api<DoseEvent[]>(`/parents/${parentId}/dose-events`)
       : []);
+    setError(null); // the connection is back
   }, [parentId]);
 
   useEffect(() => {
-    load().catch((e: ApiError) => setError(e.detail));
+    load().catch((e) => setError(errorForParent(e)));
     const timer = setInterval(() => load().catch(() => {}), 60_000);
     return () => clearInterval(timer);
   }, [load]);
@@ -48,7 +49,7 @@ export default function ParentHome({ parentId, familyId }: { parentId: string; f
       await action();
       await load();
     } catch (e) {
-      setError(e instanceof ApiError ? e.detail : "कुछ गड़बड़ हुई · Something went wrong");
+      setError(errorForParent(e));
     } finally {
       setSaving(false);
     }

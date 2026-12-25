@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { fakeFetch } from "../test/fakeFetch";
-import HelpButton, { CANCEL_SECONDS } from "./HelpButton";
+import { fakeFetch, keyOf, NO_NETWORK } from "../test/fakeFetch";
+import HelpButton, { CANCEL_SECONDS, PAUSE_SECONDS, TRIES } from "./HelpButton";
 
 // The button waits CANCEL_SECONDS before alerting. Fake timers jump through the
 // countdown one second at a time.
@@ -52,13 +52,46 @@ test("if not cancelled, the help request goes to the family after the countdown"
   expect(helpButton()).toBeTruthy(); // ready to be pressed again
 });
 
-test("if the help request fails, it says to call instead", async () => {
-  fakeFetch({ "POST /parents/p1/sos": { status: 500, body: { detail: "Server error" } } });
+test("a lost connection: it tries again by itself, as the same request", async () => {
+  let tries = 0;
+  const calls = fakeFetch({ "POST /parents/p1/sos": () => {
+    tries += 1;
+    return tries < TRIES ? NO_NETWORK() : { status: 201, body: {} };
+  } });
+  render(<HelpButton parentId="p1" />);
+
+  fireEvent.click(helpButton());
+  await tick(CANCEL_SECONDS);
+  // While it tries, nobody has to wait for it to get help.
+  expect(screen.getByRole("status").textContent).toMatch(/don't wait for this: call 112/);
+  expect((screen.getByRole("button", { name: "भेज रहे हैं… · Sending…" }) as HTMLButtonElement).disabled).toBe(true);
+  await tick(PAUSE_SECONDS * (TRIES - 1));
+
+  expect(await screen.findByText(/Your family has been told/)).toBeTruthy();
+  expect(calls).toHaveLength(TRIES);
+  expect(new Set(calls.map(keyOf)).size).toBe(1); // so it can't become three alarms
+});
+
+test("if every try fails, it says to call instead", async () => {
+  const calls = fakeFetch({ "POST /parents/p1/sos": { status: 500, body: { detail: "Server error" } } });
+  render(<HelpButton parentId="p1" />);
+
+  fireEvent.click(helpButton());
+  await tick(CANCEL_SECONDS + PAUSE_SECONDS * (TRIES - 1));
+
+  expect(await screen.findByText(/Please call your family or 112/)).toBeTruthy();
+  expect(screen.queryByText(/Your family has been told/)).toBeNull();
+  expect(calls).toHaveLength(TRIES);
+  expect(helpButton()).toBeTruthy(); // and it can be pressed again
+});
+
+test("a refusal isn't tried again: the answer would be the same", async () => {
+  const calls = fakeFetch({ "POST /parents/p1/sos": { status: 403, body: { detail: "Not your record" } } });
   render(<HelpButton parentId="p1" />);
 
   fireEvent.click(helpButton());
   await tick(CANCEL_SECONDS);
 
-  expect(await screen.findByText(/Please call your family or 112/)).toBeTruthy();
-  expect(screen.queryByText(/Your family has been told/)).toBeNull();
+  expect((await screen.findByRole("alert")).textContent).toMatch(/Not your record .*call your family or 112/);
+  expect(calls).toHaveLength(1);
 });

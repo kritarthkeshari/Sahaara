@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, test, vi } from "vitest";
 import { resetSound } from "../alarmSound";
 import { FakeAudioContext } from "../test/fakeAudio";
-import { fakeFetch } from "../test/fakeFetch";
+import { fakeFetch, NO_NETWORK } from "../test/fakeFetch";
 import type { Alarm } from "../types";
 import { ALERTS_CHANGED } from "../alerts";
 import SosAlarm from "./SosAlarm";
@@ -17,7 +17,7 @@ afterEach(() => {
 const alarm: Alarm = {
   id: "s1", family_id: "f1", parent_id: "p1", parent_name: "Sunita",
   text: "seene mein dard hai", source: "telegram", created_at: "2026-12-20T04:00:00Z",
-  notify_count: 2,
+  again: [], notify_count: 2,
   contacts: [
     { name: "Sunita", role: "parent", phone: "+919800000002" },
     { name: "Asha", role: "caregiver", phone: "+919800000003" },
@@ -73,6 +73,23 @@ test("an SOS from the chat says so and quotes the parent", async () => {
 
   const what = await screen.findByText(/Said in the chat/);
   expect(what.textContent).toBe("Said in the chat: saans nahi aa rahi");
+});
+
+test("asking again shows in the same alarm: the last few times, with their words", async () => {
+  const call = (minute: number, text: string) =>
+    ({ at: `2026-12-20T04:0${minute}:00Z`, source: "web_chat" as const, text });
+  fakeFetch({ "GET /me/alarms": { body: [{ ...alarm, source: "web_button", again: [
+    call(1, "first words"), call(2, "gir gayi"), call(3, "saans nahi aa rahi"),
+    { ...call(4, "Pressed the help button in the app"), source: "web_button" },
+  ] }] } });
+
+  render(<SosAlarm />);
+
+  const dialog = await screen.findByRole("alertdialog");
+  expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+  expect(screen.getAllByText(/^Asked again at/)).toHaveLength(3);
+  expect(dialog.textContent).toMatch(/Said in the chat: saans nahi aa rahi/);
+  expect(dialog.textContent).not.toMatch(/first words/); // the call buttons stay in view
 });
 
 test("'I'm on it' acknowledges the SOS and closes the alarm", async () => {
@@ -155,6 +172,29 @@ test("keeps checking for new SOS alerts", async () => {
   await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(3));
 });
 
+test("says so when the connection is lost, because then no SOS can ring here", async () => {
+  let online = false;
+  fakeFetch({ "GET /me/alarms": () => (online ? { body: [] } : NO_NETWORK()) });
+  render(<SosAlarm pollMs={20} />);
+
+  expect((await screen.findByRole("alert")).textContent).toBe("No connection: an SOS can't ring here");
+
+  online = true;
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+});
+
+test("one missed check is no reason to worry anyone", async () => {
+  let checks = 0;
+  const calls = fakeFetch({ "GET /me/alarms": () => {
+    checks += 1;
+    return checks === 2 ? NO_NETWORK() : { body: [] };
+  } });
+  render(<SosAlarm pollMs={20} />);
+
+  await waitFor(() => expect(calls.length).toBeGreaterThan(4));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("the sound button turns the beeping on, and it keeps beeping while the SOS is open",
   async () => {
     vi.stubGlobal("AudioContext", FakeAudioContext);
@@ -181,19 +221,24 @@ test("any click on the page turns the sound on", async () => {
   await waitFor(() => expect(FakeAudioContext.last!.tones.length).toBeGreaterThanOrEqual(2));
 });
 
-test("a desktop notification shows once per SOS, when the person allowed them", async () => {
+test("a desktop notification shows once each time they ask, when the person allowed them", async () => {
   const shown: string[] = [];
+  let again: Alarm["again"] = [];
   class FakeNotification {
     static permission = "granted";
-    constructor(title: string) {
-      shown.push(title);
+    constructor(title: string, options: NotificationOptions) {
+      shown.push(`${title}: ${options.body}`);
     }
   }
   vi.stubGlobal("Notification", FakeNotification);
-  const calls = fakeFetch({ "GET /me/alarms": { body: [alarm] } });
+  const calls = fakeFetch({ "GET /me/alarms": () => ({ body: [{ ...alarm, again }] }) });
 
   render(<SosAlarm pollMs={20} />);
 
-  await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(3)); // asked again and again
-  expect(shown).toEqual(["SOS: Sunita needs help"]);
+  await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(3)); // checked again and again
+  expect(shown).toEqual(["SOS: Sunita needs help: seene mein dard hai"]);
+
+  again = [{ at: "2026-12-20T04:05:00Z", source: "web_chat", text: "jaldi aao" }];
+  await waitFor(() => expect(shown).toHaveLength(2));
+  expect(shown[1]).toBe("SOS: Sunita needs help: jaldi aao");
 });

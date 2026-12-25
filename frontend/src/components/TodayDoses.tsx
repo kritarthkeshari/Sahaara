@@ -66,7 +66,7 @@ export default function TodayDoses({ parent, confirmLabel }: Props) {
     if (!consented) return; // no consent, no doses: nothing to load
     const load = () =>
       api<DoseEvent[]>(`/parents/${parent.id}/dose-events`)
-        .then(setDoses)
+        .then((today) => { setDoses(today); setError(null); })
         .catch((e: ApiError) => setError(e.detail));
     load();
     const timer = setInterval(load, 60_000); // the worker changes them once a minute

@@ -57,7 +57,7 @@ export default function MessageLog({ parentId }: { parentId: string }) {
 
   useEffect(() => {
     const load = () => api<MessageLogItem[]>(`/parents/${parentId}/messages?limit=30`)
-      .then(setItems).catch((e: ApiError) => setError(e.detail));
+      .then((found) => { setItems(found); setError(null); }).catch((e: ApiError) => setError(e.detail));
     load();
     const timer = setInterval(load, 30_000);
     return () => clearInterval(timer);

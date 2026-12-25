@@ -24,6 +24,12 @@ export const KIND_ICON: Record<Alert["kind"], LucideIcon> = {
   low_stock: Package,
 };
 
+// The parent's own words, if there are any. Pressing the button five times is said once.
+export function wordsOf({ details }: Alert): string[] {
+  const said = [details.text, ...(details.again ?? []).map((call) => call.text)];
+  return [...new Set(said)].filter((words): words is string => Boolean(words));
+}
+
 export function alertText(alert: Alert, parents: Parent[]): string {
   const who = parents.find((p) => p.id === alert.parent_id)?.name ?? "Parent";
   if (alert.kind === "low_stock") {

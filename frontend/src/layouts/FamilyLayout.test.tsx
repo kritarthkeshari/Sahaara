@@ -30,6 +30,29 @@ test.each([
   expect(screen.queryByText("Switch role")).toBeNull(); // there's only one
 });
 
+test("if the reminders stop, every page says so", async () => {
+  openApp("/family/f1/people", { roles: [CAREGIVER], routes: { "GET /health/worker": {
+    status: 503, body: { status: "late", last_round_at: "2026-12-17T04:00:00Z" } } } });
+
+  expect(await screen.findByText("Reminders have stopped")).toBeTruthy();
+  await pageTitle("People"); // the page itself still works
+});
+
+test("a page that can't be drawn doesn't take the menu and the alarm with it", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {}); // React reports the error there
+  const calls = openApp("/family/f1/alerts", {
+    routes: { "GET /families/f1/alerts?only_open=true": { body: [null] } } }); // nonsense
+
+  expect(await screen.findByText("This page couldn't be shown")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Load it again" })).toBeTruthy();
+  expect(asked(calls, "/me/alarms")).toBeGreaterThan(0);
+
+  fireEvent.click(menu("Family").getByText("People")); // another page is fine
+
+  await pageTitle("People");
+  expect(screen.queryByText("This page couldn't be shown")).toBeNull();
+});
+
 test("Chat counts the waiting messages, and opening it shows them", async () => {
   openApp("/family/f1", { routes: {
     "GET /chat/unopened?role=earner&family_id=f1": { body: { count: 2 } },

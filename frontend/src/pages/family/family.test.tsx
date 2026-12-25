@@ -142,8 +142,14 @@ test("a caregiver sees who is in the family, with nothing to fill in", async () 
 const METRICS: OpsMetrics = {
   llm_calls: 3, llm_by_purpose: { intent_classify: 3 }, llm_by_status: { ok: 2, timeout: 1 },
   latency_ms_avg: 2000, latency_ms_p50: 2000, latency_ms_p95: 2900, input_tokens: 2400,
-  output_tokens: 60, cost_usd: 0.0002, messages_by_status: { sent: 7, failed: 1 },
+  output_tokens: 60, cost_usd: 0.0002, cost_today_usd: 0.0123, daily_budget_usd: 0.25, messages_by_status: { sent: 7, failed: 1 },
   inbound_messages: 4, llm_errors: 1, failed_sends: 1,
+  all_requests: { route: "all", requests: 1250, errors: 2, slow: 7, avg_ms: 31.4, max_ms: 4200 },
+  routes: [
+    { route: "POST /chat", requests: 40, errors: 2, slow: 7, avg_ms: 812.5, max_ms: 4200 },
+    { route: "GET /me/alarms", requests: 1210, errors: 0, slow: 0, avg_ms: 5.6, max_ms: 90 },
+  ],
+  worker: { running: true, last_round_at: "2026-12-19T16:50:00Z", took_ms: 48, failed_steps: [] },
 };
 
 test("Ops shows the AI's latency, tokens and cost, and the error counts", async () => {
@@ -155,6 +161,51 @@ test("Ops shows the AI's latency, tokens and cost, and the error counts", async 
   expect(screen.getByText("failed AI calls").previousSibling?.textContent).toBe("1");
   expect(screen.getByText("failed messages").previousSibling?.textContent).toBe("1");
   expect(screen.getByText("timeout")).toBeTruthy();
+});
+
+test("Ops shows the requests of the last day, and the routes to look at first", async () => {
+  openApp("/family/f1/ops", { routes: { "GET /ops/metrics": { body: METRICS } } });
+
+  expect((await screen.findByText("requests")).previousSibling?.textContent).toBe("1,250");
+  expect(screen.getByText("failed on our side").previousSibling?.textContent).toBe("2");
+  expect(screen.getByText("average time").previousSibling?.textContent).toBe("31 ms");
+  expect(screen.getByText("took 1 second or longer").previousSibling?.textContent).toBe("7");
+  const [first] = within(screen.getByText("POST /chat").closest("tbody")!).getAllByRole("row");
+  expect([...first.children].map((cell) => cell.textContent)).toEqual(
+    ["POST /chat", "40", "2", "813 ms", "4200 ms"]);
+});
+
+test("Ops shows what the AI has cost today, and says when the day's budget is used up", async () => {
+  let spent = {};
+  openApp("/family/f1/ops", { routes: { "GET /ops/metrics": () => ({ body: { ...METRICS, ...spent } }) } });
+  expect((await screen.findByText("$0.0123 of $0.25")).nextSibling?.textContent).toBe("spent today");
+
+  closeApp();
+  spent = { cost_today_usd: 0.2507 };
+  openApp("/family/f1/ops", { routes: { "GET /ops/metrics": () => ({ body: { ...METRICS, ...spent } }) } });
+  expect((await screen.findByText("$0.2507 of $0.25")).nextSibling?.textContent)
+    .toBe("spent today: no more AI until midnight");
+
+  closeApp();
+  spent = { daily_budget_usd: null };
+  openApp("/family/f1/ops", { routes: { "GET /ops/metrics": () => ({ body: { ...METRICS, ...spent } }) } });
+  expect(await screen.findByText("$0.0123")).toBeTruthy();
+});
+
+test("Ops says whether the reminders are running, and what failed in the last round", async () => {
+  let worker = METRICS.worker;
+  openApp("/family/f1/ops", { routes: { "GET /ops/metrics": () => ({ body: { ...METRICS, worker } }) } });
+
+  expect((await screen.findByText("the worker")).previousSibling?.textContent).toBe("Running");
+  expect(screen.getByText("last round").previousSibling?.textContent).toBe("19 Dec, 22:20");
+  expect(screen.getByText("steps that failed in it").previousSibling?.textContent).toBe("None");
+
+  closeApp();
+  worker = { ...worker, running: false, failed_steps: ["reminders", "sends"] };
+  openApp("/family/f1/ops", { routes: { "GET /ops/metrics": () => ({ body: { ...METRICS, worker } }) } });
+
+  expect((await screen.findByText("the worker")).previousSibling?.textContent).toBe("Stopped");
+  expect(screen.getByText("steps that failed in it").previousSibling?.textContent).toBe("reminders, sends");
 });
 
 test("before the first AI call, latencies are dashes, not zeros", async () => {

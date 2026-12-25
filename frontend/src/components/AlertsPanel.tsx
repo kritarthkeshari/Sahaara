@@ -1,6 +1,6 @@
 import { Bell, Check } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ALERTS_CHANGED, alertText, KIND_ICON } from "../alerts";
+import { ALERTS_CHANGED, alertText, KIND_ICON, wordsOf } from "../alerts";
 import { api, ApiError } from "../api";
 import { whenText } from "../time";
 import type { Alert, Parent } from "../types";
@@ -21,7 +21,7 @@ export function AlertRow({ alert, parents, children }: {
       <span className="icon-tile"><Icon aria-hidden="true" /></span>
       <div>
         <b>{alertText(alert, parents)}</b>
-        {alert.details.text && <q>{alert.details.text}</q>}
+        {wordsOf(alert).map((words) => <q key={words}>{words}</q>)}
         <small>{whenText(alert.created_at)}</small>
       </div>
       {children}

@@ -2,7 +2,7 @@ import {
   ClipboardList, Droplet, Hospital, Pill, Scissors, Stethoscope, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError } from "../api";
+import { api, errorForParent } from "../api";
 import { formatPartial, isCurrent, isoDay, medicineName } from "../history";
 import type { HistoryEntry, MedicalHistory } from "../types";
 import { Bilingual, Button, Card, ErrorNote, Loading, Notice } from "../ui";
@@ -31,7 +31,7 @@ export default function ParentHistory({ parentId }: { parentId: string }) {
     setError(null);
     api<MedicalHistory>(`/parents/${parentId}/history`)
       .then(setHistory)
-      .catch((e) => setError(e instanceof ApiError ? e.detail : "कुछ गड़बड़ हुई · Something went wrong"));
+      .catch((e) => setError(errorForParent(e)));
   }, [parentId]);
 
   useEffect(() => {

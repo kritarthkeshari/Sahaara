@@ -5,6 +5,7 @@ export { Bilingual } from "./Bilingual";
 export { Button, ButtonLink } from "./Button";
 export { Card } from "./Card";
 export { EmptyState } from "./EmptyState";
+export { ErrorBoundary } from "./ErrorBoundary";
 export { Field } from "./Field";
 export { FileUpload } from "./FileUpload";
 export { Loading } from "./Loading";

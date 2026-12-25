@@ -59,6 +59,7 @@ export default function StockPanel({ parentId, canEdit }: Props) {
 
 function StockCard({ stock, canEdit, onSaved }: { stock: Stock; canEdit: boolean; onSaved: () => void }) {
   const [amount, setAmount] = useState("");
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const left = stock.units_left ?? 0;
@@ -69,12 +70,15 @@ function StockCard({ stock, canEdit, onSaved }: { stock: Stock; canEdit: boolean
   // kind: "refills" adds tablets; "stock-count" sets what's in the strip now.
   async function save(kind: "refills" | "stock-count") {
     setError(null);
+    setSaving(true);
     try {
       await api(`/medicines/${stock.medicine_id}/${kind}`, { json: { units: Number(amount) } });
       setAmount("");
       onSaved();
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Couldn't save");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -110,8 +114,8 @@ function StockCard({ stock, canEdit, onSaved }: { stock: Stock; canEdit: boolean
             <input type="number" min="0" max="1000" step="any" value={amount}
                    onChange={(e) => setAmount(e.target.value)} />
           </Field>
-          <Button disabled={amount === "" || Number(amount) <= 0} onClick={() => save("refills")}>Add refill</Button>
-          <Button disabled={amount === ""} onClick={() => save("stock-count")}>Set count</Button>
+          <Button disabled={saving || amount === "" || Number(amount) <= 0} onClick={() => save("refills")}>Add refill</Button>
+          <Button disabled={saving || amount === ""} onClick={() => save("stock-count")}>Set count</Button>
         </div>
       )}
       <ErrorNote>{error}</ErrorNote>

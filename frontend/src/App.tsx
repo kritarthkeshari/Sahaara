@@ -32,60 +32,65 @@ import TodayPage from "./pages/record/TodayPage";
 import SignInPage from "./pages/SignInPage";
 import StartPage from "./pages/StartPage";
 import { SessionProvider } from "./session";
+import { ErrorBoundary } from "./ui";
 
 // Every page of the web app and its address. A layout is the frame around its pages: the
-// menu stays while the page inside it changes.
+// menu stays while the page inside it changes. Each layout catches its pages' errors; the
+// boundary here is for the layouts themselves.
 export default function App() {
+  const { pathname } = useLocation();
   return (
     <SessionProvider>
       <ScrollToTop />
-      <Routes>
-        {/* The public site: anyone can read it. */}
-        <Route element={<PublicLayout />}>
-          <Route index element={<HomePage />} />
-          <Route path="features" element={<FeaturesPage />} />
-          <Route path="how-it-works" element={<HowItWorksPage />} />
-          <Route path="safety" element={<SafetyPage />} />
-          <Route path="signin" element={<SignInPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
+      <ErrorBoundary at={pathname}>
+        <Routes>
+          {/* The public site: anyone can read it. */}
+          <Route element={<PublicLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="features" element={<FeaturesPage />} />
+            <Route path="how-it-works" element={<HowItWorksPage />} />
+            <Route path="safety" element={<SafetyPage />} />
+            <Route path="signin" element={<SignInPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
 
-        {/* From here on, only with a login. */}
-        <Route element={<RequireSignIn />}>
-          <Route path="start" element={<StartPage />} />
-          <Route path="choose" element={<ChooseRolePage />} />
-          <Route path="new-family" element={<NewFamilyPage />} />
+          {/* From here on, only with a login. */}
+          <Route element={<RequireSignIn />}>
+            <Route path="start" element={<StartPage />} />
+            <Route path="choose" element={<ChooseRolePage />} />
+            <Route path="new-family" element={<NewFamilyPage />} />
 
-          {/* The earner and the caregivers. */}
-          <Route path="family/:familyId" element={<FamilyLayout />}>
-            <Route index element={<OverviewPage />} />
-            <Route path="alerts" element={<AlertsPage />} />
-            <Route path="chat" element={<ChatPage />} />
-            <Route path="people" element={<PeoplePage />} />
-            <Route path="ops" element={<OpsPage />} />
+            {/* The earner and the caregivers. */}
+            <Route path="family/:familyId" element={<FamilyLayout />}>
+              <Route index element={<OverviewPage />} />
+              <Route path="alerts" element={<AlertsPage />} />
+              <Route path="chat" element={<ChatPage />} />
+              <Route path="people" element={<PeoplePage />} />
+              <Route path="ops" element={<OpsPage />} />
 
-            {/* One parent's records. */}
-            <Route path="parents/:parentId" element={<RecordLayout />}>
-              <Route index element={<TodayPage />} />
-              <Route path="medicines" element={<MedicinesPage />} />
-              <Route path="medicines/prescriptions/:prescriptionId" element={<PrescriptionReviewPage />} />
-              <Route path="history" element={<HistoryPage />} />
-              <Route path="labs" element={<LabsPage />} />
-              <Route path="labs/reports/:reportId" element={<LabReviewPage />} />
-              <Route path="stock" element={<StockPage />} />
-              <Route path="remedies" element={<RemediesPage />} />
-              <Route path="messages" element={<MessagesPage />} />
-              <Route path="doctor-sheet" element={<DoctorSheetPage />} />
+              {/* One parent's records. */}
+              <Route path="parents/:parentId" element={<RecordLayout />}>
+                <Route index element={<TodayPage />} />
+                <Route path="medicines" element={<MedicinesPage />} />
+                <Route path="medicines/prescriptions/:prescriptionId" element={<PrescriptionReviewPage />} />
+                <Route path="history" element={<HistoryPage />} />
+                <Route path="labs" element={<LabsPage />} />
+                <Route path="labs/reports/:reportId" element={<LabReviewPage />} />
+                <Route path="stock" element={<StockPage />} />
+                <Route path="remedies" element={<RemediesPage />} />
+                <Route path="messages" element={<MessagesPage />} />
+                <Route path="doctor-sheet" element={<DoctorSheetPage />} />
+              </Route>
+            </Route>
+
+            {/* The parent's own screens. */}
+            <Route path="parent/:parentId" element={<ParentLayout />}>
+              <Route index element={<ParentHomePage />} />
+              <Route path="health" element={<ParentHealthPage />} />
             </Route>
           </Route>
-
-          {/* The parent's own screens. */}
-          <Route path="parent/:parentId" element={<ParentLayout />}>
-            <Route index element={<ParentHomePage />} />
-            <Route path="health" element={<ParentHealthPage />} />
-          </Route>
-        </Route>
-      </Routes>
+        </Routes>
+      </ErrorBoundary>
     </SessionProvider>
   );
 }

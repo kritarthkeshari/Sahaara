@@ -24,6 +24,16 @@ test("greets the parent, with the help button on both of their pages", async () 
   expect(calls.filter((c) => /families|alarms|alerts/.test(c.path))).toEqual([]);
 });
 
+test("the help button stays even when the page under it can't be drawn", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {}); // React reports the error there
+  openApp("/parent/p1", { roles: [PARENT], routes: {
+    "GET /parents/p1/dose-events": { body: [null] } } }); // nonsense
+
+  expect(await screen.findByText(/This page couldn't be shown/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "फिर से खोलें · Load it again" })).toBeTruthy();
+  expect(screen.getByRole("button", HELP)).toBeTruthy();
+});
+
 test("another parent's address says it isn't theirs", async () => {
   const calls = openApp("/parent/p2", { roles: [PARENT] });
 

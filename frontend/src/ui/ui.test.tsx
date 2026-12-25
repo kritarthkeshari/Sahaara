@@ -95,6 +95,25 @@ test("choosing a file sends it, and the same file can be chosen again", async ()
   expect(onFile).toHaveBeenCalledTimes(1);
 });
 
+test("a file that is too large is refused before anything is sent", async () => {
+  const onFile = vi.fn(() => Promise.resolve());
+  render(<FileUpload label="Upload a photo" hint="JPG" accept="image/jpeg" onFile={onFile} />);
+  const input = screen.getByLabelText("Upload a photo") as HTMLInputElement;
+  const ofSize = (bytes: number) => {
+    const file = new File(["img"], "rx.jpg", { type: "image/jpeg" });
+    Object.defineProperty(file, "size", { value: bytes }); // without really making 10 MB
+    return file;
+  };
+
+  fireEvent.change(input, { target: { files: [ofSize(10 * 1024 * 1024 + 1)] } });
+  expect(screen.getByRole("alert").textContent).toBe("This file is over 10 MB. Choose a smaller one.");
+  expect(onFile).not.toHaveBeenCalled();
+
+  await act(async () => fireEvent.change(input, { target: { files: [ofSize(10 * 1024 * 1024)] } }));
+  expect(onFile).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("loading is announced", () => {
   render(<Loading lines={4} />);
   expect(screen.getByRole("status", { name: "Loading" }).children).toHaveLength(4);

@@ -13,16 +13,20 @@ type Props = {
 
 export default function AddPerson({ who, hint, onAdd }: Props) {
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const owner = who === "parent" ? "Parent's" : "Caregiver's";
 
   async function add(form: HTMLFormElement) {
     const f = new FormData(form);
     setError(null);
+    setSaving(true);
     try {
       await onAdd({ name: String(f.get("name")), phone: String(f.get("phone")) });
       form.reset();
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : `Couldn't add the ${who}`);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -34,7 +38,7 @@ export default function AddPerson({ who, hint, onAdd }: Props) {
       </div>
       <Field label={`${owner} name`}><input name="name" required /></Field>
       <Field label={`${owner} phone number`}><input name="phone" type="tel" placeholder="+91…" required /></Field>
-      <Button type="submit" variant="primary" icon={UserPlus}>Add {who}</Button>
+      <Button type="submit" variant="primary" icon={UserPlus} disabled={saving}>Add {who}</Button>
       {error && <div className="wide"><ErrorNote>{error}</ErrorNote></div>}
     </form>
   );

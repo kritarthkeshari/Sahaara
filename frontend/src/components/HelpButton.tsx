@@ -1,6 +1,6 @@
 import { LifeBuoy } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api, ApiError } from "../api";
+import { api, ApiError, errorForParent } from "../api";
 import { doseTime } from "../time";
 import { Bilingual, Button, ErrorNote, Notice } from "../ui";
 
@@ -11,8 +11,29 @@ import { Bilingual, Button, ErrorNote, Notice } from "../ui";
 // mistaken press can be cancelled (false alarms ring everyone's phone).
 export const CANCEL_SECONDS = 5;
 
+// A phone's connection often fails for a moment, so it tries again by itself. If one got
+// through without us hearing of it, the next one belongs to the same alarm
+// (backend/app/services/sos.py). After the last one the page says to phone instead.
+export const TRIES = 3;
+const WAIT_SECONDS = 8; // for each answer
+export const PAUSE_SECONDS = 2; // before the next try
+
+async function askForHelp(parentId: string): Promise<void> {
+  for (let left = TRIES - 1; ; left--) {
+    try {
+      await api(`/parents/${parentId}/sos`, { method: "POST", seconds: WAIT_SECONDS });
+      return;
+    } catch (e) {
+      const refused = e instanceof ApiError && e.refused; // trying again won't change that
+      if (refused || left === 0) throw e;
+      await new Promise((resolve) => setTimeout(resolve, PAUSE_SECONDS * 1000));
+    }
+  }
+}
+
 export default function HelpButton({ parentId }: { parentId: string }) {
   const [countdown, setCountdown] = useState<number | null>(null); // seconds left
+  const [sending, setSending] = useState(false);
   const [sentAt, setSentAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,9 +46,11 @@ export default function HelpButton({ parentId }: { parentId: string }) {
         return;
       }
       setCountdown(null);
-      api(`/parents/${parentId}/sos`, { method: "POST" })
+      setSending(true);
+      askForHelp(parentId)
         .then(() => setSentAt(doseTime(new Date().toISOString())))
-        .catch((e) => setError(e instanceof ApiError ? e.detail : "कुछ गड़बड़ हुई · Something went wrong"));
+        .catch((e) => setError(errorForParent(e)))
+        .finally(() => setSending(false));
     }, 1000);
     return () => clearTimeout(timer);
   }, [countdown, parentId]);
@@ -45,10 +68,18 @@ export default function HelpButton({ parentId }: { parentId: string }) {
   }
   return (
     <div className="help">
-      <Button variant="danger" size="lg" icon={LifeBuoy}
+      <Button variant="danger" size="lg" icon={LifeBuoy} disabled={sending}
               onClick={() => { setSentAt(null); setError(null); setCountdown(CANCEL_SECONDS); }}>
-        <Bilingual>मदद चाहिए · I need help</Bilingual>
+        <Bilingual>{sending ? "भेज रहे हैं… · Sending…" : "मदद चाहिए · I need help"}</Bilingual>
       </Button>
+      {sending && (
+        <Notice tone="warn" role="status">
+          <p>
+            <b>तकलीफ़ ज़्यादा हो तो रुकिए नहीं, 112 पर कॉल करें।</b>{" "}
+            If it&apos;s serious, don&apos;t wait for this: call 112.
+          </p>
+        </Notice>
+      )}
       {sentAt && (
         <Notice tone="ok" role="status">
           <p>

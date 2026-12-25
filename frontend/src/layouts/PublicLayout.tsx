@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import HealthStatus from "../components/HealthStatus";
 import { useSession } from "../session";
-import { ButtonLink, Logo } from "../ui";
+import { ButtonLink, ErrorBoundary, Logo } from "../ui";
 import MemberAlarm from "./MemberAlarm";
 
 // The frame around the public pages: the menu on top, and the footer.
@@ -39,7 +39,7 @@ export default function PublicLayout() {
         </div>
       </header>
 
-      <main><Outlet /></main>
+      <main><ErrorBoundary at={pathname}><Outlet /></ErrorBoundary></main>
 
       <footer className="site-foot">
         <div className="wrap">

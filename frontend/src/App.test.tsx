@@ -16,8 +16,11 @@ const LAB_REPORT = {
 };
 const METRICS = {
   llm_calls: 0, llm_by_purpose: {}, llm_by_status: {}, latency_ms_avg: null, latency_ms_p50: null,
-  latency_ms_p95: null, input_tokens: 0, output_tokens: 0, cost_usd: 0, messages_by_status: {},
+  latency_ms_p95: null, input_tokens: 0, output_tokens: 0, cost_usd: 0,
+  cost_today_usd: 0, daily_budget_usd: null, messages_by_status: {},
   inbound_messages: 0, llm_errors: 0, failed_sends: 0,
+  all_requests: { route: "all", requests: 0, errors: 0, slow: 0, avg_ms: 0, max_ms: 0 }, routes: [],
+  worker: { running: false, last_round_at: null, took_ms: null, failed_steps: [] },
 };
 
 // Every address in App.tsx, and what the browser tab is called there.

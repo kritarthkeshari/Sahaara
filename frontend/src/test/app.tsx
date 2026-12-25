@@ -36,7 +36,7 @@ export const MISSED_DOSE: Alert = {
 
 export const SOS: Alarm = {
   id: "s1", family_id: "f1", parent_id: "p1", parent_name: "Sunita", text: "", source: "web_button",
-  created_at: "2026-12-17T04:00:00Z", notify_count: 0, contacts: [], deliveries: [],
+  created_at: "2026-12-17T04:00:00Z", again: [], notify_count: 0, contacts: [], deliveries: [],
 };
 
 export const me = (roles: Role[], telegram = false): Me =>
@@ -48,6 +48,7 @@ type Routes = Parameters<typeof fakeFetch>[0];
 // for what it's about.
 const EMPTY: Routes = {
   "GET /health": { body: { status: "ok", database: true } },
+  "GET /health/worker": { body: { status: "ok", last_round_at: "2026-12-17T04:00:00Z" } },
   "GET /families": { body: [FAMILY] },
   "GET /families/f1/alerts?only_open=true": { body: [] },
   "GET /families/f1/alerts": { body: [] },
