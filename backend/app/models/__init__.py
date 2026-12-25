@@ -20,6 +20,7 @@ from app.models.medicine import (
     StockEntry,
     StockReason,
 )
+from app.models.ops import RequestCount, WorkerStatus
 from app.models.reminder import (
     Alert,
     AlertKind,
@@ -40,5 +41,5 @@ __all__ = [
     "LabReport", "LabReportKind", "LabReportStatus", "LabResult", "LlmCall",
     "LlmCallStatus", "LlmPurpose", "Medicine", "MedicineSchedule", "MedicineSource", "MemberRole",
     "MessageKind", "MessageStatus", "OutboundMessage", "Parent", "Prescription",
-    "PrescriptionStatus", "StockEntry", "StockReason", "User",
+    "PrescriptionStatus", "RequestCount", "StockEntry", "StockReason", "User", "WorkerStatus",
 ]

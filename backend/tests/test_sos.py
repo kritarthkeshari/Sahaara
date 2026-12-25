@@ -5,8 +5,8 @@ from datetime import date, timedelta
 import pytest
 
 from app.config import get_settings
-from app.models import Alert, AlertKind, AlertStatus, Family, OutboundMessage
-from app.services import replies, sos
+from app.models import Alert, AlertKind, AlertStatus, Family, OutboundMessage, Parent
+from app.services import outbox, replies, sos
 from app.services.messaging import ChatboxGateway, DryRunGateway
 from tests.conftest import as_user
 from tests.factories import (
@@ -59,6 +59,123 @@ def test_an_sos_goes_to_everyone_with_buttons_and_the_parent_gets_fixed_text(db_
     assert "112" in gateway.sent[2]["text"]
     assert alert.details == {"text": "seene mein dard hai", "source": "telegram"}
 
+
+# --- Asking again while the alarm is open --------------------------------------------------
+
+def test_asking_again_belongs_to_the_same_alarm_and_the_family_gets_the_new_words(
+        db_session, gateway):
+    w = make_world(db_session)
+    first = sos.raise_sos(db_session, gateway, NOW, w.parent, sos.HELP_BUTTON_TEXT, "web_button")
+    gateway.sent.clear()
+    later = NOW + timedelta(minutes=3)
+
+    again = sos.raise_sos(db_session, gateway, later, w.parent, "saans nahi aa rahi", "web_chat")
+
+    assert again.id == first.id  # one alarm to answer
+    assert db_session.query(Alert).count() == 1
+    assert [(m["to"], m["template"]) for m in gateway.sent] == [
+        (str(OWNER_CHAT), "sos_alert"), (str(CAREGIVER_CHAT), "sos_alert"),
+        (str(w.parent.telegram_chat_id), "ack_help")]
+    assert "saans nahi aa rahi" in gateway.sent[0]["text"]
+    assert [(c["source"], c["text"]) for c in sos.calls(again)] == [
+        ("web_button", sos.HELP_BUTTON_TEXT), ("web_chat", "saans nahi aa rahi")]
+
+
+def test_the_phone_trying_again_does_not_message_everyone_twice(db_session, gateway):
+    w = make_world(db_session)
+    sos.raise_sos(db_session, gateway, NOW, w.parent, sos.HELP_BUTTON_TEXT, "web_button")
+    gateway.sent.clear()
+
+    alert = sos.raise_sos(db_session, gateway, NOW + timedelta(seconds=20), w.parent,
+                          sos.HELP_BUTTON_TEXT, "web_button")
+
+    assert [m["template"] for m in gateway.sent] == ["ack_help"]  # the parent gets an answer
+    assert len(sos.calls(alert)) == 1
+
+
+def test_pressing_again_a_minute_later_tells_the_family_again(db_session, gateway):
+    w = make_world(db_session)
+    sos.raise_sos(db_session, gateway, NOW, w.parent, sos.HELP_BUTTON_TEXT, "web_button")
+    gateway.sent.clear()
+
+    sos.raise_sos(db_session, gateway, NOW + timedelta(minutes=1), w.parent,
+                  sos.HELP_BUTTON_TEXT, "web_button")
+
+    assert [m["template"] for m in gateway.sent] == ["sos_alert", "sos_alert", "ack_help"]
+
+
+def test_asking_again_starts_the_repeats_from_the_beginning(db_session, gateway):
+    # An alarm nobody answered yesterday has used up its repeats. Today's press needs them.
+    w = make_world(db_session)
+    alert = sos.raise_sos(db_session, gateway, NOW, w.parent, "help", source="telegram")
+    alert.notify_count = get_settings().sos_max_repeats
+    db_session.commit()
+    tomorrow = NOW + timedelta(days=1)
+    assert sos.repeat_open(db_session, tomorrow) == 0
+
+    sos.raise_sos(db_session, gateway, tomorrow, w.parent, "help again", source="telegram")
+
+    assert sos.repeat_open(db_session, tomorrow + timedelta(minutes=2)) == 1
+    [repeat, _] = messages(db_session, "sos_repeat")
+    assert repeat.params["text"] == "help again" and repeat.params["time"] == "22:00"
+
+
+def test_after_the_alarm_was_answered_asking_again_is_a_new_alarm(db_session, gateway):
+    w = make_world(db_session)
+    first = sos.raise_sos(db_session, gateway, NOW, w.parent, "help", source="telegram")
+    sos.acknowledge(db_session, gateway, NOW, first, w.owner, None, "on_it")
+
+    # Even within the same minute: it was answered, so this is a new call for help.
+    second = sos.raise_sos(db_session, gateway, NOW, w.parent, "help", source="telegram")
+
+    assert second.id != first.id and second.status == AlertStatus.open
+
+
+def test_another_parents_open_alarm_is_not_joined(db_session, gateway):
+    w = make_world(db_session)
+    father = Parent(family_id=w.family.id, name="Test father", phone="+919800000077")
+    db_session.add(father)
+    db_session.commit()
+
+    mothers = sos.raise_sos(db_session, gateway, NOW, w.parent, "help", source="telegram")
+    fathers = sos.raise_sos(db_session, gateway, NOW, father, "help", source="telegram")
+
+    assert mothers.id != fathers.id
+
+
+def test_cut_off_right_after_saving_the_worker_still_tells_everyone(db_session, gateway,
+                                                                   monkeypatch):
+    # The API is stopped (a new release, a crash) between saving the SOS and sending it.
+    w = make_world(db_session)
+
+    def stopped(*args):
+        raise SystemExit
+
+    monkeypatch.setattr(sos, "send_one", stopped)
+    with pytest.raises(SystemExit):
+        sos.raise_sos(db_session, gateway, NOW, w.parent, "help", source="web_button")
+    assert gateway.sent == []
+
+    outbox.send_queued(db_session, gateway, NOW + timedelta(seconds=30))
+
+    assert sorted(m["template"] for m in gateway.sent) == ["ack_help", "sos_alert", "sos_alert"]
+
+
+def test_the_alarm_shows_every_time_they_asked(client, db_session):
+    w = make_world(db_session)
+    gateway = DryRunGateway()
+    sos.raise_sos(db_session, gateway, NOW, w.parent, sos.HELP_BUTTON_TEXT, "web_button")
+    sos.raise_sos(db_session, gateway, NOW + timedelta(minutes=2), w.parent, "gir gayi",
+                  "web_chat")
+
+    [alarm] = client.get("/api/v1/me/alarms", headers=as_user(OWNER_PHONE)).json()
+
+    assert alarm["source"] == "web_button"
+    assert [(c["source"], c["text"]) for c in alarm["again"]] == [("web_chat", "gir gayi")]
+    assert [d["member_name"] for d in alarm["deliveries"]] == ["Earner", "Caregiver"]
+
+
+# --- Repeats and answers -------------------------------------------------------------------
 
 def test_an_unacknowledged_sos_repeats_every_2_minutes_up_to_the_limit(db_session, gateway):
     w = make_world(db_session)

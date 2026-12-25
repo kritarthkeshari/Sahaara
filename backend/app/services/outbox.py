@@ -82,8 +82,17 @@ def why_failed(message: OutboundMessage) -> str | None:
 
 
 def send_one(db: Session, gateway: MessagingGateway, message: OutboundMessage,
-             now: datetime) -> str:
-    """Try to send one message. Returns "sent", "retry" or "failed". Commits."""
+             now: datetime) -> str | None:
+    """Try to send one message. Returns "sent", "retry" or "failed", or None if someone else
+    has it. Commits."""
+    # The API sends an SOS at once, while the worker may be going through the queue.
+    still_waiting = db.scalar(select(OutboundMessage.id)
+                              .where(OutboundMessage.id == message.id,
+                                     OutboundMessage.status == MessageStatus.queued)
+                              .with_for_update(skip_locked=True))
+    if still_waiting is None:
+        return None
+
     to, language, reason = recipient(db, message)
     if reason:
         message.status = MessageStatus.failed
@@ -119,14 +128,16 @@ def send_queued(db: Session, gateway: MessagingGateway, now: datetime) -> dict[s
                         .where(OutboundMessage.status == MessageStatus.queued)
                         .order_by(OutboundMessage.created_at).limit(SEND_BATCH)).all()
     for message in queued:
-        counts[send_one(db, gateway, message, now)] += 1
+        outcome = send_one(db, gateway, message, now)
+        if outcome:
+            counts[outcome] += 1
     return counts
 
 
 def deliver_now(db: Session, gateway: MessagingGateway, now: datetime, *,
                 kind: MessageKind, template: str, params: dict | None = None,
                 parent: Parent | None = None, member: FamilyMember | None = None,
-                alert: Alert | None = None) -> str:
+                alert: Alert | None = None) -> str | None:
     """Record a message and send it straight away (acks, consent question, SOS)."""
     message = OutboundMessage(parent_id=parent.id if parent else None,
                               member_id=member.id if member else None,

@@ -37,7 +37,7 @@ def poll_once(gateway: TelegramGateway, offset: int | None) -> int | None:
 
 def main() -> None:
     settings = get_settings()
-    setup_logging(settings.log_level)
+    setup_logging(settings)
     if not settings.telegram_on:
         raise SystemExit("Telegram is switched off (MESSAGING_BACKEND=chat in .env)")
     if not settings.telegram_bot_token:

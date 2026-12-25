@@ -13,8 +13,16 @@ import pydantic
 import pytest
 from sqlalchemy import inspect, select
 
+from app.config import get_settings
 from app.models.llm_call import LlmCall, LlmCallStatus, LlmPurpose
-from app.services.llm_client import MODEL, CallRecord, LlmClient, cost_for, save_to_db
+from app.services.llm_client import (
+    MODEL,
+    CallRecord,
+    LlmClient,
+    budget_used_up,
+    cost_for,
+    save_to_db,
+)
 
 REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
 
@@ -45,12 +53,13 @@ def response(parsed=True, stop_reason="end_turn"):
     )
 
 
-def call(result=None, error=None, user_text="secret reply text"):
+def call(result=None, error=None, user_text="secret reply text", used_up=False):
     messages = FakeMessages(result, error)
     records = []
     client = LlmClient(
         client=SimpleNamespace(messages=messages),
         recorder=lambda record, related_id=None: records.append((record, related_id)),
+        used_up=lambda: used_up,
     )
     parsed, record = client.parse(
         purpose=LlmPurpose.intent_classify,
@@ -145,7 +154,7 @@ def test_failure_log_never_contains_the_message_text(caplog):
     with caplog.at_level(logging.WARNING):
         call(error=anthropic.APIConnectionError(request=REQUEST), user_text="mera BP high hai")
 
-    assert "llm call failed" in caplog.text
+    assert "no answer from the AI" in caplog.text
     assert "mera BP high hai" not in caplog.text
 
 
@@ -212,11 +221,12 @@ def message(stop_reason, text='{"reply": "ok"}'):
                            _request_id="req_9")
 
 
-def step(result=None, error=None):
+def step(result=None, error=None, used_up=False):
     messages = FakeMessages(result, error)
     records = []
     client = LlmClient(client=SimpleNamespace(messages=messages),
-                       recorder=lambda record, related_id=None: records.append(record))
+                       recorder=lambda record, related_id=None: records.append(record),
+                       used_up=lambda: used_up)
     returned, record = client.create(
         purpose=LlmPurpose.chat_answer, prompt_version="chat_test", system="rules",
         messages=[{"role": "user", "content": "secret question"}], tools=TOOLS,
@@ -266,3 +276,40 @@ def test_create_api_failure_returns_none_and_is_recorded():
     assert returned is None
     assert record.status == LlmCallStatus.timeout
     assert len(records) == 1
+
+
+# --- The daily budget ----------------------------------------------------------------------
+
+@pytest.mark.parametrize("ask, reply", [(call, response()), (step, message("end_turn"))])
+def test_with_the_days_budget_used_up_claude_is_not_called(ask, reply):
+    returned, record, messages, records = ask(reply, used_up=True)
+
+    assert returned is None and messages.kwargs is None  # nothing was sent
+    assert record.status == LlmCallStatus.over_budget
+    assert record.cost_usd == 0
+    assert len(records) == 1  # but it shows on the Ops page
+
+
+def test_the_budget_is_used_up_once_todays_calls_cost_that_much(db_session, monkeypatch):
+    monkeypatch.setattr(get_settings(), "llm_daily_budget_usd", 0.10)
+    spent = CallRecord(purpose=LlmPurpose.rx_extract, model=MODEL, prompt_version="t",
+                       status=LlmCallStatus.ok, latency_ms=1, cost_usd=Decimal("0.05"))
+    assert budget_used_up() is False
+
+    save_to_db(spent)
+    assert budget_used_up() is False
+    save_to_db(spent)
+    assert budget_used_up() is True
+
+    monkeypatch.setattr(get_settings(), "llm_daily_budget_usd", None)  # an eval run
+    assert budget_used_up() is False
+
+
+def test_if_the_cost_cant_be_read_the_ai_still_answers(monkeypatch, caplog):
+    def no_database():
+        raise ConnectionError
+
+    monkeypatch.setattr("app.db.SessionLocal", no_database)
+
+    assert budget_used_up() is False
+    assert "could not check the daily budget: ConnectionError" in caplog.text

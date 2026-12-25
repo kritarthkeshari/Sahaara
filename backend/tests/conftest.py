@@ -8,6 +8,8 @@ the test, so tests never leave rows behind (the dev database stays clean).
 Code under test that opens its own session via `app.db.SessionLocal` joins the
 same transaction.
 
+`real_commits`: the exception, for tests with two connections at the same time.
+
 Tests use their own database: the DATABASE_URL database name plus "_test"
 (for example `carebridge_test`), created on first use. Rows in the dev
 database (demo data you clicked in) can't change test results, and tests can't
@@ -41,12 +43,16 @@ os.environ["MESSAGING_BACKEND"] = "dry_run"
 os.environ["TELEGRAM_BOT_TOKEN"] = ""
 os.environ["TELEGRAM_WEBHOOK_SECRET"] = ""
 os.environ["ANTHROPIC_API_KEY"] = ""
+# All tests together are one very busy visitor. test_request_limits.py has a door of its own.
+os.environ["REQUESTS_PER_MINUTE"] = "1000000"
 
 from alembic import command  # noqa: E402  (must come after the URL switch)
 from alembic.config import Config  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 from app.db import engine  # noqa: E402
+from app.models import Base  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -94,6 +100,21 @@ def db_session(migrated_db, monkeypatch):
         session.close()
         outer.rollback()
         connection.close()
+
+
+@pytest.fixture
+def real_commits(migrated_db):
+    """For tests where two people act at the same moment: opens sessions that really save.
+
+    That takes two connections, and one only sees what the other has saved, so these tests
+    can't live in a transaction that is rolled back. Every table is emptied afterwards
+    instead. The test database holds nothing between tests, so nothing else is lost.
+    """
+    assert engine.url.database.endswith("_test")
+    yield sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    with engine.begin() as connection:
+        connection.execute(text(f"TRUNCATE {tables} CASCADE"))
 
 
 @pytest.fixture

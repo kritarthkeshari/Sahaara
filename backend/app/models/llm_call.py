@@ -30,6 +30,7 @@ class LlmCallStatus(enum.StrEnum):
     timeout = "timeout"
     invalid_output = "invalid_output"  # the reply didn't match our schema
     refusal = "refusal"  # the model declined (stop_reason == "refusal")
+    over_budget = "over_budget"  # not called at all: the day's budget was used up
 
 
 class LlmCall(Base):

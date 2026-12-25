@@ -56,24 +56,28 @@ def get_intent_classifier(version: str) -> Callable[[str], object]:
 
         return classify
     if version == "v2":
-        require_api_key()
+        start_paid_run()
         from app.services.intent_parser import classify
 
         return classify
     raise SystemExit(f"Unknown version for intent suite: {version}")
 
 
-def require_api_key() -> None:
-    """LLM versions cost real credits: stop early without a key, rather than
-    recording a whole run of failed calls."""
+def start_paid_run() -> None:
+    """LLM versions cost real credits. Two things would leave a run full of calls that were
+    never answered, scored as wrong answers: no key, so stop here, and the app's daily
+    budget, which doesn't hold for a run that someone started by hand."""
     if not os.environ.get("ANTHROPIC_API_KEY"):
         raise SystemExit("ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example).")
+    from app.config import get_settings
+
+    get_settings().llm_daily_budget_usd = None
 
 
 def get_rx_extractor(version: str) -> Callable[[bytes, str], tuple]:
     """Return the function that reads one prescription image for this version."""
     if version == "v1":
-        require_api_key()
+        start_paid_run()
         from app.services.rx_extraction import extract
 
         return extract
@@ -83,7 +87,7 @@ def get_rx_extractor(version: str) -> Callable[[bytes, str], tuple]:
 def get_lab_extractor(version: str) -> Callable[[bytes, str], tuple]:
     """Return the function that reads one lab report image for this version."""
     if version == "v1":
-        require_api_key()
+        start_paid_run()
         from app.services.lab_extraction import extract
 
         return extract
@@ -477,7 +481,7 @@ def run_chat(suite: str, version: str, llm=None,
             raise SystemExit(f"No such case in {suite}: {sorted(unknown)}")
         cases = [c for c in cases if c["id"] in ids]
     if llm is None:
-        require_api_key()
+        start_paid_run()
         llm = LlmClient()
 
     results, grades, latencies = [], [], []

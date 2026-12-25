@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 import evals.run as runner
+from app.config import get_settings
 from app.models.llm_call import LlmCallStatus, LlmPurpose
 from app.services.llm_client import CallRecord
 
@@ -132,6 +133,16 @@ def test_rx_v1_refuses_to_run_without_an_api_key(monkeypatch):
 
     with pytest.raises(SystemExit, match="ANTHROPIC_API_KEY"):
         runner.get_rx_extractor("v1")
+
+
+def test_a_paid_run_is_not_stopped_by_the_apps_daily_budget(monkeypatch):
+    # A call refused half-way would count as a wrong answer.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(get_settings(), "llm_daily_budget_usd", 0.25)
+
+    runner.start_paid_run()
+
+    assert get_settings().llm_daily_budget_usd is None
 
 
 def test_unknown_rx_version_is_rejected(monkeypatch):

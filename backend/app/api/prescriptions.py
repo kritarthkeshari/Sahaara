@@ -8,8 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.access import require_parent, require_prescription
+from app.api.idempotency import ActionKey, id_for, once
+from app.api.uploads import check_daily_limit, read_file
 from app.auth import get_current_user
-from app.config import get_settings
 from app.db import get_db
 from app.models import Medicine, Prescription, User
 from app.schemas import (
@@ -36,24 +37,21 @@ def prescription_out(p: Prescription) -> PrescriptionOut:
 
 
 @router.post("/parents/{parent_id}/prescriptions", status_code=status.HTTP_202_ACCEPTED)
-async def upload_prescription(parent_id: uuid.UUID, file: UploadFile,
-                              background: BackgroundTasks,
-                              user: User = Depends(get_current_user),
-                              db: Session = Depends(get_db)) -> PrescriptionOut:
+def upload_prescription(parent_id: uuid.UUID, file: UploadFile, background: BackgroundTasks,
+                        user: User = Depends(get_current_user), db: Session = Depends(get_db),
+                        key: ActionKey = None) -> PrescriptionOut:
     """Save the photo and start reading it. Poll GET /prescriptions/{id} for the result."""
     parent = require_parent(db, user, parent_id)
-    if file.content_type not in flow.ALLOWED_TYPES:
-        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                            "Upload a JPEG, PNG or WebP photo")
-    limit = get_settings().max_upload_bytes
-    data = await file.read(limit + 1)
-    if len(data) > limit:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "File is over 10 MB")
-    if not data:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The file is empty")
+    data, mime_type = read_file(file, flow.ALLOWED_TYPES, "Upload a JPEG, PNG or WebP photo")
+    prescription_id = id_for(user, f"prescription for {parent.id}", key)
 
-    prescription = flow.save_upload(db, parent, user, data, file.content_type)
-    background.add_task(flow.run_extraction, prescription.id)
+    def save() -> Prescription:
+        check_daily_limit(db, user)
+        return flow.save_upload(db, parent, user, data, mime_type, prescription_id)
+
+    prescription, is_new = once(db, Prescription, prescription_id, save)
+    if is_new:
+        background.add_task(flow.run_extraction, prescription.id)
     return prescription_out(prescription)
 
 

@@ -15,6 +15,7 @@ from app.models import (
     OutboundMessage,
     User,
 )
+from app.services import request_stats, worker_status
 from tests.conftest import as_user
 from tests.factories import CAREGIVER_PHONE, OWNER_PHONE, make_world
 
@@ -110,6 +111,8 @@ def test_ops_metrics_add_up(client, db_session):
     add_llm_call(db_session, LlmCallStatus.ok, 1000)
     add_llm_call(db_session, LlmCallStatus.ok, 2000)
     add_llm_call(db_session, LlmCallStatus.timeout, 3000, cost="0")
+    # Not made, because the day's budget was used up: neither a call nor an error.
+    add_llm_call(db_session, LlmCallStatus.over_budget, 0, cost="0", tokens=(0, 0))
     db_session.add_all([
         OutboundMessage(parent_id=w.parent.id, kind=MessageKind.ack, template="ack_taken",
                         params={}, status=MessageStatus.sent),
@@ -121,11 +124,12 @@ def test_ops_metrics_add_up(client, db_session):
     m = client.get("/api/v1/ops/metrics", headers=OWNER).json()
 
     assert m["llm_calls"] == 3
-    assert m["llm_by_status"] == {"ok": 2, "timeout": 1}
+    assert m["llm_by_status"] == {"ok": 2, "timeout": 1, "over_budget": 1}
     assert m["llm_by_purpose"] == {"intent_classify": 3}
     assert m["latency_ms_avg"] == 2000 and m["latency_ms_p50"] == 2000
     assert (m["input_tokens"], m["output_tokens"]) == (2400, 60)
-    assert m["cost_usd"] == 0.0002
+    assert m["cost_usd"] == m["cost_today_usd"] == 0.0002
+    assert m["daily_budget_usd"] == 0.25
     assert (m["llm_errors"], m["failed_sends"]) == (1, 1)
     assert m["messages_by_status"] == {"sent": 1, "failed": 1}
 
@@ -136,6 +140,25 @@ def test_ops_metrics_with_no_calls_yet(client, db_session):
     m = client.get("/api/v1/ops/metrics", headers=OWNER).json()
 
     assert m["llm_calls"] == 0 and m["latency_ms_avg"] is None and m["cost_usd"] == 0
+
+
+def test_ops_metrics_show_the_requests_and_the_worker(client, db_session):
+    make_world(db_session)
+    now = datetime.now(UTC)
+    for n in range(12):
+        request_stats.record("GET", f"/api/v1/route-{n}", 200, 10 + n, now)
+    request_stats.record("POST", "/api/v1/chat", 500, 1500, now)
+    worker_status.leave_sign(db_session, now, 48, {"reminders": 1, "sends": "error"})
+
+    m = client.get("/api/v1/ops/metrics", headers=OWNER).json()
+
+    everything = m["all_requests"]
+    assert (everything["requests"], everything["errors"], everything["slow"]) == (13, 1, 1)
+    assert len(m["routes"]) == 10  # the ones to look at first
+    assert m["routes"][0] == {"route": "POST /chat", "requests": 1, "errors": 1, "slow": 1,
+                              "avg_ms": 1500, "max_ms": 1500}
+    assert m["worker"]["running"] is True
+    assert (m["worker"]["took_ms"], m["worker"]["failed_steps"]) == (48, ["sends"])
 
 
 def test_only_owners_see_ops_metrics(client, db_session):

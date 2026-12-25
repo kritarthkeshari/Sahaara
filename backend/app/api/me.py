@@ -21,6 +21,7 @@ from app.models import (
     User,
 )
 from app.schemas import (
+    AlarmCall,
     AlarmContact,
     AlarmDelivery,
     AlarmOut,
@@ -73,16 +74,19 @@ def alarm_out(db: Session, user: User, alert: Alert) -> AlarmOut:
     contacts = [AlarmContact(name=parent.name, role="parent", phone=parent.phone)]
     contacts += [AlarmContact(name=m.name, role=m.role.value, phone=m.phone)
                  for m in members if m.user_id != user.id]
-    first_send = {m.member_id: m for m in db.scalars(
+    # Later ones replace earlier ones here, so it's the latest message to each member.
+    latest = {m.member_id: m for m in db.scalars(
         select(OutboundMessage).where(OutboundMessage.alert_id == alert.id,
-                                      OutboundMessage.template == "sos_alert"))}
-    deliveries = [AlarmDelivery(member_name=m.name, status=reach(first_send[m.id]),
-                                error=why_failed(first_send[m.id]))
-                  for m in members if m.id in first_send]
+                                      OutboundMessage.template == "sos_alert")
+        .order_by(OutboundMessage.created_at))}
+    deliveries = [AlarmDelivery(member_name=m.name, status=reach(latest[m.id]),
+                                error=why_failed(latest[m.id]))
+                  for m in members if m.id in latest]
+    first, *again = sos.calls(alert)
     return AlarmOut(id=alert.id, family_id=alert.family_id, parent_id=parent.id,
-                    parent_name=parent.name, text=alert.details.get("text", ""),
-                    source=alert.details.get("source", "telegram"),
-                    created_at=alert.created_at, notify_count=alert.notify_count,
+                    parent_name=parent.name, text=first["text"], source=first["source"],
+                    created_at=alert.created_at, again=[AlarmCall(**call) for call in again],
+                    notify_count=alert.notify_count,
                     contacts=contacts, deliveries=deliveries)
 
 

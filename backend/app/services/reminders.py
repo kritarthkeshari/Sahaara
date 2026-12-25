@@ -12,7 +12,10 @@ replay a whole day in a few lines.
   6. outbox.send_queued   send queued messages through the gateway
 
 Every step is safe to run twice: a dose event is unique per (schedule, time),
-and each step only picks up rows in the state it expects.
+and each step only picks up rows in the state it expects. It holds those rows
+until it has saved them (`with_for_update`), so a dose the parent confirms at the
+same moment can't be overwritten as missed. A row someone else holds right now is
+left for the next minute (`skip_locked`).
 """
 
 import logging
@@ -129,6 +132,7 @@ def queue_reminders(db: Session, now: datetime) -> int:
         .where(DoseEvent.status == DoseStatus.scheduled, DoseEvent.scheduled_at <= now)
         .options(joinedload(DoseEvent.medicine))
         .order_by(DoseEvent.scheduled_at)
+        .with_for_update(of=DoseEvent, skip_locked=True)
     ).all()
 
     groups: dict[tuple, list[DoseEvent]] = defaultdict(list)
@@ -168,6 +172,7 @@ def queue_follow_ups(db: Session, now: datetime) -> int:
                DoseEvent.reminded_at <= cutoff)
         .options(joinedload(DoseEvent.medicine))
         .order_by(DoseEvent.scheduled_at)
+        .with_for_update(of=DoseEvent, skip_locked=True)
     ).all()
 
     groups: dict[uuid.UUID, list[DoseEvent]] = defaultdict(list)
@@ -197,6 +202,7 @@ def mark_unconfirmed(db: Session, now: datetime) -> int:
         .where(DoseEvent.status == DoseStatus.reminded, DoseEvent.followed_up_at <= cutoff)
         .options(joinedload(DoseEvent.medicine))
         .order_by(DoseEvent.scheduled_at)
+        .with_for_update(of=DoseEvent, skip_locked=True)
     ).all()
 
     groups: dict[tuple, list[DoseEvent]] = defaultdict(list)

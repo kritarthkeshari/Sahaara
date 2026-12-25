@@ -75,6 +75,11 @@ def mark_taken(db: Session, doses: list[DoseEvent], now: datetime, via: str,
     """Mark the doses taken. Returns the ones that changed. Commits."""
     if via not in VIA:
         raise ValueError(f"unknown confirmation channel: {via}")
+    # Read the doses again and hold them until the commit. The worker may be marking one
+    # missed at this moment, or someone else may be confirming it too.
+    db.scalars(select(DoseEvent).where(DoseEvent.id.in_([dose.id for dose in doses]))
+               .order_by(DoseEvent.id).with_for_update()
+               .execution_options(populate_existing=True)).all()
     changed = [dose for dose in doses if can_confirm(dose, now)]
     for dose in changed:
         dose.status = DoseStatus.taken

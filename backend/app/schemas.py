@@ -274,6 +274,14 @@ class AlarmDelivery(BaseModel):
     error: str | None
 
 
+class AlarmCall(BaseModel):
+    """One time the parent asked for help."""
+
+    text: str
+    source: str  # telegram, web_button or web_chat
+    at: datetime
+
+
 class AlarmOut(BaseModel):
     """An open SOS for the full-screen alarm (S12)."""
 
@@ -284,9 +292,10 @@ class AlarmOut(BaseModel):
     text: str
     source: str  # telegram, web_button or web_chat
     created_at: datetime
+    again: list[AlarmCall]  # they asked again since then, the latest last
     notify_count: int
     contacts: list[AlarmContact]  # who to call, without the viewer
-    deliveries: list[AlarmDelivery]  # the first alert to each member
+    deliveries: list[AlarmDelivery]  # the latest alert to each member
 
 
 # --- Medicine stock (v2, S11) -------------------------------------------------------
@@ -327,6 +336,30 @@ class MessageLogItem(BaseModel):
     intent_source: str | None = None  # in: button, safety_net, llm, llm_low_confidence, rule
 
 
+class RouteStatsOut(BaseModel):
+    """One route of the API over the last 24 hours, or all of them together."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    route: str
+    requests: int
+    errors: int  # answered with 500 or higher
+    slow: int  # took a second or longer
+    avg_ms: float
+    max_ms: int
+
+
+class WorkerHealthOut(BaseModel):
+    """The part that sends the reminders: does it still do its round every minute?"""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    running: bool
+    last_round_at: datetime | None
+    took_ms: int | None
+    failed_steps: list[str]
+
+
 class OpsMetrics(BaseModel):
     """Requirement 8: LLM calls with latency, tokens and cost, and the error counts."""
 
@@ -339,6 +372,8 @@ class OpsMetrics(BaseModel):
     input_tokens: int
     output_tokens: int
     cost_usd: float
+    cost_today_usd: float  # since midnight, India time
+    daily_budget_usd: float | None  # at this point nothing calls the AI until midnight
     messages_by_status: dict[str, int]
     inbound_messages: int
     llm_errors: int
@@ -348,6 +383,10 @@ class OpsMetrics(BaseModel):
     sos_open: int = 0
     sos_false_alarms: int = 0
     sos_ack_minutes_median: float | None = None
+    # The API's own requests, and the worker.
+    all_requests: RouteStatsOut
+    routes: list[RouteStatsOut]  # the 10 that need a look first
+    worker: WorkerHealthOut
 
 
 # --- The chat: messages (S19) and the assistant (S13) -------------------------------------

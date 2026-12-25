@@ -16,6 +16,7 @@ closes that alert. A medicine with no entries at all isn't tracked.
 """
 
 import math
+import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -76,11 +77,12 @@ def label(medicine: Medicine) -> str:
 
 
 def add_entry(db: Session, medicine: Medicine, change: Decimal, reason: StockReason,
-              now: datetime, user: User | None = None, dose: DoseEvent | None = None
-              ) -> StockEntry:
+              now: datetime, user: User | None = None, dose: DoseEvent | None = None,
+              entry_id: uuid.UUID | None = None) -> StockEntry:
     # created_at is set from `now` (not the database clock) so entries made in
     # one transaction still keep their order.
-    entry = StockEntry(medicine_id=medicine.id, change=change, reason=reason, created_at=now,
+    entry = StockEntry(id=entry_id or uuid.uuid4(), medicine_id=medicine.id, change=change,
+                       reason=reason, created_at=now,
                        created_by=user.id if user else None,
                        dose_event_id=dose.id if dose else None)
     db.add(entry)
@@ -148,8 +150,8 @@ def close_low_stock_if_refilled(db: Session, medicine: Medicine, user: User | No
 
 
 def record_refill(db: Session, medicine: Medicine, units: Decimal, user: User,
-                  now: datetime) -> StockEntry:
-    entry = add_entry(db, medicine, units, StockReason.refill, now, user=user)
+                  now: datetime, entry_id: uuid.UUID | None = None) -> StockEntry:
+    entry = add_entry(db, medicine, units, StockReason.refill, now, user=user, entry_id=entry_id)
     close_low_stock_if_refilled(db, medicine, user, now)
     db.commit()
     return entry
@@ -158,6 +160,9 @@ def record_refill(db: Session, medicine: Medicine, units: Decimal, user: User,
 def record_count(db: Session, medicine: Medicine, counted: Decimal, user: User,
                  now: datetime) -> StockEntry:
     """Someone counted what's left: one entry that brings the total to `counted`."""
+    # Hold the medicine until the commit. New stock entries for it, such as another count or
+    # a dose, wait for that, so the total can't change between reading and correcting it.
+    db.scalar(select(Medicine.id).where(Medicine.id == medicine.id).with_for_update())
     current = balance(db, medicine.id) or Decimal(0)
     entry = add_entry(db, medicine, counted - current, StockReason.count, now, user=user)
     close_low_stock_if_refilled(db, medicine, user, now)

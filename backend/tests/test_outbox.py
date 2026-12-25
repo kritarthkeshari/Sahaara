@@ -63,6 +63,16 @@ class PermanentFailure:
                            permanent=True)
 
 
+def test_a_message_that_has_gone_out_is_not_sent_again(db_session):
+    w = make_world(db_session)
+    gateway = DryRunGateway()
+    message = queue(db_session, member_id=w.owner.id, kind=MessageKind.ack)
+
+    assert outbox.send_one(db_session, gateway, message, NOW) == "sent"
+    assert outbox.send_one(db_session, gateway, message, NOW) is None
+    assert len(gateway.sent) == 1
+
+
 def test_permanent_errors_fail_at_once(db_session):
     w = make_world(db_session)
     message = queue(db_session, parent_id=w.parent.id, kind=MessageKind.ack)

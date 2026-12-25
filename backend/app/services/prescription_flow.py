@@ -17,6 +17,7 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -31,7 +32,7 @@ from app.models import (
     User,
 )
 from app.schemas import ApprovedMedicine
-from app.services import medical_history, rx_extraction, stock
+from app.services import medical_history, photo_reading, rx_extraction, stock
 from app.services import prescription_check as check
 from app.services.storage import get_store
 
@@ -47,10 +48,10 @@ class FlowError(Exception):
     """A request that breaks the flow's rules (shown to the user as a 409)."""
 
 
-def save_upload(db: Session, parent: Parent, user: User, data: bytes, mime_type: str
-                ) -> Prescription:
-    prescription = Prescription(id=uuid.uuid4(), parent_id=parent.id, uploaded_by=user.id,
-                                mime_type=mime_type, file_key="",
+def save_upload(db: Session, parent: Parent, user: User, data: bytes, mime_type: str,
+                prescription_id: uuid.UUID | None = None) -> Prescription:
+    prescription = Prescription(id=prescription_id or uuid.uuid4(), parent_id=parent.id,
+                                uploaded_by=user.id, mime_type=mime_type, file_key="",
                                 status=PrescriptionStatus.uploaded)
     prescription.file_key = f"prescriptions/{prescription.id}{ALLOWED_TYPES[mime_type]}"
     get_store().save(prescription.file_key, data)
@@ -60,7 +61,8 @@ def save_upload(db: Session, parent: Parent, user: User, data: bytes, mime_type:
 
 
 def run_extraction(prescription_id: uuid.UUID) -> None:
-    """Read the prescription with Claude. Runs after the upload response is sent.
+    """Read the prescription with Claude. Runs after the upload response is sent, or in the
+    worker if that reading was cut off.
 
     Uses its own database session (the request's session is closed by then).
     Any failure marks the prescription `failed`: the earner then types the
@@ -68,12 +70,11 @@ def run_extraction(prescription_id: uuid.UUID) -> None:
     """
     from app.db import SessionLocal  # looked up at call time, so tests can swap it
 
+    started_at = datetime.now(UTC)
     with SessionLocal() as db:
-        prescription = db.get(Prescription, prescription_id)
+        prescription = photo_reading.claim(db, Prescription, prescription_id, started_at)
         if prescription is None:
-            return
-        prescription.status = PrescriptionStatus.extracting
-        db.commit()
+            return  # someone else is reading it, or there's nothing to read
         try:
             data = get_store().read(prescription.file_key)
             parsed, _call = extract_prescription(data, prescription.mime_type,
@@ -83,6 +84,8 @@ def run_extraction(prescription_id: uuid.UUID) -> None:
                            type(exc).__name__)
             parsed = None
 
+        if not photo_reading.still_mine(db, prescription, started_at):
+            return  # rejected while it was being read: leave it rejected
         if parsed is None:
             prescription.status = PrescriptionStatus.failed
         else:
@@ -114,6 +117,15 @@ def approve(db: Session, prescription: Prescription, parent: Parent, user: User,
     `stop_ids` are the current medicines the earner chose to stop. Everything is
     saved in one commit, so the parent never has both the old and the new list.
     """
+    decision = {"medicines": [m.model_dump() for m in medicines],
+                "stopped_medicine_ids": [str(i) for i in dict.fromkeys(stop_ids)]}
+    # Two approvals at the same moment wait for each other here. The second one then finds
+    # it approved, so the parent can't get every medicine twice.
+    db.refresh(prescription, with_for_update=True)
+    if prescription.status == PrescriptionStatus.approved and approved_before(
+            prescription, user, decision):
+        return list(db.scalars(select(Medicine).order_by(Medicine.created_at)
+                               .where(Medicine.prescription_id == prescription.id)))
     if prescription.status not in (PrescriptionStatus.needs_review, PrescriptionStatus.failed):
         raise FlowError(f"prescription is {prescription.status}, not waiting for review")
 
@@ -129,7 +141,7 @@ def approve(db: Session, prescription: Prescription, parent: Parent, user: User,
     if not set(stop_ids) <= set(current):
         raise FlowError("A medicine to stop isn't one of the current medicines any more. "
                         "Open the review again")
-    stopped = [current[medicine_id] for medicine_id in dict.fromkeys(stop_ids)]
+    stopped = [current[uuid.UUID(i)] for i in decision["stopped_medicine_ids"]]
     now = datetime.now(UTC)
     for old in stopped:
         medical_history.end_medicine(db, old, parent, user, now)
@@ -155,17 +167,21 @@ def approve(db: Session, prescription: Prescription, parent: Parent, user: User,
         if len(replaced) == 1:
             carry_over(db, replaced[0], medicine, user, now)
 
+    # What the earner decided, also in the safety check, for the record.
     prescription.approved_json = {
-        "medicines": [m.model_dump() for m in medicines],
-        # What the earner decided in the safety check, for the record.
-        "stopped_medicine_ids": [str(old.id) for old in stopped],
-        "allergy_warnings_confirmed": [w.reason for w in warnings],
-    }
+        **decision, "allergy_warnings_confirmed": [w.reason for w in warnings]}
     prescription.approved_by = user.id
     prescription.approved_at = now
     prescription.status = PrescriptionStatus.approved
     db.commit()
     return created
+
+
+def approved_before(prescription: Prescription, user: User, decision: dict) -> bool:
+    """The same person approving the same list again: the first answer got lost on the way."""
+    saved = prescription.approved_json or {}
+    return prescription.approved_by == user.id and all(
+        saved.get(what) == value for what, value in decision.items())
 
 
 def carry_over(db: Session, old: Medicine, new: Medicine, user: User, now: datetime) -> None:
@@ -182,7 +198,8 @@ def carry_over(db: Session, old: Medicine, new: Medicine, user: User, now: datet
 
 
 def reject(db: Session, prescription: Prescription) -> None:
-    if prescription.status in (PrescriptionStatus.approved, PrescriptionStatus.rejected):
+    db.refresh(prescription, with_for_update=True)  # not while someone is approving it
+    if prescription.status == PrescriptionStatus.approved:
         raise FlowError(f"prescription is already {prescription.status}")
     prescription.status = PrescriptionStatus.rejected
     db.commit()

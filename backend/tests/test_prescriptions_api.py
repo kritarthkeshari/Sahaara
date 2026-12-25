@@ -5,6 +5,7 @@ promise tested here is the guardrail: no medicine or reminder exists until the
 family owner approves.
 """
 
+import uuid
 from datetime import date
 
 import pytest
@@ -116,8 +117,34 @@ def test_extraction_crash_is_marked_failed_not_raised(client, parent, monkeypatc
                       headers=EARNER).json()["status"] == "failed"
 
 
+def test_rejected_while_it_was_being_read_stays_rejected(client, parent, fake_reader,
+                                                         monkeypatch):
+    read = flow.extract_prescription
+
+    def reader_that_takes_a_while(image, media_type, related_id=None):
+        client.post(f"/api/v1/prescriptions/{related_id}/reject", headers=EARNER)
+        return read(image, media_type, related_id)
+
+    monkeypatch.setattr(flow, "extract_prescription", reader_that_takes_a_while)
+
+    prescription_id = upload(client, parent["id"]).json()["id"]
+
+    saved = client.get(f"/api/v1/prescriptions/{prescription_id}", headers=EARNER).json()
+    assert saved["status"] == "rejected"
+    assert saved["extracted"] is None
+
+
+def test_a_photo_is_read_once_even_if_two_try(client, parent, fake_reader):
+    prescription_id = upload(client, parent["id"]).json()["id"]
+
+    flow.run_extraction(uuid.UUID(prescription_id))  # the worker, a moment too late
+
+    assert len(fake_reader) == 1
+
+
 @pytest.mark.parametrize("data, content_type, expected", [
-    (JPEG, "application/pdf", 415),
+    (b"%PDF-1.4 a document", "application/pdf", 415),
+    (b"%PDF-1.4 a document", "image/jpeg", 415),  # whatever it calls itself
     (b"", "image/jpeg", 400),
 ])
 def test_bad_uploads_are_refused(client, parent, fake_reader, data, content_type, expected):
@@ -178,11 +205,25 @@ def test_approval_creates_medicines_and_schedules(client, parent, fake_reader):
     assert {m["name"] for m in listed} == {"Amlodipine", "Paracetamol", "Cholecalciferol"}
 
 
-def test_cannot_approve_twice(client, parent, fake_reader):
+def test_the_same_approval_again_is_answered_and_changes_nothing(client, parent, fake_reader):
+    # The first answer got lost on the way, so the earner taps "Approve" again.
+    prescription_id = upload(client, parent["id"]).json()["id"]
+    first = approve(client, prescription_id, [DAILY, SOS])
+
+    again = approve(client, prescription_id, [DAILY, SOS])
+
+    assert again.status_code == 200
+    assert {m["id"] for m in again.json()} == {m["id"] for m in first.json()}
+    saved = client.get(f"/api/v1/parents/{parent['id']}/medicines", headers=EARNER).json()
+    assert len(saved) == 2
+
+
+def test_an_approved_prescription_cannot_be_approved_differently(client, parent, fake_reader):
     prescription_id = upload(client, parent["id"]).json()["id"]
     approve(client, prescription_id, [DAILY])
 
-    assert approve(client, prescription_id, [DAILY]).status_code == 409
+    assert approve(client, prescription_id, [{**DAILY, "strength": "10 mg"}]).status_code == 409
+    assert approve(client, prescription_id, [DAILY, SOS]).status_code == 409
 
 
 def test_failed_extraction_can_still_be_approved_by_hand(client, parent, monkeypatch):
@@ -245,6 +286,15 @@ def test_rejected_prescription_cannot_be_approved(client, parent, fake_reader):
 
     assert rejected.json()["status"] == "rejected"
     assert approve(client, prescription_id, [DAILY]).status_code == 409
+    # Rejecting it again changes nothing.
+    assert client.post(f"/api/v1/prescriptions/{prescription_id}/reject",
+                       headers=EARNER).json()["status"] == "rejected"
+
+
+def test_an_approved_prescription_cannot_be_rejected(client, parent, fake_reader):
+    prescription_id = upload(client, parent["id"]).json()["id"]
+    approve(client, prescription_id, [DAILY])
+
     assert client.post(f"/api/v1/prescriptions/{prescription_id}/reject",
                        headers=EARNER).status_code == 409
 

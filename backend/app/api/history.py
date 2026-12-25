@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.access import require_medicine, require_parent
+from app.api.idempotency import ActionKey, id_for, once
 from app.auth import get_current_user
 from app.db import get_db
 from app.models import HealthProfile, HistoryEntry, HistoryKind, Medicine, Parent, User
@@ -88,13 +89,20 @@ def save_profile(parent_id: uuid.UUID, body: HealthProfileBody,
 
 @router.post("/parents/{parent_id}/history", status_code=status.HTTP_201_CREATED)
 def add_entry(parent_id: uuid.UUID, body: HistoryEntryCreate,
-              user: User = Depends(get_current_user),
-              db: Session = Depends(get_db)) -> HistoryEntryOut:
+              user: User = Depends(get_current_user), db: Session = Depends(get_db),
+              key: ActionKey = None) -> HistoryEntryOut:
     require_parent(db, user, parent_id, owner=True)
-    entry = HistoryEntry(parent_id=parent_id, created_by=user.id, **body.model_dump())
-    db.add(entry)
-    db.commit()
-    db.refresh(entry)
+    entry_id = id_for(user, f"history entry for {parent_id}", key)
+
+    def add() -> HistoryEntry:
+        entry = HistoryEntry(id=entry_id, parent_id=parent_id, created_by=user.id,
+                             **body.model_dump())
+        db.add(entry)
+        db.commit()
+        db.refresh(entry)
+        return entry
+
+    entry, _ = once(db, HistoryEntry, entry_id, add)
     return HistoryEntryOut.model_validate(entry)
 
 

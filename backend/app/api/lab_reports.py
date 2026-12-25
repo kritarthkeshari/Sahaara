@@ -13,8 +13,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.access import require_lab_report, require_parent
+from app.api.idempotency import ActionKey, id_for, once
+from app.api.uploads import check_daily_limit, read_file
 from app.auth import get_current_user
-from app.config import get_settings
 from app.db import get_db
 from app.models import LabReport, LabReportKind, LabResult, User
 from app.schemas import LabApproveRequest, LabReportOut, LabResultOut, LabTestOut
@@ -47,26 +48,26 @@ def result_out(r: LabResult) -> LabResultOut:
 
 
 @router.post("/parents/{parent_id}/lab-reports", status_code=status.HTTP_202_ACCEPTED)
-async def upload_lab_report(parent_id: uuid.UUID, file: UploadFile, background: BackgroundTasks,
-                            kind: Annotated[LabReportKind, Form()] = LabReportKind.lab_report,
-                            user: User = Depends(get_current_user),
-                            db: Session = Depends(get_db)) -> LabReportOut:
+def upload_lab_report(parent_id: uuid.UUID, file: UploadFile, background: BackgroundTasks,
+                      kind: Annotated[LabReportKind, Form()] = LabReportKind.lab_report,
+                      user: User = Depends(get_current_user), db: Session = Depends(get_db),
+                      key: ActionKey = None) -> LabReportOut:
     """Save the file. A lab report is then read in the background: poll GET
     /lab-reports/{id}. Another document is only stored."""
     parent = require_parent(db, user, parent_id)
-    if file.content_type not in flow.allowed_types(kind):
-        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                            "Upload a JPEG, PNG or WebP photo" if kind == LabReportKind.lab_report
-                            else "Upload a photo (JPEG, PNG or WebP) or a PDF")
-    limit = get_settings().max_upload_bytes
-    data = await file.read(limit + 1)
-    if len(data) > limit:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "File is over 10 MB")
-    if not data:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The file is empty")
+    data, mime_type = read_file(
+        file, flow.allowed_types(kind),
+        "Upload a JPEG, PNG or WebP photo" if kind == LabReportKind.lab_report
+        else "Upload a photo (JPEG, PNG or WebP) or a PDF")
+    report_id = id_for(user, f"lab report for {parent.id}", key)
 
-    report = flow.save_upload(db, parent, user, data, file.content_type, kind, file.filename)
-    if kind == LabReportKind.lab_report:
+    def save() -> LabReport:
+        check_daily_limit(db, user)
+        return flow.save_upload(db, parent, user, data, mime_type, kind, file.filename,
+                                report_id)
+
+    report, is_new = once(db, LabReport, report_id, save)
+    if is_new and kind == LabReportKind.lab_report:
         background.add_task(flow.run_extraction, report.id)
     return report_out(report)
 

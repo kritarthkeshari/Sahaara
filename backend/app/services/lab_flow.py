@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models import LabReport, LabReportKind, LabReportStatus, LabResult, Parent, User
 from app.schemas import ApprovedLabResult
-from app.services import lab_extraction
+from app.services import lab_extraction, photo_reading
 from app.services.lab_tests import TESTS, review_flags
 from app.services.prescription_flow import today_for
 from app.services.storage import get_store
@@ -49,9 +49,11 @@ def display_name(file_name: str | None) -> str:
 
 
 def save_upload(db: Session, parent: Parent, user: User, data: bytes, mime_type: str,
-                kind: LabReportKind, file_name: str | None) -> LabReport:
-    report = LabReport(id=uuid.uuid4(), parent_id=parent.id, uploaded_by=user.id, kind=kind,
-                       file_name=display_name(file_name), mime_type=mime_type, file_key="",
+                kind: LabReportKind, file_name: str | None,
+                report_id: uuid.UUID | None = None) -> LabReport:
+    report = LabReport(id=report_id or uuid.uuid4(), parent_id=parent.id, uploaded_by=user.id,
+                       kind=kind, file_name=display_name(file_name), mime_type=mime_type,
+                       file_key="",
                        status=LabReportStatus.uploaded if kind == LabReportKind.lab_report
                        else LabReportStatus.stored)
     report.file_key = f"lab-reports/{report.id}{DOCUMENT_TYPES[mime_type]}"
@@ -62,7 +64,8 @@ def save_upload(db: Session, parent: Parent, user: User, data: bytes, mime_type:
 
 
 def run_extraction(report_id: uuid.UUID) -> None:
-    """Read the lab report with Claude. Runs after the upload response is sent.
+    """Read the lab report with Claude. Runs after the upload response is sent, or in the
+    worker if that reading was cut off.
 
     Uses its own database session (the request's session is closed by then).
     Any failure marks the report `failed`: the earner can still type the values
@@ -70,12 +73,11 @@ def run_extraction(report_id: uuid.UUID) -> None:
     """
     from app.db import SessionLocal  # looked up at call time, so tests can swap it
 
+    started_at = datetime.now(UTC)
     with SessionLocal() as db:
-        report = db.get(LabReport, report_id)
-        if report is None or report.kind != LabReportKind.lab_report:
-            return
-        report.status = LabReportStatus.extracting
-        db.commit()
+        report = photo_reading.claim(db, LabReport, report_id, started_at)
+        if report is None:
+            return  # someone else is reading it, or there's nothing to read
         try:
             data = get_store().read(report.file_key)
             parsed, _call = extract_lab_report(data, report.mime_type, related_id=report.id)
@@ -84,8 +86,7 @@ def run_extraction(report_id: uuid.UUID) -> None:
                            type(exc).__name__)
             parsed = None
 
-        db.refresh(report)
-        if report.status != LabReportStatus.extracting:
+        if not photo_reading.still_mine(db, report, started_at):
             return  # rejected while it was being read: leave it rejected
         if parsed is None:
             report.status = LabReportStatus.failed
@@ -109,6 +110,14 @@ def with_review_flags(extracted: dict | None) -> dict | None:
 def approve(db: Session, report: LabReport, parent: Parent, user: User, collected_on: date,
             results: list[ApprovedLabResult]) -> list[LabResult]:
     """The earner's approval: only now are the values saved, and charted."""
+    decision = {"collected_on": collected_on.isoformat(),
+                "results": [r.model_dump(mode="json") for r in results]}
+    # Two approvals at the same moment wait for each other here.
+    db.refresh(report, with_for_update=True)
+    if (report.status, report.approved_by, report.approved_json) == (
+            LabReportStatus.approved, user.id, decision):
+        # The same person approving the same values again: the first answer got lost on the way.
+        return list(db.scalars(select(LabResult).where(LabResult.report_id == report.id)))
     if report.status not in (LabReportStatus.needs_review, LabReportStatus.failed):
         raise FlowError(f"lab report is {report.status}, not waiting for review")
     if collected_on > today_for(parent):
@@ -126,8 +135,7 @@ def approve(db: Session, report: LabReport, parent: Parent, user: User, collecte
                          value=r.value, unit=r.unit, ref_low=r.ref_low, ref_high=r.ref_high,
                          collected_on=collected_on) for r in results]
     db.add_all(created)
-    report.approved_json = {"collected_on": collected_on.isoformat(),
-                            "results": [r.model_dump(mode="json") for r in results]}
+    report.approved_json = decision
     report.approved_by = user.id
     report.approved_at = datetime.now(UTC)
     report.status = LabReportStatus.approved
@@ -141,8 +149,8 @@ def approve(db: Session, report: LabReport, parent: Parent, user: User, collecte
 
 def reject(db: Session, report: LabReport) -> None:
     """Also allowed while it is being read (for example a wrong photo)."""
-    if report.status in (LabReportStatus.approved, LabReportStatus.rejected,
-                         LabReportStatus.stored):
+    db.refresh(report, with_for_update=True)  # not while someone is approving it
+    if report.status in (LabReportStatus.approved, LabReportStatus.stored):
         raise FlowError(f"lab report is {report.status}, not waiting for review")
     report.status = LabReportStatus.rejected
     db.commit()

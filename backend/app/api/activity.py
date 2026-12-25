@@ -5,12 +5,13 @@
   template); for the parent's replies only what we understood is shown,
   because their text is never stored (privacy guardrail).
 - GET /ops/metrics (S9, requirement 8): LLM calls with latency, tokens and
-  cost, the error counts (failed LLM calls, failed sends), and the SOS alarm:
-  how many, false alarms, and the median minutes to the first acknowledgement.
-  Owners only.
+  cost, the error counts (failed LLM calls, failed sends), the SOS alarm (how
+  many, false alarms, and the median minutes to the first acknowledgement),
+  the API's own requests, and the worker. Owners only.
 """
 
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.api.access import require_parent
 from app.auth import get_current_user
+from app.config import get_settings
 from app.db import get_db
 from app.models import (
     Alert,
@@ -32,7 +34,8 @@ from app.models import (
     OutboundMessage,
     User,
 )
-from app.schemas import MessageLogItem, OpsMetrics
+from app.schemas import MessageLogItem, OpsMetrics, RouteStatsOut, WorkerHealthOut
+from app.services import limits, request_stats, worker_status
 from app.services.message_texts import render_stored
 from app.services.outbox import reach, why_failed
 
@@ -65,8 +68,8 @@ def parent_messages(parent_id: uuid.UUID, limit: int = 50,
     return [item for _, item in rows[:limit]]
 
 
-def counts(db: Session, column) -> dict[str, int]:
-    rows = db.execute(select(column, func.count()).group_by(column)).all()
+def counts(db: Session, column, *only) -> dict[str, int]:
+    rows = db.execute(select(column, func.count()).where(*only).group_by(column)).all()
     return {getattr(key, "value", str(key)): n for key, n in rows}
 
 
@@ -79,6 +82,7 @@ def ops_metrics(user: User = Depends(get_current_user),
     if not is_owner:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a family owner can see this")
 
+    made = LlmCall.status != LlmCallStatus.over_budget  # the others were never sent
     total, avg, p50, p95, tokens_in, tokens_out, cost = db.execute(select(
         func.count(LlmCall.id),
         func.avg(LlmCall.latency_ms),
@@ -87,9 +91,10 @@ def ops_metrics(user: User = Depends(get_current_user),
         func.coalesce(func.sum(LlmCall.input_tokens), 0),
         func.coalesce(func.sum(LlmCall.output_tokens), 0),
         func.coalesce(func.sum(LlmCall.cost_usd), 0),
-    )).one()
+    ).where(made)).one()
 
     by_status = counts(db, LlmCall.status)
+    not_failed = (LlmCallStatus.ok.value, LlmCallStatus.over_budget.value)
     messages = counts(db, OutboundMessage.status)
     sos_total, sos_open, false_alarms, ack_median = db.execute(select(
         func.count(Alert.id),
@@ -98,9 +103,11 @@ def ops_metrics(user: User = Depends(get_current_user),
         func.percentile_cont(0.5).within_group(
             func.extract("epoch", Alert.acknowledged_at - Alert.created_at) / 60),
     ).where(Alert.kind == AlertKind.sos)).one()
+    now = datetime.now(UTC)
+    routes = request_stats.by_route(db, now)
     return OpsMetrics(
         llm_calls=total,
-        llm_by_purpose=counts(db, LlmCall.purpose),
+        llm_by_purpose=counts(db, LlmCall.purpose, made),
         llm_by_status=by_status,
         latency_ms_avg=float(avg) if avg is not None else None,
         latency_ms_p50=float(p50) if p50 is not None else None,
@@ -108,12 +115,17 @@ def ops_metrics(user: User = Depends(get_current_user),
         input_tokens=tokens_in,
         output_tokens=tokens_out,
         cost_usd=float(cost),
+        cost_today_usd=float(limits.ai_cost_today(db, now)),
+        daily_budget_usd=get_settings().llm_daily_budget_usd,
         messages_by_status=messages,
         inbound_messages=db.scalar(select(func.count()).select_from(InboundMessage)),
-        llm_errors=sum(n for s, n in by_status.items() if s != LlmCallStatus.ok.value),
+        llm_errors=sum(n for s, n in by_status.items() if s not in not_failed),
         failed_sends=messages.get(MessageStatus.failed.value, 0),
         sos_alerts=sos_total,
         sos_open=sos_open,
         sos_false_alarms=false_alarms,
         sos_ack_minutes_median=float(ack_median) if ack_median is not None else None,
+        all_requests=RouteStatsOut.model_validate(request_stats.total(routes)),
+        routes=[RouteStatsOut.model_validate(r) for r in routes[:10]],
+        worker=WorkerHealthOut.model_validate(worker_status.health(db, now)),
     )

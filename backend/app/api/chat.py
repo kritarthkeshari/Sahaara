@@ -18,11 +18,10 @@ to that row through llm_calls.related_id.
 """
 
 import uuid
-from datetime import UTC, datetime, time
-from zoneinfo import ZoneInfo
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
@@ -30,12 +29,11 @@ from app.config import get_settings
 from app.db import get_db
 from app.models import ChatTurn, ConsentStatus, FamilyMember, Parent, User
 from app.schemas import ChatMessageOut, ChatReply, ChatRequest, ChatTap, UnopenedOut
-from app.services import accounts, chat_assistant, chat_tools, chatbox
+from app.services import accounts, chat_assistant, chat_tools, chatbox, limits
 from app.services.messaging import get_gateway
 
 router = APIRouter(prefix="/api/v1", tags=["chat"])
 
-LIMIT_ZONE = ZoneInfo("Asia/Kolkata")  # the daily limit starts again at midnight India time
 LIMIT_TEXT = {
     "earner": "That's the most questions for today. Ask again after midnight.",
     "parent": "आज के लिए लिखने की सीमा पूरी हो गई। बटन और लाल मदद बटन चलते रहेंगे। · That's the "
@@ -112,7 +110,7 @@ def ask(body: ChatRequest, user: User = Depends(get_current_user),
     if parent is None or chatbox.needs_ai(question):
         if parent is not None and parent.consent_status != ConsentStatus.granted:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Say yes to the messages first")
-        if questions_today(db, user, now) >= get_settings().chat_daily_limit:
+        if limits.messages_today(db, user, now) >= get_settings().chat_daily_limit:
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, LIMIT_TEXT[role.role])
 
     turn = ChatTurn(id=uuid.uuid4(), user_id=user.id, family_id=role.family_id, role=role.role,
@@ -138,11 +136,3 @@ def ask(body: ChatRequest, user: User = Depends(get_current_user),
     return ChatReply(reply=reply, kind=turn.kind, guardrail=turn.guardrail,
                      sos_raised=sos_raised, message_id=handled.id if handled else None,
                      messages=open_chat(db, person_for(db, user, role), now))
-
-
-def questions_today(db: Session, user: User, now: datetime) -> int:
-    """Typed messages from this login since midnight, replies included."""
-    midnight = datetime.combine(now.astimezone(LIMIT_ZONE).date(), time(0, 0),
-                                tzinfo=LIMIT_ZONE)
-    return db.scalar(select(func.count()).select_from(ChatTurn)
-                     .where(ChatTurn.user_id == user.id, ChatTurn.created_at >= midnight))

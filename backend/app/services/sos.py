@@ -4,7 +4,9 @@
                to the app's chatbox, or to Telegram when that's on. The
                parent gets a fixed reply (never AI-written) that says to call
                112 if it gets worse. Nothing is held back for approval:
-               delaying an SOS is the bigger risk.
+               delaying an SOS is the bigger risk. While the alarm is open, asking
+               for help again belongs to it: the family is told again, with the new
+               words, and has one alarm to answer. After that it's a new alarm.
   repeat_open  worker step, Telegram only: an SOS nobody has acknowledged is re-sent
                every `sos_repeat_minutes`, at most `sos_max_repeats` times. In the
                app the alarm on the page rings by itself until someone answers.
@@ -20,7 +22,7 @@ import logging
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -37,36 +39,91 @@ from app.models import (
 from app.services.accounts import family_members
 from app.services.message_texts import RESOLUTION_TEXT
 from app.services.messaging import MessagingGateway
-from app.services.outbox import deliver_now
+from app.services.outbox import deliver_now, send_one
 
 logger = logging.getLogger(__name__)
 
 RESOLUTIONS = set(RESOLUTION_TEXT)  # on_it, false_alarm
 HELP_BUTTON_TEXT = "Pressed the help button in the app"
 
+# The same words from the same place, this soon: the phone trying again, or a second press
+# out of worry. The family has just been told.
+SAME_CALL = timedelta(minutes=1)
+
+
+def calls(alert: Alert) -> list[dict]:
+    """Every time the parent asked for help during this alarm, the first one first."""
+    first = {"text": alert.details.get("text", ""),
+             "source": alert.details.get("source", "telegram"),
+             "at": alert.created_at.isoformat()}
+    return [first, *alert.details.get("again", [])]
+
 
 def sos_params(parent: Parent, alert: Alert) -> dict:
-    local = alert.created_at.astimezone(ZoneInfo(parent.timezone)).strftime("%H:%M")
-    return {"parent_name": parent.name, "text": alert.details.get("text", ""),
-            "phone": parent.phone, "time": local}
+    last = calls(alert)[-1]
+    local = datetime.fromisoformat(last["at"]).astimezone(ZoneInfo(parent.timezone))
+    return {"parent_name": parent.name, "text": last["text"], "phone": parent.phone,
+            "time": local.strftime("%H:%M")}
+
+
+def find_or_open(db: Session, now: datetime, parent: Parent, text: str, source: str
+                 ) -> tuple[Alert, bool]:
+    """This parent's open alarm with this call in it, and whether there's news to tell."""
+    # Two calls at the same moment wait for each other here, so they can't become two alarms.
+    # Only this parent's SOS uses this lock, and it ends with the next commit, so nothing
+    # else in the app can hold an SOS up.
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(str(parent.id), 0))))
+    # If someone is answering the alarm right now, this waits for them and then doesn't find
+    # it any more: a call after the answer is a new alarm.
+    alert = db.scalar(select(Alert).where(Alert.parent_id == parent.id,
+                                          Alert.kind == AlertKind.sos,
+                                          Alert.status == AlertStatus.open)
+                      .order_by(Alert.created_at.desc()).limit(1)
+                      .with_for_update(key_share=True)
+                      .execution_options(populate_existing=True))
+    if alert is None:
+        alert = Alert(family_id=parent.family_id, parent_id=parent.id, kind=AlertKind.sos,
+                      details={"text": text, "source": source}, created_at=now,
+                      last_notified_at=now)
+        db.add(alert)
+        db.flush()  # gives it its id
+        return alert, True
+
+    last = calls(alert)[-1]
+    if (last["text"], last["source"]) == (text, source) \
+            and now - datetime.fromisoformat(last["at"]) < SAME_CALL:
+        return alert, False
+    again = [*alert.details.get("again", []),
+             {"text": text, "source": source, "at": now.isoformat()}]
+    alert.details = {**alert.details, "again": again}
+    alert.last_notified_at, alert.notify_count = now, 0  # the repeats start from the beginning
+    return alert, True
 
 
 def raise_sos(db: Session, gateway: MessagingGateway, now: datetime, parent: Parent,
               text: str, source: str) -> Alert:
-    """Create the alert and tell everyone now. `source`: telegram, web_button or web_chat."""
-    alert = Alert(family_id=parent.family_id, parent_id=parent.id, kind=AlertKind.sos,
-                  details={"text": text, "source": source}, created_at=now,
-                  last_notified_at=now)
-    db.add(alert)
+    """Open the alarm, or add to it, and tell everyone now. `source`: telegram, web_button or
+    web_chat."""
+    alert, news = find_or_open(db, now, parent, text, source)
+    messages = []
+    if news:
+        params = sos_params(parent, alert)
+        # Every member, connected or not: a failed send shows on the alarm screen
+        # as "not delivered to X", which the family needs to know.
+        messages = [OutboundMessage(member_id=member.id, alert_id=alert.id, params=params,
+                                    kind=MessageKind.alert, template="sos_alert")
+                    for member in family_members(db, parent.family_id)]
+    # The parent always gets an answer.
+    messages.append(OutboundMessage(parent_id=parent.id, params={}, kind=MessageKind.ack,
+                                    template="ack_help"))
+    db.add_all(messages)
+    # The alarm and its messages are saved together. If the program is stopped right after
+    # this, the worker finds the messages in the queue and sends them.
     db.commit()
-    params = sos_params(parent, alert)
-    # Every member, connected or not: a failed send shows on the alarm screen
-    # as "not delivered to X", which the family needs to know.
-    for member in family_members(db, parent.family_id):
-        deliver_now(db, gateway, now, kind=MessageKind.alert, template="sos_alert",
-                    params=params, member=member, alert=alert)
-    deliver_now(db, gateway, now, kind=MessageKind.ack, template="ack_help", parent=parent)
-    logger.warning("SOS raised for parent %s (%s)", parent.id, source)
+    for message in messages:
+        send_one(db, gateway, message, now)
+    logger.warning("SOS for parent %s (%s), %d calls in this alarm", parent.id, source,
+                   len(calls(alert)))
     return alert
 
 
@@ -79,7 +136,9 @@ def repeat_open(db: Session, now: datetime) -> int:
     due = db.scalars(select(Alert).where(Alert.kind == AlertKind.sos,
                                          Alert.status == AlertStatus.open,
                                          Alert.notify_count < settings.sos_max_repeats,
-                                         Alert.last_notified_at <= cutoff)).all()
+                                         Alert.last_notified_at <= cutoff)
+                     # One that is being answered right now needs no repeat.
+                     .with_for_update(key_share=True, skip_locked=True)).all()
     for alert in due:
         parent = db.get(Parent, alert.parent_id)
         params = sos_params(parent, alert)
@@ -99,6 +158,9 @@ def acknowledge(db: Session, gateway: MessagingGateway, now: datetime, alert: Al
                 member: FamilyMember | None, user: User | None,
                 resolution: str | None = None) -> bool:
     """Mark the alert as seen. Returns False if someone already had (the first one counts)."""
+    # Two people can answer at the same moment. ("key_share": sending a message about this
+    # alert at the same time is fine.)
+    db.refresh(alert, with_for_update={"key_share": True})
     if alert.status != AlertStatus.open:
         return False
     alert.status = AlertStatus.acknowledged

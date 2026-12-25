@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.access import require_family, require_parent
+from app.api.idempotency import ActionKey, id_for, once
 from app.auth import get_current_user
 from app.db import get_db
 from app.models import Family, FamilyMember, MemberRole, Parent, User
@@ -30,13 +31,19 @@ def family_out(family: Family, role: str) -> FamilyOut:
 
 @router.post("/families", status_code=status.HTTP_201_CREATED)
 def create_family(body: FamilyCreate, user: User = Depends(get_current_user),
-                  db: Session = Depends(get_db)) -> FamilyOut:
+                  db: Session = Depends(get_db), key: ActionKey = None) -> FamilyOut:
     """Create a care circle; the creator becomes its owner."""
-    family = Family(name=body.name)
-    db.add(family)
-    db.add(FamilyMember(family=family, user_id=user.id, role=MemberRole.owner,
-                        name=body.owner_name, phone=user.phone))
-    db.commit()
+    family_id = id_for(user, "family", key)
+
+    def create() -> Family:
+        family = Family(id=family_id, name=body.name)
+        db.add(family)
+        db.add(FamilyMember(family=family, user_id=user.id, role=MemberRole.owner,
+                            name=body.owner_name, phone=user.phone))
+        db.commit()
+        return family
+
+    family, _ = once(db, Family, family_id, create)
     return family_out(family, MemberRole.owner)
 
 
@@ -54,12 +61,18 @@ def list_families(user: User = Depends(get_current_user),
 
 @router.post("/families/{family_id}/parents", status_code=status.HTTP_201_CREATED)
 def add_parent(family_id: uuid.UUID, body: ParentCreate,
-               user: User = Depends(get_current_user),
-               db: Session = Depends(get_db)) -> ParentOut:
+               user: User = Depends(get_current_user), db: Session = Depends(get_db),
+               key: ActionKey = None) -> ParentOut:
     require_family(db, user, family_id, owner=True)
-    parent = Parent(family_id=family_id, **body.model_dump())
-    db.add(parent)
-    db.commit()
+    parent_id = id_for(user, f"parent in {family_id}", key)
+
+    def add() -> Parent:
+        parent = Parent(id=parent_id, family_id=family_id, **body.model_dump())
+        db.add(parent)
+        db.commit()
+        return parent
+
+    parent, _ = once(db, Parent, parent_id, add)
     return ParentOut.model_validate(parent)
 
 
@@ -86,16 +99,23 @@ def list_members(family_id: uuid.UUID, user: User = Depends(get_current_user),
 
 @router.post("/families/{family_id}/caregivers", status_code=status.HTTP_201_CREATED)
 def add_caregiver(family_id: uuid.UUID, body: CaregiverCreate,
-                  user: User = Depends(get_current_user),
-                  db: Session = Depends(get_db)) -> MemberOut:
+                  user: User = Depends(get_current_user), db: Session = Depends(get_db),
+                  key: ActionKey = None) -> MemberOut:
     """The earner invites a caregiver by phone. Their login links when that phone signs in."""
     require_family(db, user, family_id, owner=True)
-    taken = db.scalar(select(FamilyMember).where(FamilyMember.family_id == family_id,
-                                                 FamilyMember.phone == body.phone))
-    if taken is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "This phone number is already in the family")
-    member = FamilyMember(family_id=family_id, role=MemberRole.caregiver, name=body.name,
-                          phone=body.phone)
-    db.add(member)
-    db.commit()
+    member_id = id_for(user, f"caregiver in {family_id}", key)
+
+    def add() -> FamilyMember:
+        taken = db.scalar(select(FamilyMember).where(FamilyMember.family_id == family_id,
+                                                     FamilyMember.phone == body.phone))
+        if taken is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT,
+                                "This phone number is already in the family")
+        member = FamilyMember(id=member_id, family_id=family_id, role=MemberRole.caregiver,
+                              name=body.name, phone=body.phone)
+        db.add(member)
+        db.commit()
+        return member
+
+    member, _ = once(db, FamilyMember, member_id, add)
     return member_out(member)

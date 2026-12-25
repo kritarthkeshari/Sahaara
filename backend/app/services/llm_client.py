@@ -3,10 +3,11 @@
 Every call goes through `LlmClient.parse()` (one question, one structured
 answer) or `LlmClient.create()` (one step of a tool-use loop, for the chat
 assistant). Both:
-  1. ask Claude for a reply that matches a schema (structured output),
-  2. measure latency, read token usage and work out the cost,
-  3. write one row to `llm_calls` (observability, requirement 8),
-  4. never raise for API problems: they return `None` plus a record whose
+  1. stop here if today's calls have cost the daily budget,
+  2. ask Claude for a reply that matches a schema (structured output),
+  3. measure latency, read token usage and work out the cost,
+  4. write one row to `llm_calls` (observability, requirement 8),
+  5. never raise for API problems: they return `None` plus a record whose
      `status` says what went wrong, so callers can fall back safely.
 
 Model: Claude Haiku 5.5 only (project decision; $5 total budget).
@@ -19,13 +20,16 @@ import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import TypeVar
 
 import anthropic
 import pydantic
 
+from app.config import get_settings
 from app.models.llm_call import LlmCall, LlmCallStatus, LlmPurpose
+from app.services import limits
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +66,27 @@ def cost_for(model: str, input_tokens: int, output_tokens: int) -> Decimal:
     return (Decimal(input_tokens) * price_in + Decimal(output_tokens) * price_out) / Decimal(
         1_000_000
     )
+
+
+class OverBudget(Exception):
+    """Today's calls have cost the daily budget, so this one isn't made."""
+
+
+def budget_used_up() -> bool:
+    """A brake, not an exact limit: calls at the same moment can still go a little over.
+    If the database can't tell, the answer is no: the app must not get worse because of a
+    check on costs."""
+    from app.db import SessionLocal  # imported here so unit tests need no database
+
+    budget = get_settings().llm_daily_budget_usd
+    if budget is None:
+        return False
+    try:
+        with SessionLocal() as db:
+            return limits.ai_cost_today(db, datetime.now(UTC)) >= Decimal(str(budget))
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("could not check the daily budget: %s", type(exc).__name__)
+        return False
 
 
 def save_to_db(record: CallRecord, related_id=None) -> None:
@@ -103,13 +128,18 @@ class LlmClient:
         self,
         client: anthropic.Anthropic | None = None,
         recorder: Callable[..., None] = save_to_db,
+        used_up: Callable[[], bool] = budget_used_up,
     ):
         # The Anthropic client reads ANTHROPIC_API_KEY from the environment.
         # It's created on first use, so importing this module needs no key.
         self._client = client
         self._recorder = recorder
+        self._used_up = used_up
 
     def _get_client(self) -> anthropic.Anthropic:
+        """The way to Claude: every call asks for it here, so none gets past the budget."""
+        if self._used_up():
+            raise OverBudget
         if self._client is None:
             if not os.environ.get("ANTHROPIC_API_KEY"):
                 # With no key the SDK raises a plain TypeError in the middle of the call.
@@ -166,6 +196,8 @@ class LlmClient:
                 status, error = LlmCallStatus.invalid_output, f"stop_reason={response.stop_reason}"
             else:
                 parsed = response.parsed_output
+        except OverBudget:
+            status, error = LlmCallStatus.over_budget, "daily budget used up"
         except anthropic.APITimeoutError:
             status, error = LlmCallStatus.timeout, "APITimeoutError"
         except anthropic.APIStatusError as exc:
@@ -235,6 +267,8 @@ class LlmClient:
                 json.loads(text)  # the format should guarantee it; check anyway
             elif response.stop_reason != "tool_use":
                 status, error = LlmCallStatus.invalid_output, f"stop_reason={response.stop_reason}"
+        except OverBudget:
+            status, error = LlmCallStatus.over_budget, "daily budget used up"
         except anthropic.APITimeoutError:
             status, error = LlmCallStatus.timeout, "APITimeoutError"
         except anthropic.APIStatusError as exc:
@@ -266,7 +300,7 @@ class LlmClient:
             request_id=request_id,
         )
         if status is not LlmCallStatus.ok:
-            logger.warning("llm call failed: purpose=%s status=%s error=%s",
+            logger.warning("no answer from the AI: purpose=%s status=%s error=%s",
                            purpose, status, error)
         self._recorder(record, related_id)
         return record

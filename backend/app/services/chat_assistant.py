@@ -82,6 +82,17 @@ FIXED = {
         "hi": "माफ़ कीजिए, अभी जवाब नहीं मिल पाया। थोड़ी देर में फिर पूछें।",
         "en": "Sorry, I can't answer right now. Please try again in a minute.",
     },
+    "over_budget": {
+        "hi": "आज और सवालों के जवाब नहीं दिए जा सकते। कृपया कल फिर पूछें।",
+        "en": "I can't answer any more questions today. Please ask again tomorrow.",
+    },
+}
+
+# Why there is no reply from the model: which text to show instead, and what to record.
+# Everything else is an error.
+NO_ANSWER = {
+    LlmCallStatus.refusal: ("refused", "model_refusal"),
+    LlmCallStatus.over_budget: ("over_budget", "daily_budget"),
 }
 
 SYSTEM = """\
@@ -199,9 +210,8 @@ def ask_model(db: Session, asker: Asker, messages: list[ChatMessage], now: datet
             max_tokens=MAX_TOKENS, effort=EFFORT, related_id=related_id)
         calls.append(record)
         if response is None:
-            refused = record.status == LlmCallStatus.refusal
-            return fixed("refused" if refused else "error", language,
-                         "model_refusal" if refused else "model_error", calls, tools_used)
+            key, guardrail = NO_ANSWER.get(record.status, ("error", "model_error"))
+            return fixed(key, language, guardrail, calls, tools_used)
 
         if response.stop_reason == "end_turn":
             data = json.loads(next(b.text for b in response.content if b.type == "text"))

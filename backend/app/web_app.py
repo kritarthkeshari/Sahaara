@@ -12,6 +12,25 @@ from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
+# What the page may load and do (Content-Security-Policy). Everything comes from this app's own
+# address, so if someone ever got a script into the page, for example through a name they
+# typed, the browser would refuse to run it.
+PAGE_RULES = "; ".join([
+    "default-src 'self'",
+    "img-src 'self' blob: data:",  # blob: photos fetched with the login; data: small icons
+    "font-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
+
+# The build puts scripts, styles and fonts in assets/, with a name that changes whenever the
+# content does. So the browser may keep those. Everything else, index.html above all, is
+# asked for again each time: an old one would ask for scripts a new release no longer has.
+KEEP = "public, max-age=31536000, immutable"
+ASK_AGAIN = "no-cache"
+
 
 def is_page(path: str) -> bool:
     """Whether a missing file is one of the app's pages.
@@ -26,8 +45,12 @@ def is_page(path: str) -> bool:
 class WebApp(StaticFiles):
     async def get_response(self, path: str, scope: Scope) -> Response:
         try:
-            return await super().get_response(path, scope)
+            response = await super().get_response(path, scope)
         except HTTPException as error:
             if error.status_code != 404 or not is_page(path):
                 raise
-            return await super().get_response("index.html", scope)
+            response = await super().get_response("index.html", scope)
+        response.headers["Content-Security-Policy"] = PAGE_RULES
+        in_assets = PurePath(path).parts[:1] == ("assets",)
+        response.headers["Cache-Control"] = KEEP if in_assets else ASK_AGAIN
+        return response

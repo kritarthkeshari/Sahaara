@@ -203,12 +203,24 @@ def test_results_are_oldest_first_and_other_units_are_not_charted(client, world,
     assert results[1]["position"] == "no_range"
 
 
-def test_cannot_approve_twice_or_after_rejecting(client, world, fake_reader):
+def test_the_same_approval_again_is_answered_and_changes_nothing(client, world, fake_reader):
+    report_id = upload(client, world.parent.id).json()["id"]
+    first = approve(client, report_id, [HBA1C])
+
+    again = approve(client, report_id, [HBA1C])  # the first answer got lost on the way
+
+    assert again.status_code == 200 and again.json() == first.json()
+    results = client.get(f"/api/v1/parents/{world.parent.id}/lab-results", headers=EARNER).json()
+    assert len(results) == 1
+
+
+def test_cannot_approve_differently_or_after_rejecting(client, world, fake_reader):
     first = upload(client, world.parent.id).json()["id"]
     second = upload(client, world.parent.id).json()["id"]
     assert approve(client, first, [HBA1C]).status_code == 200
 
-    assert approve(client, first, [HBA1C]).status_code == 409
+    assert approve(client, first, [{**HBA1C, "value": 6.1}]).status_code == 409
+    assert client.post(f"/api/v1/lab-reports/{first}/reject", headers=EARNER).status_code == 409
     assert client.post(f"/api/v1/lab-reports/{second}/reject", headers=EARNER).json()[
         "status"] == "rejected"
     assert approve(client, second, [HBA1C]).status_code == 409

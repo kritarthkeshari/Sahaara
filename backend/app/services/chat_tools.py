@@ -34,7 +34,7 @@ from app.models import (
     Parent,
     User,
 )
-from app.services import accounts, doses, stock
+from app.services import accounts, doses, sos, stock
 
 MAX_DAYS = 30  # get_adherence and get_alerts look back at most this many days
 MAX_ALERTS = 30  # get_alerts returns at most this many, newest first
@@ -349,5 +349,7 @@ def alert_details(a: Alert) -> dict:
     # sos and unknown_reply: the parent's own words, reported as data.
     item = {"parent_message": d.get("text", "")}
     if a.kind == AlertKind.sos:
+        said = [call["text"] for call in sos.calls(a)]  # they may have asked more than once
+        item["parent_message"] = " / ".join(dict.fromkeys(said))
         item["sent_from"] = SENT_FROM.get(d.get("source"), "a message")
     return item

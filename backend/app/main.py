@@ -6,13 +6,14 @@ Interactive API docs: http://localhost:8000/docs
 
 from pathlib import Path
 
-from fastapi import FastAPI, Response, status
+from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
 from app.api import (
     activity,
     chat,
     families,
+    health,
     history,
     lab_reports,
     me,
@@ -22,15 +23,26 @@ from app.api import (
     stock,
     telegram,
 )
-from app.config import get_settings
-from app.db import database_is_up
+from app.config import Settings, get_settings
 from app.logging_config import setup_logging
+from app.request_limits import RequestLimits
+from app.request_log import RequestLog
+from app.security_headers import SecurityHeaders
 from app.web_app import WebApp
 
-settings = get_settings()
-setup_logging(settings.log_level)
 
-app = FastAPI(title="CareBridge API", version="0.1.0")
+def docs_for(settings: Settings) -> dict:
+    """The interactive docs list every address and what it takes: for development only."""
+    if settings.is_development:
+        return {}  # at /docs, as usual
+    return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+
+
+settings = get_settings()
+setup_logging(settings)
+
+app = FastAPI(title="CareBridge API", version="0.1.0", **docs_for(settings))
+app.include_router(health.router)
 app.include_router(families.router)
 app.include_router(prescriptions.router)
 app.include_router(reminders.router)
@@ -43,17 +55,12 @@ app.include_router(lab_reports.router)
 app.include_router(history.router)
 app.include_router(remedies.router)
 
-
-@app.get("/api/v1/health")
-def health(response: Response) -> dict:
-    """Liveness check used by Docker, Railway and CI.
-
-    Returns 200 when the API and the database are both up, otherwise 503.
-    """
-    db_ok = database_is_up()
-    if not db_ok:
-        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    return {"status": "ok" if db_ok else "degraded", "database": db_ok}
+# The layers around the app. The last one added is the outermost, so a request that is
+# refused at the door doesn't fill the log. An upload is the file and a little around it.
+app.add_middleware(RequestLog)
+app.add_middleware(RequestLimits, per_minute=settings.requests_per_minute,
+                   max_bytes=settings.max_upload_bytes + 1024 * 1024)
+app.add_middleware(SecurityHeaders)
 
 
 # In production the built React app is copied into app/static (see Dockerfile)

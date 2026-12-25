@@ -192,12 +192,22 @@ def test_a_failed_reading_can_still_be_approved_by_hand(db_session, world):
     assert len(created) == 1
 
 
-def test_a_finished_or_stored_report_cant_be_rejected(db_session, world):
+def test_an_approved_or_stored_report_cant_be_rejected(db_session, world):
     other = upload(db_session, world, LabReportKind.other, "application/pdf", "summary.pdf")
     with pytest.raises(flow.FlowError):
         flow.reject(db_session, other)
 
     report = upload(db_session, world)
-    flow.reject(db_session, report)  # also while it is still being read
+    report.status = LabReportStatus.needs_review
+    db_session.commit()
+    flow.approve(db_session, report, world.parent, world.user, date(2026, 11, 5), [value()])
     with pytest.raises(flow.FlowError):
         flow.reject(db_session, report)
+
+
+def test_rejecting_twice_changes_nothing(db_session, world):
+    report = upload(db_session, world)
+    flow.reject(db_session, report)  # also while it is still being read
+    flow.reject(db_session, report)
+
+    assert report.status == LabReportStatus.rejected

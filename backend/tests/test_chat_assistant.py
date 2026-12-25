@@ -134,19 +134,29 @@ def test_a_tool_call_outside_the_scope_comes_back_as_an_error(db_session):
     assert tool_result["is_error"] is True and "No parent" in tool_result["content"]
 
 
-@pytest.mark.parametrize("step, kind, guardrail", [
-    (("fail", LlmCallStatus.api_error), "error", "model_error"),
-    (("fail", LlmCallStatus.timeout), "error", "model_error"),
-    (("fail", LlmCallStatus.refusal), "refused", "model_refusal"),
-    (("bad_json",), "error", "model_error"),
+@pytest.mark.parametrize("step, kind, guardrail, text", [
+    (("fail", LlmCallStatus.api_error), "error", "model_error", "error"),
+    (("fail", LlmCallStatus.timeout), "error", "model_error", "error"),
+    (("fail", LlmCallStatus.refusal), "refused", "model_refusal", "refused"),
+    (("fail", LlmCallStatus.over_budget), "error", "daily_budget", "over_budget"),
+    (("bad_json",), "error", "model_error", "error"),
 ])
-def test_failures_get_a_fixed_reply(db_session, step, kind, guardrail):
+def test_failures_get_a_fixed_reply(db_session, step, kind, guardrail, text):
     f = fx.load(db_session)
 
     result = ask(db_session, earner(f), "Did Kamla take her medicines?", FakeLlm(step))
 
     assert (result.kind, result.guardrail) == (kind, guardrail)
-    assert result.reply == ca.FIXED["refused" if kind == "refused" else "error"]["en"]
+    assert result.reply == ca.FIXED[text]["en"]
+
+
+def test_a_parents_emergency_words_work_without_any_budget_left(db_session):
+    f = fx.load(db_session)
+    llm = FakeLlm(("fail", LlmCallStatus.over_budget))
+
+    result = ask(db_session, parent(f, "kamla"), "seene mein dard hai", llm)
+
+    assert result.sos_raised and result.calls == []  # found by the rules: no AI was asked
 
 
 def test_the_loop_stops_after_max_calls(db_session):

@@ -7,7 +7,9 @@ tools are checked against the same facts the eval labels use.
 import json
 
 import pytest
+from sqlalchemy import select
 
+from app.models import Alert, AlertKind
 from app.services import accounts, chat_tools
 from evals import chat_fixture as fx
 
@@ -179,6 +181,20 @@ def test_get_alerts_reports_who_acknowledged_and_the_parents_words_as_data(db_se
     assert sos["parent_message"] == "chakkar aa raha hai"
     assert (sos["acknowledged_by"], sos["resolution"]) == ("Rahul", "on_it")
     assert [a["kind"] for a in result["alerts"]][0] == "low_stock"  # newest first
+
+
+def test_get_alerts_reports_everything_they_said_during_one_alarm(db_session):
+    f = fx.load(db_session)
+    alert = db_session.scalar(select(Alert).where(Alert.kind == AlertKind.sos,
+                                                  Alert.parent_id == f.parents["kamla"].id))
+    press = {"text": "chakkar aa raha hai", "source": "web_chat", "at": "2026-12-17T04:01:00+00:00"}
+    alert.details = {**alert.details, "again": [press, {**press, "text": "gir gayi"}]}
+    db_session.commit()
+
+    result, _ = run(db_session, earner(db_session, f), "get_alerts", parent="p1", days=14)
+
+    sos = next(a for a in result["alerts"] if a["kind"] == "sos")
+    assert sos["parent_message"] == "chakkar aa raha hai / gir gayi"  # each thing once
 
 
 def test_get_alerts_for_a_parent_is_only_about_them(db_session):
